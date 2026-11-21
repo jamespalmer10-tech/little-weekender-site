@@ -468,6 +468,10 @@ main.column {
   border-top: 0;
 }
 
+.also li.also-item--plain {
+  grid-template-columns: 1fr;
+}
+
 .also .emoji {
   width: 2.4rem;
   height: 2.4rem;

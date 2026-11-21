@@ -1,226 +1,286 @@
 {
   "meta": {
+    "newsletter": "Little Weekender",
+    "site": "https://littleweekender.co.uk",
     "week_start": "2026-11-23",
     "week_end": "2026-11-29",
-    "subject": "Lanterns, castles & penguins!",
-    "intro": "Lanterns through Sheringham on Friday, the castle open all week, and penguins on a Christmas trail near Fakenham. Fairhaven lights the woods on Saturday night, and Aylsham switches its lights on at 6pm.",
-    "preview": "Sheringham’s lantern parade, Norwich Castle, penguins at Thursford, and lights at Fairhaven and Aylsham. 23–29 November 2026."
+    "timezone": "Europe/London",
+    "researched_at": "2026-11-20T09:12/09:45 Europe/London (GMT)",
+    "status": "DRAFT – founder approval required; Sunday 22 Nov recheck pending",
+    "subject": "Lanterns, penguins & castle crafts: Norfolk family fun, 23–29 Nov",
+    "preheader": "Two free seaside switch-ons, a woodland lights walk, Family Saturday at Norwich Castle and an elf hunt at SEA LIFE.",
+    "source_sheet": "https://docs.google.com/spreadsheets/d/1UIuF6DKW2331eM7y8mE51sLDckt4DlC4smXGdtsWigc/edit"
   },
   "events": [
     {
-      "id": "sheringham-lantern-parade-2026",
-      "area": "North Norfolk",
+      "id": "sheringham-lantern-parade",
+      "area": "Sheringham, north coast",
       "emoji": "🏮",
       "colour": "#FFE7A3",
-      "accent": "#E2557A",
+      "accent": "#F28C28",
       "name": "Lantern parade & lights switch-on, Sheringham",
-      "when_label": "Friday 27 November",
-      "dates": ["2026-11-27"],
-      "times": "Parade 4.30pm, carols 5.15pm, lights 5.30pm",
-      "place": "Sheringham town centre, from Tesco to the Town Clock",
-      "price": "Free",
-      "price_band": "free",
-      "ages": "All ages",
-      "booking": "No booking",
-      "availability": "Just turn up",
-      "blurb": "Bring a lantern and walk from Tesco to the Town Clock, then stay for the Salvation Army carols and the switch-on. Shops stay open late afterwards.",
-      "caveat": "It is a street event, so wrap up. The parade sets off at 4.30pm and the lights come on at 5.30pm.",
+      "when_label": "Fri 27 Nov, 4.30pm – 7pm",
+      "dates": [
+        "2026-11-27"
+      ],
+      "times": "Lantern parade from Tesco to the Town Clock 4.30pm; carols 5.15pm; lights on 5.30pm; school & choir carols after; late-night shopping to 7pm",
+      "place": "Sheringham town centre (Town Clock, Station Rd/High St), north Norfolk",
+      "price": "FREE",
+      "price_band": "Free",
+      "ages": "All ages (outdoors after dark – wrap up little ones)",
+      "booking": "No booking needed to watch. Optional lantern-making kits/workshops (£3pp) were offered by Experience Sheringham.",
+      "availability": "Free public event. Santa's Grotto at Sheringham Little Theatre on Sun 29 Nov (10am–5pm) is bookable separately.",
+      "blurb": "Bring a lantern (or just your brightest bobble hat) and follow the glowing parade to the Town Clock, sing along with the Salvation Army band, then count down with Broadland Radio's Chris & Georgy and panto characters from Sleeping Beauty.",
+      "caveat": "Dark, busy and chilly. The free Elf-in-the-Window hunt and 12 Days of Christmas trail start the same day, so little ones can keep exploring afterwards.",
       "url": "https://experiencesheringham.com/christmas-in-sheringham/",
       "evidence": [
-        "https://experiencesheringham.com/christmas-in-sheringham/"
-      ]
+        "https://experiencesheringham.com/christmas-in-sheringham/",
+        "https://experiencesheringham.com/activities-and-events/",
+        "https://www.broadlandradio.co.uk/love-local-articles/christmas-light-switch-ons-2026/"
+      ],
+      "image": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Sheringham_-_Christmas_decorations_-_geograph.org.uk_-_2728808.jpg",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Sheringham_-_Christmas_decorations_-_geograph.org.uk_-_2728808.jpg",
+        "author": "John Salmon",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "taken": "2011-12-12",
+        "host": "Wikimedia Commons (geograph.org.uk upload)"
+      },
+      "image_type": "real photo of location (Sheringham clock tower with Christmas decorations, Dec 2011) – CC BY-SA 2.0; NOT this year's parade",
+      "alt": "Sheringham's little clock tower topped with a white star, with Christmas decorations along the high street under a blue sky"
     },
     {
-      "id": "norwich-castle-bayeux-2026",
-      "area": "Norwich",
+      "id": "norwich-castle-family-saturday",
+      "area": "Norwich city centre",
       "emoji": "🏰",
       "colour": "#E6E0FF",
-      "accent": "#3B2A4A",
-      "name": "Norwich Castle and Bayeux Around Britain",
-      "when_label": "All week, Monday 23 to Sunday 29 November",
+      "accent": "#7B5CD6",
+      "name": "Family Saturday at Norwich Castle",
+      "when_label": "Sat 28 Nov, 10am – 3pm",
       "dates": [
-        "2026-11-23",
-        "2026-11-24",
-        "2026-11-25",
-        "2026-11-26",
-        "2026-11-27",
+        "2026-11-28"
+      ],
+      "times": "Family activities 10am–3pm (museum open longer)",
+      "place": "Norwich Castle Museum & Art Gallery, Castle Street, Norwich NR1 3JU",
+      "price": "Included with admission. Online: adult £15.30, family-discount adult £13.95 (with a paid child), child 4–17 £13.05; on the day: £17 / £15.50 / £14.50. Under-4s FREE; free for households on means-tested benefits & Norfolk Museums Pass holders.",
+      "price_band": "££",
+      "ages": "All ages; under-4s free",
+      "booking": "Buy on the door, or book online at least a day ahead to save 10%.",
+      "availability": "Fourth-Saturday family day; no capacity limit stated.",
+      "blurb": "The castle fills with hands-on fun: handling real objects, meeting costumed characters and craft tables, with a different theme each month. Then climb into the transformed medieval keep.",
+      "caveat": "Children under 14 must be with an adult. The Boudica & Romans gallery is closed for redevelopment. Battlements can close in bad weather. This month's theme isn't published – check on the day.",
+      "url": "https://www.museums.norfolk.gov.uk/article/30282/Museums-events-search",
+      "evidence": [
+        "https://www.museums.norfolk.gov.uk/article/30282/Museums-events-search",
+        "https://www.norwichcastle.norfolk.gov.uk/article/30296/Admission-prices-at-Norwich-Castle",
+        "https://norwich.mumbler.co.uk/norwich-castle-family-saturday/"
+      ],
+      "image": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Norwich_Castle_Keep_-_geograph.org.uk_-_8319737.jpg",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Norwich_Castle_Keep_-_geograph.org.uk_-_8319737.jpg",
+        "author": "Richard Croft",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "taken": "2026-04-28",
+        "host": "Wikimedia Commons (geograph.org.uk upload)"
+      },
+      "image_type": "real photo of venue (Norwich Castle keep exterior, April 2026) – CC BY-SA 2.0; not the Family Saturday event",
+      "alt": "Norwich Castle's pale stone Norman keep on its grassy mound under a cloudy sky"
+    },
+    {
+      "id": "fairhaven-lights-walk",
+      "area": "South Walsham, the Broads",
+      "emoji": "🦌",
+      "colour": "#D9F2E6",
+      "accent": "#2E9E6B",
+      "name": "Christmas Lights Walk, Fairhaven Woodland & Water Garden",
+      "when_label": "Sat 28 Nov, 4pm – 8.30pm",
+      "dates": [
+        "2026-11-28"
+      ],
+      "times": "30-minute arrival slots between 4pm and 8.30pm; walk at your own pace",
+      "place": "Fairhaven Woodland & Water Garden, School Road, South Walsham NR13 6DZ (the Broads)",
+      "price": "Adult £8.95, child 4–15 £5.95, under-4s & dogs FREE (no ticket needed). Members: one free ticket.",
+      "price_band": "£",
+      "ages": "All ages; under-4s free",
+      "booking": "Pre-book an arrival slot at tickets.fairhavengarden.co.uk.",
+      "availability": "Organiser says tickets are 'selling fast'; slot availability for 28 Nov could not be read (booking calendar needs JavaScript). Next dates 4 & 5 Dec.",
+      "blurb": "A twinkly woodland trail past the giant King and Queen Oaks and glowing deer families, ending by a fire with hot chocolate and marshmallows from the café.",
+      "caveat": "Outdoors, in the woods, after dark – torches, wellies and warm layers. Weather permitting. Well-behaved dogs on leads welcome.",
+      "url": "https://www.fairhavengarden.co.uk/copy-of-events-activities",
+      "evidence": [
+        "https://www.fairhavengarden.co.uk/copy-of-events-activities",
+        "https://tickets.fairhavengarden.co.uk/",
+        "https://broadsnews.co.uk/fairhaven-christmas-lights-walk/"
+      ],
+      "image": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Bridge_over_water_channel%2C_Fairhaven_Water_Garden_-_geograph.org.uk_-_2545125.jpg",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Bridge_over_water_channel,_Fairhaven_Water_Garden_-_geograph.org.uk_-_2545125.jpg",
+        "author": "Evelyn Simak",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "taken": "2011-08-09",
+        "host": "Wikimedia Commons (geograph.org.uk upload)"
+      },
+      "image_type": "real photo of venue (Fairhaven gardens by day, Aug 2011) – CC BY-SA 2.0; NOT the lights trail",
+      "alt": "A little wooden footbridge crossing a water channel between leafy green plants at Fairhaven Water Garden"
+    },
+    {
+      "id": "sealife-elf-on-the-shelf",
+      "area": "Great Yarmouth seafront",
+      "emoji": "🐧",
+      "colour": "#D6F0FA",
+      "accent": "#1E88B6",
+      "name": "Elf on the Shelf Sea Star Search, SEA LIFE Great Yarmouth",
+      "when_label": "Starts Sat 28 Nov (also Sun 29)",
+      "dates": [
         "2026-11-28",
         "2026-11-29"
       ],
-      "times": "10am to 5pm",
-      "place": "Norwich Castle, Castle Hill, NR1 3JU",
-      "price": "From £15.30 adult and £13.05 child, booked online",
-      "price_band": "paid",
-      "ages": "All ages",
-      "booking": "Book online for the lower price",
-      "availability": "Open every day this week",
-      "blurb": "The keep is open all week. Until 10 January you can also see rarely shown plaster casts of the Bayeux Tapestry, a touchable 3D copy, and a few hands-on activities. The exhibition is included with admission.",
-      "caveat": "Those prices are the online advance rates. Paying on the day can cost more.",
-      "url": "https://www.norwichcastle.norfolk.gov.uk/article/30288/Whats-on-at-Norwich-Castle",
+      "times": "Opens 10am; closing time varies (last entry 70 mins before close) – check your booking",
+      "place": "SEA LIFE Great Yarmouth, Marine Parade, Great Yarmouth",
+      "price": "Trail included with admission. Standard tickets from £16 per adult online (£22 on the day); under-2s FREE. Black Friday offer: £10 per person, limited tickets per day, book by 3 Dec. Santa's Grotto Under the Sea package (weekends from 28 Nov): from £8.50 adult / £21.50 child.",
+      "price_band": "££",
+      "ages": "All ages; under-2s free",
+      "booking": "Pre-book a timed slot online (required to guarantee entry, passholders too).",
+      "availability": "Elf trail runs 28 Nov – 3 Jan. Grotto runs weekends 28 Nov – 20 Dec plus 21–23 Dec; grotto slot availability not checked.",
+      "blurb": "Grab an activity sheet and lanyard, hunt for the Scout Elves' missing tree decorations around the aquarium and build your own Christmas Sea Star medallion. Say hi to the Humboldt penguins on the way.",
+      "caveat": "Indoor – a good rainy-day pick. Grotto is a separate package with its own price; trail-only visits just need a standard ticket.",
+      "url": "https://www.visitsealife.com/great-yarmouth/explore/events/elf-on-the-shelf/",
       "evidence": [
-        "https://www.norwichcastle.norfolk.gov.uk/",
-        "https://www.visitnorwich.co.uk/event/bayeux-around-britain-casting-a-masterpiece/"
-      ]
+        "https://www.visitsealife.com/great-yarmouth/explore/events/elf-on-the-shelf/",
+        "https://www.visitsealife.com/great-yarmouth/explore/events/christmas-at-sea-life/",
+        "https://www.visitsealife.com/great-yarmouth/tickets-prices/",
+        "https://greatyarmouth-support.visitsealife.com/hc/en-us/articles/22895655353501-When-is-SEA-LIFE-Great-Yarmouth-open"
+      ],
+      "image": {
+        "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/Feeding_the_penguins%2C_Sea_Life%2C_Great_Yarmouth_-_geograph.org.uk_-_7841441.jpg",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Feeding_the_penguins,_Sea_Life,_Great_Yarmouth_-_geograph.org.uk_-_7841441.jpg",
+        "author": "Alan Murray-Rust",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "taken": "2024-07-27",
+        "host": "Wikimedia Commons (geograph.org.uk upload)"
+      },
+      "image_type": "real photo of venue (penguin feeding at SEA LIFE Great Yarmouth, July 2024) – CC BY-SA 2.0; not the Christmas event",
+      "alt": "A keeper feeding Humboldt penguins on the rocky penguin enclosure at SEA LIFE Great Yarmouth"
     },
     {
-      "id": "fairhaven-lights-walk-2026-11-28",
-      "area": "Broadland",
-      "emoji": "✨",
-      "colour": "#D9F2E6",
-      "accent": "#1F6B52",
-      "name": "Christmas Lights Walk, Fairhaven",
-      "when_label": "Saturday 28 November",
-      "dates": ["2026-11-28"],
-      "times": "4pm to 8.30pm, in a 30-minute arrival slot",
-      "place": "Fairhaven Woodland and Water Garden, School Road, South Walsham, NR13 6DZ",
-      "price": "Adults £8.95, children 4–15 £5.95, under-4s free",
-      "price_band": "paid",
-      "ages": "All ages. Under-4s go free.",
-      "booking": "Book a timed arrival slot",
-      "availability": "The garden says tickets are selling quickly",
-      "blurb": "An after-dark walk through the wood, past the King and Queen oaks and lit-up deer. The café stays open for hot chocolate by the fire. Arrive at the time on your ticket, then take the trail at your own pace.",
-      "caveat": "Dogs are free. Members get one free ticket each. There is no concession discount on adult tickets.",
-      "url": "https://www.fairhavengarden.co.uk/christmas-lights-walk",
-      "evidence": [
-        "https://www.fairhavengarden.co.uk/christmas-lights-walk"
-      ]
-    },
-    {
-      "id": "thursford-santa-2026-11-28",
-      "area": "North Norfolk",
-      "emoji": "🐧",
+      "id": "hunstanton-switch-on",
+      "area": "Hunstanton, west coast",
+      "emoji": "🎄",
       "colour": "#FFE0E6",
       "accent": "#E2557A",
-      "name": "Santa's Magical Journey, Thursford",
-      "when_label": "Saturday 28 and Sunday 29 November",
-      "dates": ["2026-11-28", "2026-11-29"],
-      "times": "Timed slots. Quieter session Sunday 1.30pm to 4.15pm",
-      "place": "Thursford Collection, near Fakenham",
-      "price": "From £25 a child and £18 an adult",
-      "price_band": "paid",
-      "ages": "Marketed for children, with infants under 1 free",
-      "booking": "Booking essential",
-      "availability": "Maximum 8 people on a booking",
-      "blurb": "The ticket includes Santa, a present for children, and the Enchanted Journey of Light. You pass penguins, polar bears and a toy factory on the way, then the lantern trail outside. Sunday afternoon is a relaxed session with fewer people and softer light and sound.",
-      "caveat": "Slots up to 2.15pm are £25 a child and £18 an adult. From 2.30pm they are £32 and £25, and the trail is meant to be seen in the dark. A £3 fee is added per booking. Infants under 1 go free without a gift, and the booking still needs a paying adult and a paying child.",
-      "url": "https://www.thursford.com/santas-magical-journey/",
-      "evidence": [
-        "https://www.thursford.com/santas-magical-journey/"
-      ]
-    },
-    {
-      "id": "aylsham-lights-2026",
-      "area": "Broadland",
-      "emoji": "🎄",
-      "colour": "#FFE7A3",
-      "accent": "#3B2A4A",
-      "name": "Christmas lights switch-on, Aylsham",
-      "when_label": "Friday 27 November",
-      "dates": ["2026-11-27"],
-      "times": "5pm to 9pm, lights at 6pm",
-      "place": "Market Place, Aylsham",
-      "price": "Free",
-      "price_band": "free",
+      "name": "Hunstanton Christmas Lights Switch-On & Elf Trail",
+      "when_label": "Sun 29 Nov, daytime – lights on 5pm",
+      "dates": [
+        "2026-11-29"
+      ],
+      "times": "Stalls, music and family fun through the day (listings say from 10am or 1pm), lights switched on at 5pm, ends about 6pm",
+      "place": "Town Hall, The Green & High Street, Hunstanton (west Norfolk coast)",
+      "price": "FREE",
+      "price_band": "Free",
       "ages": "All ages",
-      "booking": "No tickets",
-      "availability": "Just turn up",
-      "blurb": "Lights on at 6pm, with stalls in the Town Hall, street food on the Market Place, and the Christmas Tree Festival in St Michael’s. Santa is in the grotto from 6.15pm to 7.45pm.",
-      "caveat": "The grotto is card payments only, and the council has not published a price. Expect the Market Place to be closed to traffic. Sanders Coaches divert Aylsham buses from 2pm.",
-      "url": "https://www.aylsham-tc.gov.uk/events/christmas-lights-switch-on",
+      "booking": "No booking needed.",
+      "availability": "Free town council event.",
+      "blurb": "A full festive day by the sea: live music, a little Christmas market, a visit from Santa and an Elf Passport trail – get it stamped at local shops, hand it in at the Town Council for a treat and a prize-draw entry before the switch-on.",
+      "caveat": "Start time differs between listings (10am vs 1pm), so aim for the afternoon. Breezy seafront – hats and gloves! A Christmas dog walk also starts at the bandstand at 3pm.",
+      "url": "https://www.hunstantontowncouncil.gov.uk/local-events",
       "evidence": [
-        "https://www.aylsham-tc.gov.uk/events/christmas-lights-switch-on",
-        "https://www.sanderscoaches.com/service-updates"
-      ]
+        "https://www.hunstantontowncouncil.gov.uk/local-events",
+        "https://townandaround.uk/whats-on/2026-11-29-hunstanton-christmas-lights-switch-on",
+        "https://deepdalecamping.co.uk/events/1853191358/",
+        "https://www.edp24.co.uk/news/26717247.christmas-light-switch-ons-across-norfolk-2026/",
+        "https://www.west-norfolk.gov.uk/info/20240/hunstanton_events_and_activities/1247/christmas_dog_walk_and_jumper_competition"
+      ],
+      "note": "Elf Passport detail from Hunstanton Town Carnival organiser posts (Facebook mirror ngos1.com); council page confirms date/venue only.",
+      "image": {
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/The_Green%2C_Hunstanton_-_geograph.org.uk_-_6318567.jpg/1280px-The_Green%2C_Hunstanton_-_geograph.org.uk_-_6318567.jpg",
+        "source_page": "https://commons.wikimedia.org/wiki/File:The_Green,_Hunstanton_-_geograph.org.uk_-_6318567.jpg",
+        "author": "habiloid",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "taken": "2019-10-28",
+        "host": "Wikimedia Commons (geograph.org.uk upload)"
+      },
+      "image_type": "real photo of location (bandstand on The Green, Hunstanton, Oct 2019) – CC BY-SA 2.0; not the switch-on",
+      "alt": "The bandstand on Hunstanton's wide green lawn, with seaside houses behind under a soft blue sky"
     }
   ],
   "also_this_week": [
     {
-      "id": "forum-festive-fair-2026",
-      "area": "Norwich",
-      "emoji": "🎁",
-      "colour": "#E6E0FF",
-      "accent": "#3B2A4A",
-      "name": "Festive Fair at the Forum",
-      "when_label": "Thursday 26 to Sunday 29 November",
-      "dates": ["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"],
-      "times": "Thu 11am–7pm, Fri and Sat 10am–6pm, Sun 10am–4pm",
-      "place": "The Forum, Millennium Plain, NR2 1TF",
-      "price": "Free",
-      "price_band": "free",
-      "ages": "All ages",
-      "booking": "No booking",
-      "availability": "",
-      "blurb": "Makers, food and festive music, indoors and out. Straightforward with a buggy.",
-      "caveat": "",
-      "url": "https://theforumnorwich.co.uk/whats-on/festive-fair-forum",
-      "evidence": ["https://theforumnorwich.co.uk/whats-on/festive-fair-forum"]
-    },
-    {
-      "id": "gruffalo-day-wroxham-2026",
-      "area": "Wroxham",
-      "emoji": "📖",
-      "colour": "#FFE0E6",
-      "accent": "#E2557A",
-      "name": "Gruffalo Day",
-      "when_label": "Saturday 28 November",
-      "dates": ["2026-11-28"],
-      "times": "11am to 2pm",
-      "place": "Norfolk Children’s Book Centre, Wroxham Barns",
-      "price": "Free",
-      "price_band": "free",
-      "ages": "Younger children",
-      "booking": "No booking",
-      "availability": "",
-      "blurb": "Meet the Gruffalo, hear a story, and do the character hunt in the shop.",
-      "caveat": "",
-      "url": "https://www.wroxhambarns.co.uk/",
-      "evidence": ["https://broadsnews.co.uk/whats-on-broads-this-month/"]
-    },
-    {
-      "id": "sealife-gy-christmas-2026",
-      "area": "Great Yarmouth",
-      "emoji": "🐧",
-      "colour": "#D9F2E6",
-      "accent": "#1F6B52",
-      "name": "Penguins, and Santa, at SEA LIFE",
-      "when_label": "Saturday 28 and Sunday 29 November",
-      "dates": ["2026-11-28", "2026-11-29"],
-      "times": "Aquarium hours. Santa on selected days from this weekend.",
-      "place": "SEA LIFE Great Yarmouth",
-      "price": "Admission applies. Santa visits from £8.50 a child.",
-      "price_band": "paid",
-      "ages": "All ages. Under-2s free.",
-      "booking": "Book Santa ahead",
-      "availability": "Santa places are limited",
-      "blurb": "The Humboldt penguins are part of a normal visit. From this weekend you can add a meeting with Santa.",
-      "caveat": "A standalone Santa ticket, without the aquarium, starts at £12 a child.",
-      "url": "https://www.visitsealife.com/great-yarmouth/explore/events/",
+      "name": "Blickling's Woolly Winter Adventure + first late openings",
+      "when_label": "House decorated from Sat 28 Nov; late openings Sat 28 & Sun 29 Nov (house to 6.30pm)",
+      "place": "Blickling Estate, near Aylsham",
+      "price": "Standard NT admission; under-5s & members free; no booking",
+      "url": "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/christmas-blickling-estate",
       "evidence": [
-        "https://www.visitsealife.com/great-yarmouth/explore/events/"
-      ]
+        "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/christmas-blickling-estate"
+      ],
+      "verified": "organiser page"
     },
     {
-      "id": "norfolk-lights-express-2026",
-      "area": "North Norfolk",
-      "emoji": "🚂",
-      "colour": "#FFE7A3",
-      "accent": "#E2557A",
-      "name": "Norfolk Lights Express",
-      "when_label": "Selected evenings, 14 November to 3 January",
-      "dates": [],
-      "times": "After dark, from Sheringham station",
-      "place": "North Norfolk Railway, Sheringham",
-      "price": "See tickets",
-      "price_band": "paid",
-      "ages": "All ages",
-      "booking": "Book ahead",
-      "availability": "",
-      "blurb": "A lit-up steam train to Holt and back, with lineside displays. This year’s ride is themed Around the World.",
-      "caveat": "Check which evenings run before you book. Dogs, other than assistance dogs, are not allowed.",
-      "url": "https://nnrailway.co.uk/the-norfolk-lights-express/",
-      "evidence": ["https://nnrailway.co.uk/the-norfolk-lights-express/"]
+      "name": "More town switch-ons",
+      "when_label": "Aylsham Fri 27 (lights 6pm); North Walsham & Fakenham Sat 28; Attleborough Sun 29 (lights 5pm)",
+      "place": "Various",
+      "price": "Free",
+      "url": "https://www.edp24.co.uk/news/26717247.christmas-light-switch-ons-across-norfolk-2026/",
+      "evidence": [
+        "https://www.edp24.co.uk/news/26717247.christmas-light-switch-ons-across-norfolk-2026/",
+        "https://www.visitnorthnorfolk.com/blog/read/2026/11/christmas-2026-whats-on-and-santas-grottos-in-north-norfolk-b128"
+      ],
+      "verified": "press/tourism listings only – not organiser-verified"
     }
   ],
-  "excluded": [],
-  "blockers": []
+  "excluded": [
+    {
+      "name": "Thursford Santa's Magical Journey",
+      "reason": "Running, but featured last week; dropped for variety.",
+      "url": "https://www.thursford.com/santas-magical-journey/"
+    },
+    {
+      "name": "Blickling Shaun the Sheep trail / Banham Wild Tots",
+      "reason": "Still running but featured last week; Blickling kept as a one-line 'also' for its new decorated house/late openings.",
+      "url": "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/christmas-blickling-estate"
+    },
+    {
+      "name": "Pensthorpe Christmas Market (Sun 29 Nov 10am–3pm)",
+      "reason": "Shopping-led; entry price/child activities not stated on events page. Wreath workshop 26 Nov is adult, from £55.",
+      "url": "https://pensthorpe.com/events/"
+    },
+    {
+      "name": "Holkham",
+      "reason": "Wreath workshops 26/27/29 Nov SOLD OUT and adult; Meet the Makers 28 Nov is a shop signing; Festive Family Days are 19–20 Dec.",
+      "url": "https://www.holkham.co.uk/whats-on"
+    },
+    {
+      "name": "Gressenhall / Lynn Museum / Ancient House Thetford",
+      "reason": "Only adult events this week (wreath workshop 25 Nov, coffee morning, sold-out talk); Thetford WWII murder mystery (27 Nov, 5pm, youth-group-run) lacked age/price info.",
+      "url": "https://www.museums.norfolk.gov.uk/article/30282/Museums-events-search"
+    },
+    {
+      "name": "Felbrigg Hall",
+      "reason": "NT events page: no upcoming events.",
+      "url": "https://www.nationaltrust.org.uk/visit/norfolk/felbrigg-hall-gardens-and-estate/events"
+    },
+    {
+      "name": "BeWILDerwood / ROARR!",
+      "reason": "BeWILDerwood calendar didn't render; ROARR! homepage only mentions a Father Christmas experience without dates readable. Not verified for this week.",
+      "url": "https://bewilderwood.co.uk/norfolk/whats-on/"
+    },
+    {
+      "name": "Highway Garden Centre Santa",
+      "reason": "Prices visible (£19.95/child) but dates/availability not readable.",
+      "url": "https://www.highwaygardencentre.co.uk/events"
+    }
+  ],
+  "blockers": [
+    "Footer needs Little Weekender's legal business postal address (red placeholder) – required before any send.",
+    "Unsubscribe uses Brevo's {{ unsubscribe }} tag; confirm in Brevo preview and that list 3 contacts have documented opt-in consent.",
+    "Images are Wikimedia Commons CC BY-SA 2.0 photos hot-linked from upload.wikimedia.org with credits; none show this year's events. Consider uploading to Brevo gallery before send.",
+    "Fairhaven 28 Nov slot availability and SEA LIFE grotto availability/closing times not readable (JS booking) – recheck Sunday.",
+    "Hunstanton start time differs between listings (10am vs 1pm); lights 5pm consistent.",
+    "Sunday 22 Nov recheck: cancellations/weather, Fairhaven sell-out, Norwich Castle theme."
+  ]
 }

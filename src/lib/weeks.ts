@@ -246,7 +246,11 @@ function readMeta(raw: unknown, slug: string): WeekMeta | null {
     week_start: weekStart,
     week_end: weekEnd,
     subject: asString(meta.subject) || asString(meta.title) || asString(meta.headline) || 'This week in Norfolk',
-    intro: asString(meta.intro) || asString(meta.introduction) || asString(meta.standfirst),
+    intro:
+      asString(meta.intro) ||
+      asString(meta.introduction) ||
+      asString(meta.standfirst) ||
+      asString(meta.preheader),
     preview: asString(meta.preview) || asString(meta.preview_text) || asString(meta.preheader),
   };
 }

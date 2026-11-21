@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import { formatWeekRange, getCurrentWeek, getWeeks } from '../../lib/weeks';
+
+const weeks = getWeeks().slice().reverse();
+const current = getCurrentWeek();
+const description = 'Past issues of Little Weekender, the weekly list of family events in Norfolk for children aged 0–10.';
+---
+
+<Base title="Past issues · Little Weekender" description={description}>
+  <h1>Past issues</h1>
+  <p class="lede">
+    Every week file becomes its own page, so an old issue stays findable. The homepage always shows the week that contains today, or the latest file if we’re between issues.
+  </p>
+
+  {
+    weeks.length === 0 ? (
+      <div class="empty">
+        <p>No issues saved yet.</p>
+      </div>
+    ) : (
+      <ul class="issue-list">
+        {weeks.map((week) => (
+          <li>
+            <a href={`/archive/${week.slug}`}>
+              <span class="issue-kicker">
+                {formatWeekRange(week.meta.week_start, week.meta.week_end)}
+                {current?.slug === week.slug ? ' · On the homepage' : ''}
+              </span>
+              <span class="issue-title">{week.meta.subject}</span>
+              {week.meta.preview && <p>{week.meta.preview}</p>}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Base>

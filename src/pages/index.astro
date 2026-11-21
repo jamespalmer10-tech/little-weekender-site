@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import WeekListing from '../components/WeekListing.astro';
+import SignupCta from '../components/SignupCta.astro';
+import { getCurrentWeek, weekDescription } from '../lib/weeks';
+
+const week = getCurrentWeek();
+const description = week
+  ? weekDescription(week)
+  : 'Fun family days out across Norfolk, every weekend. A weekly list for children aged 0–10.';
+---
+
+<Base title="Little Weekender · Family days out in Norfolk" description={description}>
+  <section class="hero">
+    <p class="eyebrow">Norfolk · ages 0–10</p>
+    <h1>Fun family days out across Norfolk, every weekend</h1>
+    <p class="lede">
+      A short weekly list of things to do with children, from babies to about age 10. The same events as the email, kept here so you can look them up again.
+    </p>
+    <div class="hero__actions">
+      <a class="button" href="#this-week">This week</a>
+      <a class="button button--ghost" href="/subscribe">Get the email</a>
+    </div>
+  </section>
+
+  {
+    week ? (
+      <WeekListing week={week} showPermalink />
+    ) : (
+      <section class="empty" id="this-week">
+        <h2>This week</h2>
+        <p>
+          No issue is filed yet. Save a week file in <code>src/data/weeks</code> and rebuild.
+        </p>
+      </section>
+    )
+  }
+
+  <SignupCta />
+</Base>

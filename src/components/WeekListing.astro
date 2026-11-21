@@ -1,0 +1,98 @@
+---
+import EventCard from './EventCard.astro';
+import { formatWeekRange, groupEventsByDay, type NewsletterWeek } from '../lib/weeks';
+
+interface Props {
+  week: NewsletterWeek;
+  headingId?: string;
+  showPermalink?: boolean;
+}
+
+const { week, headingId = 'this-week', showPermalink = false } = Astro.props;
+const { allWeek, days } = groupEventsByDay(week);
+const range = formatWeekRange(week.meta.week_start, week.meta.week_end);
+const seen = new Set<string>();
+
+function repeated(id: string) {
+  const again = seen.has(id);
+  seen.add(id);
+  return again;
+}
+---
+
+<section class="week" id={headingId} aria-labelledby={`${headingId}-heading`}>
+  <p class="kicker">This week</p>
+  <h2 id={`${headingId}-heading`}>{week.meta.subject}</h2>
+  <p class="daterange">{range}</p>
+  {week.meta.intro && <p class="intro">{week.meta.intro}</p>}
+
+  {
+    allWeek.length > 0 && (
+      <div class="day">
+        <h3>All week</h3>
+        <div class="cards">
+          {allWeek.map((event) => (
+            <EventCard event={event} compact={repeated(event.id)} />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  {
+    days.map((day) => (
+      <div class="day" id={day.date}>
+        <h3>{day.label}</h3>
+        <div class="cards">
+          {day.events.map((event) => (
+            <EventCard event={event} compact={repeated(event.id)} />
+          ))}
+        </div>
+      </div>
+    ))
+  }
+
+  {
+    week.also_this_week.length > 0 && (
+      <div class="also">
+        <h3>Also this week</h3>
+        <ul>
+          {week.also_this_week.map((item) => {
+            const bits = [item.when_label, item.place, item.price].filter(Boolean);
+            return (
+              <li>
+                {item.emoji && (
+                  <span class="emoji" aria-hidden="true">
+                    {item.emoji}
+                  </span>
+                )}
+                <div>
+                  <h4>
+                    {item.url ? (
+                      <a href={item.url}>
+                        {item.name}
+                        <span class="visually-hidden"> (organiser’s website)</span>
+                      </a>
+                    ) : (
+                      item.name
+                    )}
+                  </h4>
+                  {bits.length > 0 && <p class="also-meta">{bits.join(' · ')}</p>}
+                  {item.blurb && <p class="also-meta">{item.blurb}</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    )
+  }
+
+  {
+    showPermalink && (
+      <p class="issue-link">
+        <a href={`/archive/${week.slug}`}>Open this issue on its own page</a>
+      </p>
+    )
+  }
+</section>

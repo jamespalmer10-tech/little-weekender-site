@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import WeekListing from '../../components/WeekListing.astro';
+import { formatWeekRange, getWeeks, weekDescription, type NewsletterWeek } from '../../lib/weeks';
+
+export function getStaticPaths() {
+  return getWeeks().map((week) => ({
+    params: { slug: week.slug },
+    props: { week },
+  }));
+}
+
+interface Props {
+  week: NewsletterWeek;
+}
+
+const { week } = Astro.props;
+const range = formatWeekRange(week.meta.week_start, week.meta.week_end);
+const description = weekDescription(week);
+---
+
+<Base title={`${week.meta.subject} · Little Weekender`} description={description}>
+  <p class="issue-link"><a href="/archive">All issues</a></p>
+  <WeekListing week={week} headingId="issue" />
+  <p class="fine">Saved issue for {range}.</p>
+</Base>

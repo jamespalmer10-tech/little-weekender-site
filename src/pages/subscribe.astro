@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import SubscribeForm from '../components/SubscribeForm.astro';
+
+const description =
+  'Subscribe to Little Weekender, a weekly email of family events in Norfolk for children aged 0–10.';
+---
+
+<Base title="Subscribe · Little Weekender" description={description}>
+  <h1>Get the weekly email</h1>
+  <p class="lede">
+    One email a week. Family days out in Norfolk for ages 0–10. No account, and you can unsubscribe any time.
+  </p>
+  <SubscribeForm />
+</Base>

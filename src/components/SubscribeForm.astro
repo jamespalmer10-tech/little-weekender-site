@@ -1,0 +1,49 @@
+---
+import { getBrevoFormAction } from '../lib/subscribe';
+
+const action = getBrevoFormAction();
+---
+
+{
+  action ? (
+    <form class="form" action={action} method="post" accept-charset="UTF-8">
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="EMAIL" required autocomplete="email" inputmode="email" spellcheck="false" />
+      </label>
+      <label class="field">
+        <span>First name <span class="fine">(optional)</span></span>
+        <input type="text" name="FIRSTNAME" autocomplete="given-name" />
+      </label>
+      <label class="consent">
+        <input type="checkbox" name="consent" value="yes" required />
+        <span>Email me Little Weekender each week. I can unsubscribe any time. My email is stored by Brevo so the newsletter can be sent, not on this website.</span>
+      </label>
+      <button class="button" type="submit">Subscribe</button>
+      <p class="fine">The button sends the form straight to Brevo. If your Brevo snippet uses different field names or hidden inputs, edit this form in <code>src/components/SubscribeForm.astro</code>.</p>
+    </form>
+  ) : (
+    <>
+      <div class="notice" id="signup-waiting" role="status">
+        <p>
+          <strong>Signup is not switched on yet.</strong> Add the Brevo form address as <code>PUBLIC_BREVO_FORM_ACTION</code> and rebuild. Nothing is sent anywhere until then.
+        </p>
+      </div>
+      <form class="form" aria-describedby="signup-waiting">
+        <label class="field">
+          <span>Email</span>
+          <input type="email" name="EMAIL" autocomplete="email" disabled />
+        </label>
+        <label class="field">
+          <span>First name <span class="fine">(optional)</span></span>
+          <input type="text" name="FIRSTNAME" autocomplete="given-name" disabled />
+        </label>
+        <label class="consent">
+          <input type="checkbox" name="consent" value="yes" disabled />
+          <span>Email me Little Weekender each week. I can unsubscribe any time. My email is stored by Brevo so the newsletter can be sent, not on this website.</span>
+        </label>
+        <button class="button" type="submit" disabled>Subscribe</button>
+      </form>
+    </>
+  )
+}

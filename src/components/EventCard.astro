@@ -1,0 +1,62 @@
+---
+import type { NewsletterEvent } from '../lib/weeks';
+
+interface Props {
+  event: NewsletterEvent;
+  compact?: boolean;
+}
+
+const { event, compact = false } = Astro.props;
+const free = event.price_band === 'free' || event.price.toLowerCase() === 'free';
+const facts = [
+  ['Time', event.times],
+  ['Place', event.place],
+  ['Price', event.price],
+  ['Ages', event.ages],
+].filter((entry): entry is [string, string] => Boolean(entry[1]));
+const note = [event.booking, event.availability].filter(Boolean).join(' · ');
+---
+
+<article class="event-card" style={`--card:${event.colour};--accent:${event.accent}`}>
+  <div class="event-card__head">
+    {event.emoji && <span class="emoji" aria-hidden="true">{event.emoji}</span>}
+    <div>
+      {
+        (event.area || free) && (
+          <p class="area">
+            {event.area && <span>{event.area}</span>}
+            {free && <span class="pill">Free</span>}
+          </p>
+        )
+      }
+      <h4>{event.name}</h4>
+      {event.when_label && <p class="when">{event.when_label}</p>}
+    </div>
+  </div>
+  {
+    facts.length > 0 && (
+      <dl class="facts">
+        {facts.map(([label, value]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+  {!compact && event.blurb && <p class="blurb">{event.blurb}</p>}
+  {!compact && event.caveat && <p class="caveat">{event.caveat}</p>}
+  {compact && <p class="event-note">Also on today. The full note is on the first day it appears.</p>}
+  {!compact && note && <p class="event-note">{note}</p>}
+  {
+    event.url && (
+      <p class="event-action">
+        <a class="button" href={event.url}>
+          Find out more
+          <span class="visually-hidden"> about {event.name}</span>
+        </a>
+      </p>
+    )
+  }
+</article>

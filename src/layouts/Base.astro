@@ -7,9 +7,12 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  wide?: boolean;
+  jsonLd?: unknown;
 }
 
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, wide = false, jsonLd } = Astro.props;
+const jsonLdText = jsonLd === undefined ? '' : JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 const site = Astro.site ?? new URL('https://littleweekender.co.uk');
 const canonical = new URL(Astro.url.pathname, site);
 const image = new URL('/og.png', site);
@@ -43,11 +46,12 @@ const image = new URL('/og.png', site);
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#3B2A4A" />
+    {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <Header />
-    <main id="main" class="column">
+    <main id="main" class={wide ? 'site-wrap' : 'column'}>
       <slot />
     </main>
     <Footer />

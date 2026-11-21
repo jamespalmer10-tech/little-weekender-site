@@ -1,40 +1,85 @@
 ---
 import Base from '../layouts/Base.astro';
-import WeekListing from '../components/WeekListing.astro';
-import SignupCta from '../components/SignupCta.astro';
-import { getCurrentWeek, weekDescription } from '../lib/weeks';
+import DiscoveryCard from '../components/DiscoveryCard.astro';
+import { formatWeekRange, getCurrentWeek, getHomepageEvents, weekDescription } from '../lib/weeks';
 
 const week = getCurrentWeek();
+const events = getHomepageEvents();
 const description = week
   ? weekDescription(week)
-  : 'Fun family days out across Norfolk, every weekend. A weekly list for children aged 0–10.';
+  : 'Find family days out in Norfolk for children aged 0–10. Search this week’s events.';
+const chips = [
+  { href: '/events?when=weekend', label: 'This weekend' },
+  { href: '/events?price=free', label: 'Free' },
+  { href: '/events?age=under5', label: 'Under 5s' },
+  { href: '/events?tag=indoor&tag=rainy-day', label: 'Indoor/rainy day' },
+  { href: '/events?tag=outdoor', label: 'Outdoor' },
+];
 ---
 
-<Base title="Little Weekender · Family days out in Norfolk" description={description}>
-  <section class="hero">
+<Base title="Little Weekender · Family days out in Norfolk" description={description} wide>
+  <section class="hero hero--compact">
     <p class="eyebrow">Norfolk · ages 0–10</p>
-    <h1>Fun family days out across Norfolk, every weekend</h1>
-    <p class="lede">
-      A short weekly list of things to do with children, from babies to about age 10. The same events as the email, kept here so you can look them up again.
-    </p>
-    <div class="hero__actions">
-      <a class="button" href="#this-week">This week</a>
-      <a class="button button--ghost" href="/subscribe">Get the email</a>
-    </div>
+    <h1>Find a family day out</h1>
+    <form class="search" action="/events" method="get" role="search">
+      <label class="visually-hidden" for="home-q">Search events</label>
+      <input id="home-q" type="search" name="q" placeholder="Search events, places, towns…" autocomplete="off" />
+      <button class="button" type="submit">Search</button>
+    </form>
+    <ul class="chips">
+      {
+        chips.map((chip) => (
+          <li>
+            <a class="chip" href={chip.href}>
+              {chip.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
-  {
-    week ? (
-      <WeekListing week={week} showPermalink />
-    ) : (
-      <section class="empty" id="this-week">
-        <h2>This week</h2>
-        <p>
-          No issue is filed yet. Save a week file in <code>src/data/weeks</code> and rebuild.
-        </p>
-      </section>
-    )
-  }
+  <section class="week-block" aria-labelledby="this-week-heading">
+    <div class="section-head">
+      <div>
+        <h2 id="this-week-heading">This week</h2>
+        {
+          week && (
+            <p class="daterange">
+              {formatWeekRange(week.meta.week_start, week.meta.week_end)}
+              {week.meta.subject ? ` · ${week.meta.subject}` : ''}
+            </p>
+          )
+        }
+      </div>
+      <a href="/events">All upcoming events</a>
+    </div>
 
-  <SignupCta />
+    {
+      events.length > 0 ? (
+        <div class="card-grid">
+          {events.map((event) => (
+            <DiscoveryCard event={event} />
+          ))}
+        </div>
+      ) : (
+        <div class="empty">
+          <p>Nothing is listed for this week yet.</p>
+          <p>
+            <a class="button" href="/events">
+              Browse upcoming events
+            </a>
+          </p>
+        </div>
+      )
+    }
+  </section>
+
+  <section class="signup-band" aria-labelledby="signup-cta-heading">
+    <h2 id="signup-cta-heading">Get the list by email</h2>
+    <p>One email a week, for Norfolk families with children aged 0–10.</p>
+    <p>
+      <a class="button" href="/subscribe">Newsletter</a>
+    </p>
+  </section>
 </Base>

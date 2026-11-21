@@ -1,0 +1,64 @@
+---
+import { formatEventDates, priceBadge, type NewsletterEvent } from '../lib/weeks';
+
+interface Props {
+  event: NewsletterEvent;
+}
+
+const { event } = Astro.props;
+const when = formatEventDates(event);
+const price = priceBadge(event);
+const blurb = event.blurb || event.when_label;
+const search = [event.name, event.place, event.area, event.area_label, event.blurb].join(' ').toLowerCase();
+const priceSort = event.price_tier === 'free' ? '0' : event.price_tier === 'under5' ? '1' : '2';
+---
+
+<article
+  class="d-card"
+  style={`--card:${event.colour};--accent:${event.accent}`}
+  data-id={event.id}
+  data-search={search}
+  data-area={event.area_slug}
+  data-dates={event.dates.join(',')}
+  data-price={event.price_tier}
+  data-age-min={event.age_min ?? ''}
+  data-age-max={event.age_max ?? ''}
+  data-tags={event.tags.join(' ')}
+  data-sort-name={event.name.toLowerCase()}
+  data-sort-date={event.dates[0] ?? '9999-99-99'}
+  data-sort-price={priceSort}
+>
+  <a class="d-card__link" href={`/events/${event.id}`}>
+    <div class="d-card__media">
+      {
+        event.image ? (
+          <img src={event.image.url} alt={event.image.alt} width="640" height="400" loading="lazy" />
+        ) : (
+          <span class="d-card__emoji" aria-hidden="true">
+            {event.emoji || 'LW'}
+          </span>
+        )
+      }
+    </div>
+    <div class="d-card__body">
+      <p class="d-card__meta">
+        <span>{when}</span>
+        {event.area_label && <span>{event.area_label}</span>}
+      </p>
+      <h3>{event.name}</h3>
+      <p class="badges">
+        <span class:list={['badge', price === 'Free' && 'badge--free']}>{price}</span>
+        {event.age_label && <span class="badge">{event.age_label}</span>}
+      </p>
+      {blurb && <p class="d-card__blurb">{blurb}</p>}
+    </div>
+  </a>
+  {
+    event.image?.author && (
+      <p class="d-card__credit">
+        Photo: {event.image.author}
+        {event.image.licence ? `, ${event.image.licence}` : ''}
+      </p>
+    )
+  }
+</article>

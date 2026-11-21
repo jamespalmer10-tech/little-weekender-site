@@ -9,13 +9,21 @@ The newsletter is already produced as a JSON file each week. The site reads that
 1. Save the file as `src/data/weeks/YYYY-MM-DD.json`. The date is the Monday of that week, for example `src/data/weeks/2026-11-23.json`.
 2. Commit and push. Netlify rebuilds the site.
 
-The homepage shows the week whose Monday–Sunday window contains today (UK time) at **build** time. If none does, it shows the most recent file. Rebuild during the week you want on the homepage, or whenever a new file lands.
+The homepage shows the week whose Monday–Sunday window contains today (UK time) at **build** time. If none does, it shows the most recent file. `/events` lists every event that is still to come, from every week file, with the same id kept once. Dates before today are left out at build time. Search and filters on `/events` run in the browser and are stored in the URL.
 
-`also_this_week` is a shorter list under the main cards. `excluded`, `blockers`, and each event’s `evidence` are never shown.
+`excluded`, `blockers`, and each event’s `evidence` are never shown. Past issues stay on `/archive`.
 
-Events are grouped by the `dates` array. An event on four or more days in the week is listed once, under **All week**, so a daily opening is not repeated seven times.
+Later, the workflow that already writes this JSON can commit it to `src/data/weeks/` for you. Pages call `getCurrentWeek()`, `getEvents()`, and `getUpcomingEvents()` in `src/lib/weeks.ts`. Point those functions at a Supabase table later and the components can stay as they are.
 
-Later, the workflow that already writes this JSON can commit it to `src/data/weeks/` for you. The pages do not read the files themselves. They call `getCurrentWeek()` and `getEvents()` in `src/lib/weeks.ts`. Point those functions at a Supabase table later and the components can stay as they are.
+### Optional fields the loader will use when the newsletter adds them
+
+Until then, `src/lib/weeks.ts` infers these in `applyDiscovery()` / `inferDiscoveryTags()`:
+
+- `area_slug` — short town id, such as `sheringham`
+- `age_min` and `age_max` — numbers, or null when there is no upper age
+- `tags` — array of `indoor`, `outdoor`, `rainy-day`, `festive`
+- `indoor` — boolean
+- `image` — `{ url, alt, author, licence, licence_url }`
 
 ### Shape of the file
 
@@ -37,7 +45,7 @@ Later, the workflow that already writes this JSON can commit it to `src/data/wee
 
 Each event can include `id`, `area`, `emoji`, `colour`, `accent`, `name`, `when_label`, `dates` (ISO dates), `times`, `place`, `price`, `price_band` (`free` or `paid`), `ages`, `booking`, `availability`, `blurb`, `caveat`, `url`, and `evidence`. `colour` and `accent` are hex colours and are used on that event’s card. If `meta` omits the window, the Monday in the filename is used and the Sunday is assumed six days later. `subject` can also be called `title` or `headline`.
 
-The seed file is the week of 23–29 November 2026. The original export was not in the workspace when the site was first built, so that file was filled from the issue subject and the organisers’ published listings. When you have the real export, drop it in over `src/data/weeks/2026-11-23.json`.
+`src/data/weeks/2026-11-23.json` is the newsletter export for that week. Drop the next export in beside it; do not edit the inference code for a one-off.
 
 ## Run it locally
 

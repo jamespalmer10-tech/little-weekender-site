@@ -7,9 +7,21 @@
  * must not be rendered.
  */
 
+export interface EventImage {
+  url: string;
+  alt: string;
+  author: string;
+  licence: string;
+  licence_url: string;
+}
+
+export type PriceTier = 'free' | 'under5' | 'paid';
+
 export interface NewsletterEvent {
   id: string;
   area: string;
+  area_label: string;
+  area_slug: string;
   emoji: string;
   colour: string;
   accent: string;
@@ -20,12 +32,19 @@ export interface NewsletterEvent {
   place: string;
   price: string;
   price_band: string;
+  price_tier: PriceTier;
   ages: string;
+  age_min: number | null;
+  age_max: number | null;
+  age_label: string;
   booking: string;
   availability: string;
   blurb: string;
   caveat: string;
   url: string;
+  tags: string[];
+  indoor: boolean | null;
+  image: EventImage | null;
 }
 
 export interface WeekMeta {
@@ -109,9 +128,144 @@ function slugify(value: string): string {
   const slug = value
     .toLowerCase()
     .normalize('NFKD')
+    .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
   return slug || 'event';
+}
+
+function asNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value);
+  return null;
+}
+
+function hasOwn(row: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(row, key);
+}
+
+function areaLabel(area: string, place: string): string {
+  const source = (area || place).trim();
+  if (!source) return '';
+  const head = source.split(',')[0]?.trim() ?? source;
+  const trimmed = head
+    .replace(/\b(seafront|city centre|north coast|west coast|the broads)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  return trimmed || head;
+}
+
+function inferAge(ages: string): { age_min: number | null; age_max: number | null; age_label: string } {
+  const text = ages.trim();
+  if (!text) return { age_min: null, age_max: null, age_label: '' };
+  if (/all ages/i.test(text)) return { age_min: 0, age_max: null, age_label: 'All ages' };
+  const range = text.match(/(\d+)\s*[–-]\s*(\d+)/);
+  if (range) {
+    const age_min = Number(range[1]);
+    const age_max = Number(range[2]);
+    return { age_min, age_max, age_label: `Ages ${age_min}–${age_max}` };
+  }
+  const plus = text.match(/(\d+)\s*\+/);
+  if (plus) {
+    const age_min = Number(plus[1]);
+    return { age_min, age_max: null, age_label: `Ages ${age_min}+` };
+  }
+  if (/\bbab(?:y|ies)\b/i.test(text)) return { age_min: 0, age_max: 1, age_label: 'Babies' };
+  if (/\btoddlers?\b/i.test(text)) return { age_min: 1, age_max: 3, age_label: 'Toddlers' };
+  if (/pre-?school/i.test(text)) return { age_min: 3, age_max: 5, age_label: 'Preschool' };
+  return { age_min: null, age_max: null, age_label: '' };
+}
+
+function inferPriceTier(price: string, priceBand: string): PriceTier {
+  const band = priceBand.toLowerCase();
+  if (band === 'free' || /^free\b/i.test(price.trim())) return 'free';
+  const amounts = [...price.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
+  if (amounts.length > 0 && Math.min(...amounts) < 5) return 'under5';
+  return 'paid';
+}
+
+function textHas(text: string, words: string[]): boolean {
+  return words.some((word) => new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
+}
+
+/** Guess tags when the export has no explicit tags or indoor flag. */
+export function inferDiscoveryTags(parts: string[]): { tags: string[]; indoor: boolean | null } {
+  const text = parts.join('\n').toLowerCase();
+  const indoorHit = textHas(text, ['indoor', 'museum', 'aquarium', 'gallery']);
+  const parade = /\bparade\b/.test(text) && !text.includes('marine parade');
+  const outdoorHit =
+    textHas(text, ['outdoor', 'outdoors', 'woodland', 'woods', 'bandstand', 'in the woods']) ||
+    parade ||
+    (text.includes('seafront') && !indoorHit);
+  const rainyHit = textHas(text, ['rainy-day', 'rainy day', 'rainy']);
+  const festiveHit = textHas(text, [
+    'christmas',
+    'festive',
+    'lantern',
+    'santa',
+    'elf',
+    'grotto',
+    'panto',
+    'switch-on',
+    'switch on',
+  ]);
+  const tags: string[] = [];
+  if (indoorHit) tags.push('indoor');
+  if (outdoorHit) tags.push('outdoor');
+  if (rainyHit) tags.push('rainy-day');
+  if (festiveHit) tags.push('festive');
+  let indoor: boolean | null = null;
+  if (indoorHit && !outdoorHit) indoor = true;
+  else if (outdoorHit && !indoorHit) indoor = false;
+  return { tags, indoor };
+}
+
+function normalizeImage(raw: unknown, fallbackAlt: string): EventImage | null {
+  const row = asRecord(raw);
+  const url = safeUrl(row.url);
+  if (!url) return null;
+  return {
+    url,
+    alt: asString(row.alt) || fallbackAlt,
+    author: asString(row.author),
+    licence: asString(row.licence),
+    licence_url: safeUrl(row.licence_url),
+  };
+}
+
+function applyDiscovery(
+  event: Omit<
+    NewsletterEvent,
+    'area_label' | 'area_slug' | 'price_tier' | 'age_min' | 'age_max' | 'age_label' | 'tags' | 'indoor' | 'image'
+  >,
+  row: Record<string, unknown>,
+): NewsletterEvent {
+  const area_label = asString(row.area_label) || areaLabel(event.area, event.place);
+  const area_slug = asString(row.area_slug) || (area_label ? slugify(area_label) : '');
+  const inferredAge = inferAge(event.ages);
+  const age_min = hasOwn(row, 'age_min') ? asNumber(row.age_min) : inferredAge.age_min;
+  const age_max = hasOwn(row, 'age_max') ? asNumber(row.age_max) : inferredAge.age_max;
+  const age_label = inferredAge.age_label;
+  const inferred = inferDiscoveryTags([event.name, event.blurb, event.caveat, event.place, event.ages, event.times]);
+  const explicitTags = Array.isArray(row.tags)
+    ? row.tags.map(asString).map((tag) => tag.toLowerCase()).filter(Boolean)
+    : null;
+  const indoor = typeof row.indoor === 'boolean' ? row.indoor : inferred.indoor;
+  let tags = explicitTags ?? inferred.tags;
+  if (indoor === true && !tags.includes('indoor')) tags = [...tags, 'indoor'];
+  if (indoor === false) tags = tags.filter((tag) => tag !== 'indoor');
+  return {
+    ...event,
+    area_label,
+    area_slug,
+    price_tier: inferPriceTier(event.price, event.price_band),
+    age_min,
+    age_max,
+    age_label,
+    tags,
+    indoor,
+    image: normalizeImage(row.image, event.name),
+  };
 }
 
 function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
@@ -119,26 +273,29 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
     const name = raw.trim();
     if (!name) return null;
     const palette = PALETTE[index % PALETTE.length];
-    return {
-      id: slugify(name),
-      area: '',
-      emoji: '',
-      colour: palette.colour,
-      accent: palette.accent,
-      name,
-      when_label: '',
-      dates: [],
-      times: '',
-      place: '',
-      price: '',
-      price_band: '',
-      ages: '',
-      booking: '',
-      availability: '',
-      blurb: '',
-      caveat: '',
-      url: '',
-    };
+    return applyDiscovery(
+      {
+        id: slugify(name),
+        area: '',
+        emoji: '',
+        colour: palette.colour,
+        accent: palette.accent,
+        name,
+        when_label: '',
+        dates: [],
+        times: '',
+        place: '',
+        price: '',
+        price_band: '',
+        ages: '',
+        booking: '',
+        availability: '',
+        blurb: '',
+        caveat: '',
+        url: '',
+      },
+      {},
+    );
   }
 
   const row = asRecord(raw);
@@ -146,26 +303,84 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
   if (!name) return null;
   const palette = PALETTE[index % PALETTE.length];
 
-  return {
-    id: asString(row.id) || slugify(name),
-    area: asString(row.area),
-    emoji: asString(row.emoji),
-    colour: safeHex(row.colour ?? row.color, palette.colour),
-    accent: safeHex(row.accent, palette.accent),
-    name,
-    when_label: asString(row.when_label) || asString(row.when),
-    dates: asDates(row.dates),
-    times: asTimes(row.times),
-    place: asString(row.place) || asString(row.venue),
-    price: asString(row.price),
-    price_band: asString(row.price_band).toLowerCase(),
-    ages: asString(row.ages) || asString(row.age_range) || asString(row.age),
-    booking: asString(row.booking),
-    availability: asString(row.availability),
-    blurb: asString(row.blurb) || asString(row.description) || asString(row.summary),
-    caveat: asString(row.caveat),
-    url: safeUrl(row.url) || safeUrl(row.link),
-  };
+  return applyDiscovery(
+    {
+      id: asString(row.id) || slugify(name),
+      area: asString(row.area),
+      emoji: asString(row.emoji),
+      colour: safeHex(row.colour ?? row.color, palette.colour),
+      accent: safeHex(row.accent, palette.accent),
+      name,
+      when_label: asString(row.when_label) || asString(row.when),
+      dates: asDates(row.dates),
+      times: asTimes(row.times),
+      place: asString(row.place) || asString(row.venue),
+      price: asString(row.price),
+      price_band: asString(row.price_band).toLowerCase(),
+      ages: asString(row.ages) || asString(row.age_range) || asString(row.age),
+      booking: asString(row.booking),
+      availability: asString(row.availability),
+      blurb: asString(row.blurb) || asString(row.description) || asString(row.summary),
+      caveat: asString(row.caveat),
+      url: safeUrl(row.url) || safeUrl(row.link),
+    },
+    row,
+  );
+}
+
+const MONTHS: Record<string, number> = {
+  january: 1,
+  jan: 1,
+  february: 2,
+  feb: 2,
+  march: 3,
+  mar: 3,
+  april: 4,
+  apr: 4,
+  may: 5,
+  june: 6,
+  jun: 6,
+  july: 7,
+  jul: 7,
+  august: 8,
+  aug: 8,
+  september: 9,
+  sep: 9,
+  sept: 9,
+  october: 10,
+  oct: 10,
+  november: 11,
+  nov: 11,
+  december: 12,
+  dec: 12,
+};
+
+function isoDate(year: number, month: number, day: number): string | null {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+  return iso;
+}
+
+/** Pull dates out of a when_label such as "Sat 28 Nov" when `dates` is empty. */
+function parseLooseDates(text: string, year: number, fallbackMonth: number): string[] {
+  const found = new Set<string>();
+  const withMonth =
+    /\b(\d{1,2})(?:st|nd|rd|th)?\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)\b/gi;
+  for (const match of text.matchAll(withMonth)) {
+    const month = MONTHS[match[2]?.toLowerCase() ?? ''];
+    const iso = isoDate(year, month ?? 0, Number(match[1]));
+    if (iso) found.add(iso);
+  }
+  if (found.size === 0) {
+    const weekday = /\b(?:mon|tue|wed|thu|fri|sat|sun)\w*\s+(\d{1,2})\b/gi;
+    for (const match of text.matchAll(weekday)) {
+      const iso = isoDate(year, fallbackMonth, Number(match[1]));
+      if (iso) found.add(iso);
+    }
+  }
+  return [...found].sort();
 }
 
 export function addDays(iso: string, days: number): string {
@@ -260,13 +475,23 @@ function normalizeWeek(raw: unknown, slug: string): NewsletterWeek | null {
   const meta = readMeta(file.meta, slug);
   if (!meta) return null;
 
+  const year = Number(meta.week_start.slice(0, 4));
+  const month = Number(meta.week_start.slice(5, 7));
+  const fillDates = (event: NewsletterEvent): NewsletterEvent => {
+    if (event.dates.length > 0) return event;
+    const dates = parseLooseDates(`${event.when_label} ${event.name}`, year, month);
+    return dates.length > 0 ? { ...event, dates } : event;
+  };
+
   const events = (Array.isArray(file.events) ? file.events : [])
     .map((item, index) => normalizeEvent(item, index))
-    .filter((item): item is NewsletterEvent => item !== null);
+    .filter((item): item is NewsletterEvent => item !== null)
+    .map(fillDates);
 
   const also = (Array.isArray(file.also_this_week) ? file.also_this_week : [])
     .map((item, index) => normalizeEvent(item, index))
-    .filter((item): item is NewsletterEvent => item !== null);
+    .filter((item): item is NewsletterEvent => item !== null)
+    .map(fillDates);
 
   return {
     slug: ISO_DATE.test(slug) ? slug : meta.week_start,
@@ -298,7 +523,94 @@ export function getCurrentWeek(now = new Date()): NewsletterWeek | null {
 
 /** Events for the current week. Same list the homepage renders. */
 export function getEvents(now = new Date()): NewsletterEvent[] {
-  return getCurrentWeek(now)?.events ?? [];
+  return getHomepageEvents(now);
+}
+
+/** Current week's featured events that have not already finished. */
+export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
+  const week = getCurrentWeek(now);
+  if (!week) return [];
+  const today = londonISODate(now);
+  return week.events.filter((event) => event.dates.length === 0 || event.dates.some((date) => date >= today));
+}
+
+/**
+ * Every event still to come, from every week file. Same id keeps one record
+ * and the union of upcoming dates. Past dates are dropped here, at build time.
+ */
+export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
+  const today = londonISODate(now);
+  const byId = new Map<string, NewsletterEvent>();
+
+  for (const week of getWeeks()) {
+    for (const event of [...week.events, ...week.also_this_week]) {
+      const dates = event.dates.filter((date) => date >= today).sort();
+      const undated = event.dates.length === 0 && week.meta.week_end >= today;
+      if (dates.length === 0 && !undated) continue;
+      const next = { ...event, dates: dates.length > 0 ? dates : event.dates };
+      const existing = byId.get(event.id);
+      if (!existing) {
+        byId.set(event.id, next);
+        continue;
+      }
+      const merged = [...new Set([...existing.dates, ...next.dates])].filter((date) => date >= today).sort();
+      byId.set(event.id, { ...next, dates: merged.length > 0 ? merged : next.dates });
+    }
+  }
+
+  return [...byId.values()].sort(
+    (a, b) => (a.dates[0] ?? '9999').localeCompare(b.dates[0] ?? '9999') || a.name.localeCompare(b.name),
+  );
+}
+
+export function getUpcomingEvent(id: string, now = new Date()): NewsletterEvent | undefined {
+  return getUpcomingEvents(now).find((event) => event.id === id);
+}
+
+export function priceBadge(event: NewsletterEvent): string {
+  if (event.price_tier === 'free') return 'Free';
+  if (event.price_tier === 'under5') return 'Under £5';
+  return 'Paid';
+}
+
+export function formatShortDate(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+export function formatEventDates(event: NewsletterEvent): string {
+  if (event.dates.length === 0) return event.when_label;
+  if (event.dates.length === 1) return formatShortDate(event.dates[0] ?? '');
+  if (event.dates.length === 2) {
+    return `${formatShortDate(event.dates[0] ?? '')} & ${formatShortDate(event.dates[1] ?? '')}`;
+  }
+  const last = event.dates[event.dates.length - 1] ?? '';
+  return `${formatShortDate(event.dates[0] ?? '')} – ${formatShortDate(last)}`;
+}
+
+export function mapsSearchUrl(place: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+}
+
+export function clockRange(text: string): { start: string | null; end: string | null } {
+  const matches = [...text.matchAll(/\b(\d{1,2})(?:[.:](\d{2}))?\s*(am|pm)\b/gi)];
+  const to24 = (hourText: string, minuteText: string | undefined, ap: string) => {
+    let hour = Number(hourText) % 12;
+    if (ap.toLowerCase() === 'pm') hour += 12;
+    const minute = minuteText ?? '00';
+    return `${String(hour).padStart(2, '0')}:${minute}`;
+  };
+  if (matches.length === 0) return { start: null, end: null };
+  const start = to24(matches[0]?.[1] ?? '0', matches[0]?.[2], matches[0]?.[3] ?? 'am');
+  const end = matches[1] ? to24(matches[1][1] ?? '0', matches[1][2], matches[1][3] ?? 'am') : null;
+  if (end && end <= start) return { start, end: null };
+  return { start, end };
 }
 
 export function getWeek(slug: string): NewsletterWeek | undefined {

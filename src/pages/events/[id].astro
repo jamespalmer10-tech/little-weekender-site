@@ -1,0 +1,149 @@
+---
+import Base from '../../layouts/Base.astro';
+import {
+  clockRange,
+  formatEventDates,
+  formatShortDate,
+  getUpcomingEvents,
+  mapsSearchUrl,
+  priceBadge,
+  type NewsletterEvent,
+} from '../../lib/weeks';
+
+export function getStaticPaths() {
+  return getUpcomingEvents().map((event) => ({
+    params: { id: event.id },
+    props: { event },
+  }));
+}
+
+interface Props {
+  event: NewsletterEvent;
+}
+
+const { event } = Astro.props;
+const when = formatEventDates(event);
+const price = priceBadge(event);
+const clocks = clockRange(`${event.when_label}\n${event.times}`);
+const firstDate = event.dates[0];
+const startDate = firstDate ? (clocks.start ? `${firstDate}T${clocks.start}:00` : firstDate) : undefined;
+const endDate = firstDate && clocks.end ? `${firstDate}T${clocks.end}:00` : undefined;
+const amount = event.price.match(/£\s*(\d+(?:\.\d{1,2})?)/);
+const pageUrl = new URL(`/events/${event.id}/`, Astro.site ?? 'https://littleweekender.co.uk').href;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: event.name,
+  description: [event.blurb, event.caveat].filter(Boolean).join(' '),
+  startDate,
+  endDate,
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  eventStatus: 'https://schema.org/EventScheduled',
+  url: pageUrl,
+  image: event.image?.url ? [event.image.url] : undefined,
+  location: {
+    '@type': 'Place',
+    name: event.place || event.area_label || 'Norfolk',
+    address: event.place || event.area,
+  },
+  offers: {
+    '@type': 'Offer',
+    price: event.price_tier === 'free' ? 0 : amount ? Number(amount[1]) : undefined,
+    priceCurrency: 'GBP',
+    url: event.url || pageUrl,
+    availability: 'https://schema.org/InStock',
+  },
+  isAccessibleForFree: event.price_tier === 'free',
+  organizer: event.url
+    ? {
+        '@type': 'Organization',
+        name: event.area_label || 'Organiser',
+        url: event.url,
+      }
+    : undefined,
+};
+
+const facts = [
+  ['When', event.when_label || when],
+  ['Dates', event.dates.map((date) => formatShortDate(date)).join(', ')],
+  ['Time', event.times],
+  ['Place', event.place],
+  ['Area', event.area],
+  ['Price', event.price],
+  ['Ages', event.ages],
+  ['Booking', event.booking],
+  ['Availability', event.availability],
+].filter((entry): entry is [string, string] => Boolean(entry[1]));
+---
+
+<Base title={`${event.name} · Little Weekender`} description={event.blurb || event.when_label || event.name} wide jsonLd={jsonLd}>
+  <p class="issue-link"><a href="/events">All events</a></p>
+  <article class="detail">
+    <div class="detail__media" style={`--card:${event.colour};--accent:${event.accent}`}>
+      {
+        event.image ? (
+          <img src={event.image.url} alt={event.image.alt} width="1200" height="750" />
+        ) : (
+          event.emoji && (
+            <span class="detail__emoji" aria-hidden="true">
+              {event.emoji}
+            </span>
+          )
+        )
+      }
+    </div>
+    {
+      event.image?.author && (
+        <p class="credit">
+          Photo: {event.image.author}
+          {event.image.licence_url ? (
+            <>
+              {', '}
+              <a href={event.image.licence_url}>{event.image.licence || 'licence'}</a>
+            </>
+          ) : (
+            event.image.licence && `, ${event.image.licence}`
+          )}
+        </p>
+      )
+    }
+    <p class="badges">
+      <span class:list={['badge', price === 'Free' && 'badge--free']}>{price}</span>
+      {event.age_label && <span class="badge">{event.age_label}</span>}
+      {event.tags.map((tag) => <span class="badge">{tag}</span>)}
+    </p>
+    <h1>{event.name}</h1>
+    <p class="daterange">{when}{event.area_label ? ` · ${event.area_label}` : ''}</p>
+    {event.blurb && <p class="lede">{event.blurb}</p>}
+    <dl class="facts detail__facts">
+      {
+        facts.map(([label, value]) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+    {event.caveat && <p class="caveat">{event.caveat}</p>}
+    <div class="hero__actions">
+      {
+        event.url && (
+          <a class="button" href={event.url}>
+            Find out more
+            <span class="visually-hidden"> on the organiser’s website</span>
+          </a>
+        )
+      }
+      {
+        (event.place || event.area) && (
+          <a class="button button--ghost" href={mapsSearchUrl(event.place || event.area)}>
+            Map
+            <span class="visually-hidden">, opens Google Maps</span>
+          </a>
+        )
+      }
+      <a class="button button--ghost" href={`/events/${event.id}.ics`}>Add to calendar</a>
+    </div>
+  </article>
+</Base>

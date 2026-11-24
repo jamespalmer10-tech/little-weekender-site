@@ -8,6 +8,7 @@ interface Props {
 const { event } = Astro.props;
 const when = formatEventDates(event);
 const price = priceBadge(event);
+const priceClass = price === 'Free' ? 'badge--free' : price === 'Under £5' ? 'badge--deal' : 'badge--paid';
 const blurb = event.blurb || event.when_label;
 const search = [event.name, event.place, event.area, event.area_label, event.blurb].join(' ').toLowerCase();
 const priceSort = event.price_tier === 'free' ? '0' : event.price_tier === 'under5' ? '1' : '2';
@@ -47,8 +48,8 @@ const priceSort = event.price_tier === 'free' ? '0' : event.price_tier === 'unde
       </p>
       <h3>{event.name}</h3>
       <p class="badges">
-        <span class:list={['badge', price === 'Free' && 'badge--free']}>{price}</span>
-        {event.age_label && <span class="badge">{event.age_label}</span>}
+        <span class:list={['badge', priceClass]}>{price}</span>
+        {event.age_label && <span class="badge badge--age">{event.age_label}</span>}
       </p>
       {blurb && <p class="d-card__blurb">{blurb}</p>}
     </div>

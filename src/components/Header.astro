@@ -17,9 +17,9 @@ function isCurrent(href: string) {
   <div class="site-wrap header-row">
     <a class="wordmark" href="/">
       <span class="wordmark__mark" aria-hidden="true">LW</span>
-      <span>Little Weekender</span>
+      <span class="wordmark__text">Little Weekender</span>
     </a>
-    <nav class="nav" aria-label="Primary">
+    <nav class="nav nav--bar" aria-label="Primary">
       <ul>
         {
           links.map((link) => (
@@ -32,5 +32,66 @@ function isCurrent(href: string) {
         }
       </ul>
     </nav>
+    <div class="header-actions">
+      <a class="button header-subscribe" href="/subscribe">Subscribe</a>
+      <button
+        class="menu-button"
+        id="menu-open"
+        type="button"
+        aria-expanded="false"
+        aria-controls="site-menu"
+      >
+        <span class="visually-hidden">Open menu</span>
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <path d="M3 6h16M3 11h16M3 16h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+      </button>
+    </div>
   </div>
+  <dialog class="nav-drawer" id="site-menu" aria-label="Menu">
+    <div class="nav-drawer__top">
+      <p class="nav-drawer__title">Little Weekender</p>
+      <button class="menu-button" id="menu-close" type="button">
+        <span class="visually-hidden">Close menu</span>
+        <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <path d="M5 5l12 12M17 5L5 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+      </button>
+    </div>
+    <nav aria-label="Primary">
+      <ul class="nav-drawer__links">
+        {
+          links.map((link) => (
+            <li>
+              <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <a class="button nav-drawer__subscribe" href="/subscribe">Subscribe</a>
+  </dialog>
 </header>
+
+<script>
+  const opener = document.querySelector<HTMLButtonElement>('#menu-open');
+  const menu = document.querySelector<HTMLDialogElement>('#site-menu');
+  const closer = document.querySelector<HTMLButtonElement>('#menu-close');
+  if (opener && menu) {
+    const setExpanded = (open: boolean) => opener.setAttribute('aria-expanded', open ? 'true' : 'false');
+    opener.addEventListener('click', () => {
+      menu.showModal();
+      setExpanded(true);
+    });
+    menu.addEventListener('close', () => setExpanded(false));
+    closer?.addEventListener('click', () => menu.close());
+    menu.addEventListener('click', (event) => {
+      if (event.target === menu) menu.close();
+    });
+    menu.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => menu.close());
+    });
+  }
+</script>

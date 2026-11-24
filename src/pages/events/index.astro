@@ -8,6 +8,33 @@ const areas = [...new Map(events.filter((event) => event.area_slug).map((event) 
   (a, b) => a[1].localeCompare(b[1], 'en-GB'),
 );
 const description = 'Search and filter upcoming family events in Norfolk for children aged 0–10.';
+const dates = [
+  { value: '', label: 'Any' },
+  { value: 'today', label: 'Today' },
+  { value: 'weekend', label: 'This weekend' },
+  { value: 'week', label: 'This week' },
+  { value: 'date', label: 'Pick a date' },
+];
+const ages = [
+  { value: '', label: 'Any age' },
+  { value: 'under5', label: 'Under 5s' },
+  { value: 'babies', label: 'Babies 0–1' },
+  { value: 'toddlers', label: 'Toddlers 1–3' },
+  { value: 'preschool', label: 'Preschool 3–5' },
+  { value: 'fives', label: '5–10' },
+];
+const prices = [
+  { value: '', label: 'Any price' },
+  { value: 'free', label: 'Free' },
+  { value: 'under5', label: 'Under £5' },
+  { value: 'paid', label: 'Paid' },
+];
+const types = [
+  { value: 'indoor', label: 'Indoor' },
+  { value: 'outdoor', label: 'Outdoor' },
+  { value: 'rainy-day', label: 'Rainy day' },
+  { value: 'festive', label: 'Festive' },
+];
 ---
 
 <Base title="Events · Little Weekender" description={description} wide>
@@ -20,95 +47,139 @@ const description = 'Search and filter upcoming family events in Norfolk for chi
   </header>
 
   <div class="events-layout">
-  <form id="event-filters" class="events-form" action="/events" method="get">
-    <div class="events-toolbar">
-      <div class="search">
-        <label class="visually-hidden" for="events-q">Search events</label>
-        <input id="events-q" type="search" name="q" placeholder="Search name, place, town…" autocomplete="off" />
-      </div>
-      <button class="button button--ghost filters-open" id="filters-open" type="button" aria-controls="filters">Filters</button>
-      <label class="sort">
-        <span class="visually-hidden">Sort</span>
-        <select name="sort">
-          <option value="date">Soonest</option>
-          <option value="name">Name</option>
-          <option value="price">Price</option>
-        </select>
-      </label>
-      <p id="result-count" class="result-count" aria-live="polite">{events.length} {events.length === 1 ? 'event' : 'events'}</p>
-    </div>
-
-    <div class="filters-backdrop" id="filters-backdrop"></div>
-    <div class="filters" id="filters">
-      <div class="filters__head">
-        <h2>Filters</h2>
-        <button class="filters__close" id="filters-close" type="button">Close</button>
+    <form id="event-filters" class="events-form" action="/events" method="get">
+      <div class="events-toolbar">
+        <div class="search">
+          <label class="visually-hidden" for="events-q">Search events</label>
+          <input id="events-q" type="search" name="q" placeholder="Search name, place, town…" autocomplete="off" />
+        </div>
+        <button class="button button--ghost filters-open" id="filters-open" type="button" aria-expanded="false" aria-controls="filters">
+          Filters
+          <span class="filter-badge" id="filter-badge" hidden>0</span>
+        </button>
+        <label class="sort">
+          <span class="visually-hidden">Sort</span>
+          <select name="sort">
+            <option value="date">Soonest</option>
+            <option value="name">Name</option>
+            <option value="price">Price</option>
+          </select>
+        </label>
+        <p id="result-count" class="result-count" aria-live="polite">{events.length} {events.length === 1 ? 'event' : 'events'}</p>
       </div>
 
-      <fieldset>
-        <legend>Date</legend>
-        <label><input type="radio" name="when" value="" checked /> Any date</label>
-        <label><input type="radio" name="when" value="today" /> Today</label>
-        <label><input type="radio" name="when" value="weekend" /> This weekend</label>
-        <label><input type="radio" name="when" value="week" /> This week</label>
-        <label><input type="radio" name="when" value="date" /> Pick a date</label>
-        <p data-date-field hidden>
-          <label class="visually-hidden" for="events-date">Date</label>
-          <input id="events-date" type="date" name="date" />
-        </p>
-      </fieldset>
+      <div class="filters-backdrop" id="filters-backdrop"></div>
+      <div class="filters" id="filters" aria-labelledby="filters-title">
+        <div class="filters__handle" aria-hidden="true"></div>
+        <div class="filters__head">
+          <h2 id="filters-title">Filters</h2>
+          <button class="text-button" id="filters-clear" type="button">Clear all</button>
+          <button class="menu-button filters__close" id="filters-close" type="button">
+            <span class="visually-hidden">Close filters</span>
+            <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+              <path d="M5 5l12 12M17 5L5 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="filters__body">
+          <fieldset class="choice-group">
+            <legend>Date</legend>
+            <div class="choice-pills">
+              {
+                dates.map((item) => (
+                  <label class="pill-choice">
+                    <input type="radio" name="when" value={item.value} checked={item.value === ''} />
+                    {item.label}
+                  </label>
+                ))
+              }
+            </div>
+            <p class="date-field" data-date-field hidden>
+              <label class="visually-hidden" for="events-date">Choose a date</label>
+              <input id="events-date" type="date" name="date" />
+            </p>
+          </fieldset>
 
-      <label class="filter-field">
-        <span>Area</span>
-        <select name="area">
-          <option value="">Anywhere in Norfolk</option>
-          {areas.map(([slug, label]) => <option value={slug}>{label}</option>)}
-        </select>
-      </label>
+          <fieldset class="choice-group">
+            <legend>Area</legend>
+            <div class="choice-pills">
+              <label class="pill-choice">
+                <input type="radio" name="area" value="" checked />
+                Anywhere
+              </label>
+              {
+                areas.map(([slug, label]) => (
+                  <label class="pill-choice">
+                    <input type="radio" name="area" value={slug} />
+                    {label}
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
 
-      <label class="filter-field">
-        <span>Age</span>
-        <select name="age">
-          <option value="">Any age</option>
-          <option value="under5">Under 5s</option>
-          <option value="babies">Babies 0–1</option>
-          <option value="toddlers">Toddlers 1–3</option>
-          <option value="preschool">Preschool 3–5</option>
-          <option value="fives">5–10</option>
-        </select>
-      </label>
+          <fieldset class="choice-group">
+            <legend>Age</legend>
+            <div class="choice-pills">
+              {
+                ages.map((item) => (
+                  <label class="pill-choice">
+                    <input type="radio" name="age" value={item.value} checked={item.value === ''} />
+                    {item.label}
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
 
-      <label class="filter-field">
-        <span>Price</span>
-        <select name="price">
-          <option value="">Any price</option>
-          <option value="free">Free</option>
-          <option value="under5">Under £5</option>
-          <option value="paid">Paid</option>
-        </select>
-      </label>
+          <fieldset class="choice-group">
+            <legend>Price</legend>
+            <div class="choice-pills">
+              {
+                prices.map((item) => (
+                  <label class="pill-choice">
+                    <input type="radio" name="price" value={item.value} checked={item.value === ''} />
+                    {item.label}
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
 
-      <fieldset>
-        <legend>Type</legend>
-        <label><input type="checkbox" name="tag" value="indoor" /> Indoor</label>
-        <label><input type="checkbox" name="tag" value="outdoor" /> Outdoor</label>
-        <label><input type="checkbox" name="tag" value="rainy-day" /> Rainy day</label>
-        <label><input type="checkbox" name="tag" value="festive" /> Festive</label>
-      </fieldset>
+          <fieldset class="choice-group">
+            <legend>Type</legend>
+            <div class="choice-pills">
+              {
+                types.map((item) => (
+                  <label class="pill-choice">
+                    <input type="checkbox" name="tag" value={item.value} />
+                    {item.label}
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
+        </div>
+        <div class="filters__foot">
+          <button class="button filters__apply" id="filters-apply" type="submit">
+            Show {events.length} {events.length === 1 ? 'event' : 'events'}
+          </button>
+        </div>
+      </div>
+    </form>
 
-      <button class="button filters__apply" type="submit">Show events</button>
+    <div class="events-results">
+      <div id="active-filters" class="active-filters" hidden></div>
+      <div class="card-grid" data-events>
+        {events.map((event) => <DiscoveryCard event={event} />)}
+      </div>
+      <div class="empty empty--results" id="no-results" hidden>
+        <p class="empty__mark" aria-hidden="true">🗺️</p>
+        <h2>Nothing matches</h2>
+        <p>Try another day, or clear the filters to see every upcoming event.</p>
+        <p><a class="button" href="/events">Clear filters</a></p>
+      </div>
     </div>
-  </form>
-
-  <div class="events-results">
-    <div class="card-grid" data-events>
-      {events.map((event) => <DiscoveryCard event={event} />)}
-    </div>
-    <div class="empty" id="no-results" hidden>
-      <p>No events match those filters.</p>
-      <p><a class="button" href="/events">Reset filters</a></p>
-    </div>
-  </div>
   </div>
 
   <script>

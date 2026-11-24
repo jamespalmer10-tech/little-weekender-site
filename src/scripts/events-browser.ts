@@ -58,7 +58,7 @@ function matchesWhen(dates: string[], when: string, picked: string, today: strin
     const [start, end] = thisWeek(today);
     return dates.some((date) => date >= start && date <= end);
   }
-  if (when === 'date') return Boolean(picked) && dates.includes(picked);
+  if (when === 'date') return !picked || dates.includes(picked);
   return true;
 }
 
@@ -116,27 +116,38 @@ function writeParams(form: HTMLFormElement): URLSearchParams {
   return params;
 }
 
+function setChoice(form: HTMLFormElement, name: string, value: string) {
+  const fields = [...form.querySelectorAll<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`)];
+  const select = fields.find((field): field is HTMLSelectElement => field instanceof HTMLSelectElement);
+  if (select) {
+    select.value = value;
+    return;
+  }
+  fields.forEach((field) => {
+    if (field instanceof HTMLInputElement) field.checked = field.value === value;
+  });
+}
+
 function applyForm(form: HTMLFormElement, params: URLSearchParams) {
   const q = form.querySelector<HTMLInputElement>('[name="q"]');
   if (q) q.value = params.get('q') ?? '';
-  const when = params.get('when') ?? '';
-  form.querySelectorAll<HTMLInputElement>('[name="when"]').forEach((input) => {
-    input.checked = input.value === when;
-  });
+  setChoice(form, 'when', params.get('when') ?? '');
   const date = form.querySelector<HTMLInputElement>('[name="date"]');
   if (date) date.value = params.get('date') ?? '';
-  const area = form.querySelector<HTMLSelectElement>('[name="area"]');
-  if (area) area.value = params.get('area') ?? '';
-  const age = form.querySelector<HTMLSelectElement>('[name="age"]');
-  if (age) age.value = params.get('age') ?? '';
-  const price = form.querySelector<HTMLSelectElement>('[name="price"]');
-  if (price) price.value = params.get('price') ?? '';
+  setChoice(form, 'area', params.get('area') ?? '');
+  setChoice(form, 'age', params.get('age') ?? '');
+  setChoice(form, 'price', params.get('price') ?? '');
   const sort = form.querySelector<HTMLSelectElement>('[name="sort"]');
   if (sort) sort.value = params.get('sort') ?? 'date';
   const tags = new Set(params.getAll('tag'));
   form.querySelectorAll<HTMLInputElement>('[name="tag"]').forEach((input) => {
     input.checked = tags.has(input.value);
   });
+}
+
+function choiceLabel(form: HTMLFormElement, name: string, value: string): string {
+  const field = [...form.querySelectorAll<HTMLInputElement>(`[name="${name}"]`)].find((input) => input.value === value);
+  return field?.closest('label')?.textContent?.replace(/\s+/g, ' ').trim() || value;
 }
 
 function sortCards(cards: HTMLElement[], sort: string) {
@@ -156,15 +167,34 @@ export function bindEventsBrowser() {
   if (!root || !form) return;
 
   const count = document.querySelector<HTMLElement>('#result-count');
+  const applyButton = document.querySelector<HTMLButtonElement>('#filters-apply');
+  const badge = document.querySelector<HTMLElement>('#filter-badge');
+  const active = document.querySelector<HTMLElement>('#active-filters');
   const empty = document.querySelector<HTMLElement>('#no-results');
   const sheet = document.querySelector<HTMLElement>('#filters');
   const openButton = document.querySelector<HTMLButtonElement>('#filters-open');
   const closeButton = document.querySelector<HTMLButtonElement>('#filters-close');
+  const clearButton = document.querySelector<HTMLButtonElement>('#filters-clear');
   const backdrop = document.querySelector<HTMLElement>('#filters-backdrop');
   const dateField = form.querySelector<HTMLElement>('[data-date-field]');
   const cards = [...root.querySelectorAll<HTMLElement>('[data-id]')];
   const today = londonToday();
   const mobile = window.matchMedia('(max-width: 799px)');
+
+  const chipButtons = (filters: ReturnType<typeof readParams>) => {
+    const chips: { key: string; value: string; label: string }[] = [];
+    if (filters.q) chips.push({ key: 'q', value: filters.q, label: `“${filters.q}”` });
+    if (filters.when === 'date' && filters.date) {
+      chips.push({ key: 'when', value: 'date', label: choiceLabel(form, 'when', 'date') + `: ${filters.date}` });
+    } else if (filters.when) {
+      chips.push({ key: 'when', value: filters.when, label: choiceLabel(form, 'when', filters.when) });
+    }
+    if (filters.area) chips.push({ key: 'area', value: filters.area, label: choiceLabel(form, 'area', filters.area) });
+    if (filters.age) chips.push({ key: 'age', value: filters.age, label: choiceLabel(form, 'age', filters.age) });
+    if (filters.price) chips.push({ key: 'price', value: filters.price, label: choiceLabel(form, 'price', filters.price) });
+    for (const tag of filters.tags) chips.push({ key: 'tag', value: tag, label: choiceLabel(form, 'tag', tag) });
+    return chips;
+  };
 
   const render = (params: URLSearchParams, updateUrl: boolean) => {
     const filters = readParams(params);
@@ -175,12 +205,37 @@ export function bindEventsBrowser() {
       if (match) shown += 1;
     }
     sortCards(cards.filter((card) => !card.hidden), filters.sort);
-    if (count) {
-      const noun = shown === 1 ? 'event' : 'events';
-      count.textContent = `${shown} ${noun}`;
-    }
+    const noun = shown === 1 ? 'event' : 'events';
+    if (count) count.textContent = `${shown} ${noun}`;
+    if (applyButton) applyButton.textContent = `Show ${shown} ${noun}`;
     if (empty) empty.hidden = shown !== 0;
     if (dateField) dateField.hidden = filters.when !== 'date';
+    const chips = chipButtons(filters);
+    const filterCount = chips.filter((chip) => chip.key !== 'q').length;
+    if (badge) {
+      badge.hidden = filterCount === 0;
+      badge.textContent = String(filterCount);
+    }
+    if (active) {
+      active.replaceChildren();
+      active.hidden = chips.length === 0;
+      for (const chip of chips) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'active-chip';
+        button.dataset.clear = chip.key;
+        button.dataset.value = chip.value;
+        button.append(document.createTextNode(`${chip.label} `));
+        const mark = document.createElement('span');
+        mark.setAttribute('aria-hidden', 'true');
+        mark.textContent = '×';
+        const spoken = document.createElement('span');
+        spoken.className = 'visually-hidden';
+        spoken.textContent = ' Remove filter';
+        button.append(mark, spoken);
+        active.append(button);
+      }
+    }
     if (updateUrl) {
       const next = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
       window.history.replaceState(null, '', next);
@@ -203,8 +258,22 @@ export function bindEventsBrowser() {
 
   const setInert = () => {
     if (!sheet) return;
-    sheet.inert = mobile.matches && !sheet.classList.contains('is-open');
+    const open = sheet.classList.contains('is-open');
+    sheet.inert = mobile.matches && !open;
+    openButton?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open && mobile.matches) {
+      sheet.setAttribute('role', 'dialog');
+      sheet.setAttribute('aria-modal', 'true');
+    } else {
+      sheet.removeAttribute('role');
+      sheet.removeAttribute('aria-modal');
+    }
   };
+
+  const focusable = () =>
+    [...(sheet?.querySelectorAll<HTMLElement>('button, a, input, select, textarea') ?? [])].filter(
+      (element) => !element.disabled && element.tabIndex !== -1 && element.getClientRects().length > 0,
+    );
 
   const closeSheet = () => {
     if (!sheet || !mobile.matches) return;
@@ -227,8 +296,54 @@ export function bindEventsBrowser() {
   openButton?.addEventListener('click', openSheet);
   closeButton?.addEventListener('click', closeSheet);
   backdrop?.addEventListener('click', closeSheet);
+  clearButton?.addEventListener('click', () => {
+    const search = form.querySelector<HTMLInputElement>('[name="q"]');
+    if (search) search.value = '';
+    setChoice(form, 'when', '');
+    setChoice(form, 'area', '');
+    setChoice(form, 'age', '');
+    setChoice(form, 'price', '');
+    const date = form.querySelector<HTMLInputElement>('[name="date"]');
+    if (date) date.value = '';
+    form.querySelectorAll<HTMLInputElement>('[name="tag"]').forEach((input) => {
+      input.checked = false;
+    });
+    sync(true);
+  });
+  active?.addEventListener('click', (event) => {
+    const button = (event.target as HTMLElement | null)?.closest('button');
+    if (!button) return;
+    const key = button.dataset.clear;
+    const value = button.dataset.value ?? '';
+    if (key === 'q') {
+      const search = form.querySelector<HTMLInputElement>('[name="q"]');
+      if (search) search.value = '';
+    } else if (key === 'tag') {
+      const box = [...form.querySelectorAll<HTMLInputElement>('[name="tag"]')].find((input) => input.value === value);
+      if (box) box.checked = false;
+    } else if (key === 'when') {
+      setChoice(form, 'when', '');
+      const date = form.querySelector<HTMLInputElement>('[name="date"]');
+      if (date) date.value = '';
+    } else if (key) {
+      setChoice(form, key, '');
+    }
+    sync(true);
+  });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeSheet();
+    if (event.key !== 'Tab' || !sheet?.classList.contains('is-open')) return;
+    const items = focusable();
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   });
   mobile.addEventListener('change', () => {
     if (!mobile.matches) {
@@ -240,8 +355,9 @@ export function bindEventsBrowser() {
   });
   setInert();
 
-  const weekend = document.querySelector<HTMLAnchorElement>('a[href="/events?when=weekend"]');
-  if (weekend && new URLSearchParams(window.location.search).get('when') === 'weekend' && window.location.pathname.replace(/\/$/, '') === '/events') {
-    weekend.setAttribute('aria-current', 'page');
+  if (new URLSearchParams(window.location.search).get('when') === 'weekend' && window.location.pathname.replace(/\/$/, '') === '/events') {
+    document.querySelectorAll<HTMLAnchorElement>('a[href="/events?when=weekend"]').forEach((link) => {
+      link.setAttribute('aria-current', 'page');
+    });
   }
 }

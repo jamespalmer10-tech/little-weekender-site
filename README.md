@@ -60,13 +60,14 @@ The dev server prints a local URL. `npm run build` writes the static site to `di
 
 Copy `.env.example` to `.env` if you want to try the signup form locally. Leave the value blank and the subscribe page explains that it is not connected.
 
-## Deploy to Netlify
+## Deploying on Netlify
 
-`netlify.toml` sets the build command to `npm run build` and the publish directory to `dist`.
+1. In Netlify, import this GitHub repo.
+2. Build command: `npm run build`. Publish directory: `dist`. Both are already set in `netlify.toml`.
+3. Add an environment variable named `PUBLIC_BREVO_FORM_ACTION` with the Brevo embedded-form action URL. Astro reads it at build time, so save it and redeploy.
+4. To add a new week, drop `src/data/weeks/YYYY-MM-DD.json` (the Monday of that week) into the repo and push. Netlify rebuilds from that.
 
-1. In Netlify, add this repo. The build settings can stay as they are in `netlify.toml`.
-2. Add an environment variable named `PUBLIC_BREVO_FORM_ACTION` once you have the Brevo form address. Redeploy after saving it. Astro bakes public variables in at build time, so a later change needs a new build.
-3. Attach the domain `littleweekender.co.uk` and point DNS at Netlify when you are ready.
+When you are ready, attach the domain `littleweekender.co.uk` and point DNS at Netlify.
 
 ## Newsletter signup
 

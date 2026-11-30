@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import SignupSection from '../../components/SignupSection.astro';
 import {
   clockRange,
   formatEventDates,
@@ -146,4 +147,5 @@ const facts = [
       <a class="button button--ghost" href={`/events/${event.id}.ics`}>Add to calendar</a>
     </div>
   </article>
+  <SignupSection location={`events/${event.id}`} compact />
 </Base>

@@ -1,0 +1,25 @@
+---
+import SubscribeForm from './SubscribeForm.astro';
+
+interface Props {
+  location: string;
+  compact?: boolean;
+  heading?: string;
+  text?: string;
+}
+
+const {
+  location,
+  compact = false,
+  heading = 'Get the list by email',
+  text = 'One free email a week. The best family things to do in Norfolk for children aged 0–10. Unsubscribe any time.',
+} = Astro.props;
+
+const headingId = `signup-${location.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'form'}`;
+---
+
+<section class:list={['signup-band', { 'signup-band--compact': compact }]} aria-labelledby={headingId}>
+  <h2 id={headingId}>{heading}</h2>
+  <p>{text}</p>
+  <SubscribeForm location={location} compact={compact} />
+</section>

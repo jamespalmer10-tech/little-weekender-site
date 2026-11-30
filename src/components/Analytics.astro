@@ -1,0 +1,56 @@
+---
+/**
+ * Cookieless analytics. This is the only file that talks to a provider,
+ * so swapping Umami later means changing this component and nothing else.
+ *
+ * Rendered only when PUBLIC_UMAMI_WEBSITE_ID is set. PUBLIC_UMAMI_SRC is
+ * optional and defaults to the Umami Cloud script.
+ */
+
+const fallbackSrc = 'https://cloud.umami.is/script.js';
+
+function clean(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function httpsUrl(value: string): string {
+  if (!value) return fallbackSrc;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return fallbackSrc;
+    return url.href;
+  } catch {
+    return fallbackSrc;
+  }
+}
+
+const websiteId = clean(import.meta.env.PUBLIC_UMAMI_WEBSITE_ID);
+const src = httpsUrl(clean(import.meta.env.PUBLIC_UMAMI_SRC));
+---
+
+{
+  websiteId && (
+    <>
+      <script is:inline defer src={src} data-website-id={websiteId}></script>
+      <script is:inline>
+        window.addEventListener('load', function () {
+          function track(name, data) {
+            var umami = window.umami;
+            if (!umami || typeof umami.track !== 'function') return;
+            if (data) umami.track(name, data);
+            else umami.track(name);
+          }
+          var path = location.pathname.replace(/\/$/, '') || '/';
+          if (path === '/thank-you') track('signup_complete');
+          document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!form || typeof form.getAttribute !== 'function') return;
+            var signupLocation = form.getAttribute('data-signup-location');
+            if (!signupLocation) return;
+            track('signup', { location: signupLocation });
+          });
+        });
+      </script>
+    </>
+  )
+}

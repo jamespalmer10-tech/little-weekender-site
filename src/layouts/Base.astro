@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import Analytics from '../components/Analytics.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 
@@ -16,6 +17,13 @@ const jsonLdText = jsonLd === undefined ? '' : JSON.stringify(jsonLd).replace(/<
 const site = Astro.site ?? new URL('https://littleweekender.co.uk');
 const canonical = new URL(Astro.url.pathname, site);
 const image = new URL('/og.png', site);
+
+function verification(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+const googleVerification = verification(import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION);
+const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICATION);
 ---
 
 <!doctype html>
@@ -26,11 +34,13 @@ const image = new URL('/og.png', site);
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {!noindex && <link rel="canonical" href={canonical} />}
+    <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex" />}
+    {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
+    {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_GB" />
     <meta property="og:site_name" content="Little Weekender" />
@@ -47,6 +57,7 @@ const image = new URL('/og.png', site);
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#3B2A4A" />
     {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
+    <Analytics />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

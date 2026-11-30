@@ -1,13 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import DiscoveryCard from '../components/DiscoveryCard.astro';
-import { formatWeekRange, getCurrentWeek, getHomepageEvents, weekDescription } from '../lib/weeks';
+import SignupSection from '../components/SignupSection.astro';
+import { formatWeekRange, getCurrentWeek, getHomepageEvents } from '../lib/weeks';
 
 const week = getCurrentWeek();
 const events = getHomepageEvents();
-const description = week
-  ? weekDescription(week)
-  : 'Find family days out in Norfolk for children aged 0–10. Search this week’s events.';
+const description =
+  'The best family days out and events in Norfolk for children aged 0–10, picked every week. Free weekly email.';
 const chips = [
   { href: '/events?when=weekend', label: 'This weekend' },
   { href: '/events?price=free', label: 'Free' },
@@ -75,11 +75,5 @@ const chips = [
     }
   </section>
 
-  <section class="signup-band" aria-labelledby="signup-cta-heading">
-    <h2 id="signup-cta-heading">Get the list by email</h2>
-    <p>One email a week, for Norfolk families with children aged 0–10.</p>
-    <p>
-      <a class="button" href="/subscribe">Newsletter</a>
-    </p>
-  </section>
+  <SignupSection location="home" />
 </Base>

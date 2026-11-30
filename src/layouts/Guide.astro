@@ -1,0 +1,20 @@
+---
+import Base from './Base.astro';
+import SignupSection from '../components/SignupSection.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+  /** Analytics label for the signup form. Defaults to "guide". */
+  location?: string;
+  compact?: boolean;
+}
+
+const { title, description, noindex = false, location = 'guide', compact = false } = Astro.props;
+---
+
+<Base title={title} description={description} noindex={noindex}>
+  <slot />
+  <SignupSection location={location} compact={compact} />
+</Base>

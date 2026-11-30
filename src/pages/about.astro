@@ -1,41 +1,38 @@
 ---
-import Base from '../layouts/Base.astro';
+import Guide from '../layouts/Guide.astro';
 
 const description =
-  'Little Weekender is a weekly email of family events in Norfolk for children aged 0–10.';
+  'Little Weekender is a free weekly email of the best family things to do in Norfolk for children aged 0–10.';
 ---
 
-<Base title="About · Little Weekender" description={description}>
-  <div class="edit-note">
-    <p>
-      <strong>This page is placeholder copy.</strong> Edit it in <code>src/pages/about.astro</code>. The notes below are a draft you can keep, cut, or rewrite.
-    </p>
-  </div>
-
+<Guide title="About · Little Weekender" description={description} location="about">
   <h1>About Little Weekender</h1>
-  <p class="lede">A weekly list of family days out in Norfolk, written for people with children aged 0–10.</p>
+  <p class="lede">A free email every week of the best family things to do in Norfolk, for children aged 0–10.</p>
 
   <div class="prose">
+    <h2>What it is</h2>
+    <p>
+      One email a week, and the same list on this website. Days out and events, with the time, the place, the price, and the ages they suit. It costs nothing, and you can unsubscribe any time. Older issues stay on the site if you want to look back.
+    </p>
+
+    <h2>How events are picked</h2>
+    <p>
+      We list things we’d actually take our own kids to. Each one is checked, with a price and an age range, plus a real time and a real place. If something is only half confirmed, it stays out. Free days and rainy-day ideas get a look-in. Things still change, so every listing links to the organiser. Have a look at their page before you set off.
+    </p>
+
     <h2>Who it’s for</h2>
     <p>
-      <strong>Draft.</strong> Norfolk families, and grandparents, aunties, and childminders planning a day with someone small. Babies through to about age 10. If it only works for teenagers, it doesn’t go in.
+      Norfolk families, and grandparents, aunties, uncles, and childminders planning a day with someone small. Babies through to about age 10. If it only works for teenagers, it doesn’t go in.
     </p>
 
-    <h2>What the newsletter is</h2>
+    <h2>Who runs it</h2>
     <p>
-      <strong>Draft.</strong> One email a week. A handful of things on that week, with the time, the place, the price, and who it’s suitable for. The website shows the same week, and keeps older issues so a wet Sunday in March can still find a half-term idea.
+      Little Weekender is run by a Norfolk parent. It isn’t the council, a tourist board, or the venues. It’s one person passing on what’s on.
     </p>
 
-    <h2>How events are chosen</h2>
+    <h2>Suggest an event</h2>
     <p>
-      <strong>Draft, please replace this with your real rule.</strong> We pick things we would actually take children to. A clear time, a real place, a price (or free), and an age range. Free days and rainy-day ideas get a look-in. Anything half-confirmed stays out. Listings still change, so every card links to the organiser, and the small print says what to check before you set off.
-    </p>
-
-    <h2>Who writes it</h2>
-    <p>
-      <strong>Draft.</strong> Little Weekender is run by a Norfolk parent, in about the time it takes to drop that week’s file into the site. It is not the council, a tourist board, or the venues. It’s one person passing on what’s on.
+      If you’ve found something good, reply to the newsletter and tell us. A name, a date, and a link is plenty.
     </p>
   </div>
-
-  <p class="issue-link"><a class="button" href="/subscribe">Subscribe</a></p>
-</Base>
+</Guide>

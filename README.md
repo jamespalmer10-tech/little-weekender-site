@@ -71,14 +71,29 @@ The live site is the Netlify project `littleweekender`, on the domain `littlewee
 
 ## Newsletter signup
 
-The form posts straight to Brevo. There is no signup server in this repo.
+The form posts straight to Brevo. There is no signup server in this repo. The same form is on the homepage, each event page, the archive, About, and `/subscribe`.
 
 Set `PUBLIC_BREVO_FORM_ACTION` to the action URL from Brevo’s embedded form (it looks like a `https://…` address Brevo gives you). Do not invent one, and do not commit a real URL.
 
-The fields are `EMAIL` and optional `FIRSTNAME`, which is what a standard Brevo form expects, plus a required consent checkbox. If your Brevo snippet uses different names or hidden inputs, change `src/components/SubscribeForm.astro` to match that snippet. Until the variable is set, the form is disabled and the page says signup is not switched on yet.
+The fields are `EMAIL` and optional `FIRSTNAME`, which is what a standard Brevo form expects, plus a required consent checkbox. If your Brevo snippet uses different names or hidden inputs, change `src/components/SubscribeForm.astro` to match that snippet. Until the variable is set, the form is disabled and says signup isn’t available just now.
+
+In Brevo, set the form’s success redirect URL to `https://littleweekender.co.uk/thank-you/`. That page asks people to confirm from their inbox, and it is left out of the sitemap.
+
+`SubscribeForm` takes a `location` (sent with the signup analytics event) and a `compact` variant. `SignupSection` is the blush band around it. New guide pages should use `src/layouts/Guide.astro`, which adds that form at the bottom by default. Pass `location` (for example `guide-beaches`) when you want that page’s signups labelled on their own. It defaults to `guide`.
+
+## Analytics
+
+Cookieless [Umami](https://umami.is). Set `PUBLIC_UMAMI_WEBSITE_ID` in Netlify and redeploy. Optional `PUBLIC_UMAMI_SRC` overrides the script address (the default is `https://cloud.umami.is/script.js`). Leave the id blank and the script is left out of the build, so nothing breaks.
+
+A Brevo form submission sends a `signup` event with the page `location`. Loading `/thank-you` sends `signup_complete`. Both no-op if the Umami script is missing. All of that lives in `src/components/Analytics.astro`.
+
+## Search engines
+
+`@astrojs/sitemap` publishes `/sitemap-index.xml` for `https://littleweekender.co.uk`. `public/robots.txt` points at it. `/thank-you` is `noindex` and filtered out of the sitemap. Every page has a canonical URL on `littleweekender.co.uk`.
+
+Optional `PUBLIC_GOOGLE_SITE_VERIFICATION` and `PUBLIC_BING_SITE_VERIFICATION` add the verification meta tags when set. Paste the code only, not the whole tag. Bing uses `msvalidate.01`. Leave either one blank and that tag is left out.
 
 ## Still to supply
 
-- Final About copy (`src/pages/about.astro` is marked as a draft).
 - A logo, if you want one. `public/favicon.svg` is a placeholder.
 - The real weekly JSON, dropped over the seed file if any field in your export differs.

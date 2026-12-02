@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import SignupSection from '../../components/SignupSection.astro';
 import WeekListing from '../../components/WeekListing.astro';
 import { formatWeekRange, getWeeks, weekDescription, type NewsletterWeek } from '../../lib/weeks';
 
@@ -23,4 +24,5 @@ const description = weekDescription(week);
   <p class="issue-link"><a href="/archive">All issues</a></p>
   <WeekListing week={week} headingId="issue" />
   <p class="fine">Saved issue for {range}.</p>
+  <SignupSection location={`archive/${week.slug}`} compact />
 </Base>

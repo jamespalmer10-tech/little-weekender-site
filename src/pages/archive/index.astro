@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import SignupSection from '../../components/SignupSection.astro';
 import { formatWeekRange, getCurrentWeek, getWeeks } from '../../lib/weeks';
 
 const weeks = getWeeks().slice().reverse();
@@ -35,4 +36,6 @@ const description = 'Past issues of Little Weekender, the weekly list of family 
       </ul>
     )
   }
+
+  <SignupSection location="archive" />
 </Base>

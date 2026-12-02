@@ -18,6 +18,9 @@ pnpm-debug.log*
 .env.*
 !.env.example
 
+# local Netlify folder
+.netlify
+
 # macOS-specific files
 .DS_Store
 

@@ -1,0 +1,364 @@
+import assert from 'node:assert/strict';
+import { afterEach, beforeEach, test } from 'node:test';
+import { isValidReferralCode } from '../../src/lib/referral.ts';
+import { resetBrevoRuntime } from './_shared/brevo.ts';
+import { resetRates } from './_shared/http.ts';
+import leaderboard from './referral-leaderboard.ts';
+import { clearLeaderboardCache } from './referral-leaderboard.ts';
+import status from './referral-status.ts';
+import webhook from './referral-webhook.ts';
+
+interface Stored {
+  email: string;
+  createdAt: string;
+  listIds: number[];
+  attributes: Record<string, unknown>;
+}
+
+const ENV_KEYS = [
+  'BREVO_API_KEY',
+  'BREVO_LIST_ID',
+  'BREVO_WEBHOOK_SECRET',
+  'BREVO_DOUBLE_OPT_IN',
+  'BREVO_DOI_TEMPLATE_ID',
+  'LEADERBOARD_MIN_COUNT',
+] as const;
+
+let restoreEnv: () => void = () => {};
+let restoreFetch: () => void = () => {};
+let store = new Map<string, Stored>();
+
+beforeEach(() => {
+  const previous: Record<string, string | undefined> = {};
+  for (const key of ENV_KEYS) previous[key] = process.env[key];
+  restoreEnv = () => {
+    for (const key of ENV_KEYS) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  };
+  for (const key of ENV_KEYS) delete process.env[key];
+  process.env.BREVO_API_KEY = 'test-key';
+  process.env.BREVO_LIST_ID = '2';
+  store = new Map();
+  restoreFetch = installBrevo(store);
+  resetBrevoRuntime();
+  resetRates();
+  clearLeaderboardCache();
+});
+
+afterEach(() => {
+  restoreFetch();
+  restoreEnv();
+  resetBrevoRuntime();
+  resetRates();
+  clearLeaderboardCache();
+});
+
+test('functions without an API key return a demo response', async () => {
+  delete process.env.BREVO_API_KEY;
+  const statusRes = await status(new Request('https://littleweekender.co.uk/.netlify/functions/referral-status?code=ABCD2345'));
+  assert.equal(statusRes.status, 503);
+  const statusBody = (await statusRes.json()) as { demo?: boolean };
+  assert.equal(statusBody.demo, true);
+
+  const boardRes = await leaderboard(new Request('https://littleweekender.co.uk/.netlify/functions/referral-leaderboard'));
+  assert.equal(boardRes.status, 503);
+  const boardBody = (await boardRes.json()) as { demo?: boolean; referrers?: unknown[] };
+  assert.equal(boardBody.demo, true);
+  assert.deepEqual(boardBody.referrers, []);
+});
+
+test('a confirmed signup credits the referrer once and never returns an email', async () => {
+  seed('owner@example.com', { FIRSTNAME: 'Olivia', REFERRAL_CODE: 'ABCD2345', REFERRAL_COUNT: 0 });
+  seed('friend@example.com', { FIRSTNAME: 'Sam', REFERRED_BY: 'ABCD2345' });
+
+  const first = await postWebhook({ event: 'list_addition', email: 'friend@example.com', list_id: [2] });
+  assert.equal(first.status, 200);
+  const firstBody = (await first.json()) as { credited?: boolean };
+  assert.equal(firstBody.credited, true);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
+  assert.equal(store.get('friend@example.com')?.attributes.REFERRAL_CREDITED, true);
+  const code = String(store.get('friend@example.com')?.attributes.REFERRAL_CODE);
+  assert.equal(isValidReferralCode(code), true);
+
+  const second = await postWebhook({ event: 'contact_updated', email: 'friend@example.com' });
+  assert.equal(second.status, 200);
+  const secondBody = (await second.json()) as { credited?: boolean; reason?: string };
+  assert.equal(secondBody.credited, false);
+  assert.equal(secondBody.reason, 'already-processed');
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
+
+  const lookup = await status(new Request(`https://littleweekender.co.uk/.netlify/functions/referral-status?code=${code}`));
+  assert.equal(lookup.status, 200);
+  const body = (await lookup.json()) as Record<string, unknown>;
+  assert.equal(body.firstName, 'Sam');
+  assert.equal(body.count, 0);
+  assert.equal(body.referralUrl, `https://littleweekender.co.uk/subscribe?ref=${code}`);
+  const ownerLookup = await status(new Request('https://littleweekender.co.uk/.netlify/functions/referral-status?code=ABCD2345'));
+  const ownerBody = (await ownerLookup.json()) as { count?: number; firstName?: string };
+  assert.equal(ownerBody.count, 1);
+  assert.equal(ownerBody.firstName, 'Olivia');
+  assert.equal(Object.hasOwn(body, 'email'), false);
+  assert.equal(JSON.stringify(body).includes('friend@example.com'), false);
+  assert.equal(JSON.stringify(body).includes('owner@example.com'), false);
+});
+
+test('self, disposable, unknown and burst referrals do not increment the count', async () => {
+  const recent = [Date.now(), Date.now(), Date.now(), Date.now(), Date.now()].join(',');
+  seed('owner@example.com', { REFERRAL_CODE: 'ABCD2345', REFERRAL_COUNT: 2, REFERRAL_CREDIT_LOG: recent });
+  seed('owner@example.com', {
+    REFERRAL_CODE: 'ABCD2345',
+    REFERRAL_COUNT: 2,
+    REFERRED_BY: 'ABCD2345',
+    REFERRAL_CREDIT_LOG: recent,
+  });
+  seed('fast@example.com', { REFERRED_BY: 'ABCD2345' });
+  seed('temp@mailinator.com', { REFERRED_BY: 'ABCD2345' });
+  seed('mystery@example.com', { REFERRED_BY: 'ZZZZZZZ2' });
+  seed('old@example.com', { REFERRED_BY: 'ABCD2345' }, { createdAt: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString() });
+
+  await postWebhook({ event: 'list_addition', email: 'owner@example.com', list_id: [2] });
+  await postWebhook({ event: 'list_addition', email: 'fast@example.com', list_id: [2] });
+  await postWebhook({ event: 'list_addition', email: 'temp@mailinator.com', list_id: [2] });
+  await postWebhook({ event: 'list_addition', email: 'mystery@example.com', list_id: [2] });
+  await postWebhook({ event: 'list_addition', email: 'old@example.com', list_id: [2] });
+
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 2);
+  assert.equal(store.get('fast@example.com')?.attributes.REFERRAL_CREDITED, true);
+  assert.equal(store.get('temp@mailinator.com')?.attributes.REFERRAL_CREDITED, true);
+  assert.equal(store.get('mystery@example.com')?.attributes.REFERRAL_CREDITED, undefined);
+  assert.equal(store.get('old@example.com')?.attributes.REFERRAL_CREDITED, true);
+});
+
+test('webhook secret is required when it is set', async () => {
+  process.env.BREVO_WEBHOOK_SECRET = 'shh';
+  const denied = await postWebhook({ event: 'list_addition', email: 'friend@example.com', list_id: [2] });
+  assert.equal(denied.status, 401);
+  const allowed = await postWebhook(
+    { event: 'unsubscribed', email: 'friend@example.com' },
+    { secret: 'shh' },
+  );
+  assert.equal(allowed.status, 200);
+  const body = (await allowed.json()) as { reason?: string };
+  assert.equal(body.reason, 'ignored');
+});
+
+test('the subscribe proxy stores the code and credits only when double opt-in is off', async () => {
+  seed('owner@example.com', { REFERRAL_CODE: 'ABCD2345', REFERRAL_COUNT: 0 });
+  const pending = await postForm({
+    EMAIL: 'new@example.com',
+    FIRSTNAME: 'Ned',
+    REFERRED_BY: 'ABCD2345',
+    consent: 'yes',
+  });
+  assert.equal(pending.status, 303);
+  const location = pending.headers.get('location') ?? '';
+  assert.match(location, /^https:\/\/preview\.example\.com\/thank-you\/\?code=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 0);
+  assert.equal(store.get('new@example.com')?.attributes.REFERRED_BY, 'ABCD2345');
+  assert.equal(store.get('new@example.com')?.attributes.FIRSTNAME, 'Ned');
+
+  process.env.BREVO_DOUBLE_OPT_IN = 'false';
+  const instant = await webhook(
+    new Request('https://preview.example.com/.netlify/functions/referral-webhook', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ email: 'instant@example.com', firstName: 'Ivy', ref: 'abcd2345', consent: true }),
+    }),
+  );
+  assert.equal(instant.status, 200);
+  const body = (await instant.json()) as { credited?: boolean; code?: string; referralUrl?: string };
+  assert.equal(body.credited, true);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
+  assert.equal(body.referralUrl, `https://littleweekender.co.uk/subscribe?ref=${body.code}`);
+  assert.equal(JSON.stringify(body).includes('instant@example.com'), false);
+});
+
+test('an existing subscriber keeps their original referrer', async () => {
+  seed('owner@example.com', { REFERRAL_CODE: 'ABCD2345', REFERRAL_COUNT: 4 }, { createdAt: '2020-01-01T00:00:00.000Z' });
+  const res = await postForm({ EMAIL: 'owner@example.com', consent: 'yes', ref: 'ZZZZZZZ2' });
+  assert.equal(res.status, 303);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRED_BY, undefined);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 4);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_CODE, 'ABCD2345');
+});
+
+test('leaderboard prefs and the public list omit email addresses', async () => {
+  seed('owner@example.com', {
+    FIRSTNAME: 'Olivia',
+    REFERRAL_CODE: 'ABCD2345',
+    REFERRAL_COUNT: 5,
+    LEADERBOARD_OPT_IN: false,
+  });
+  seed('quiet@example.com', {
+    FIRSTNAME: 'quiet@example.com',
+    REFERRAL_CODE: 'BBBBBBB2',
+    REFERRAL_COUNT: 9,
+    LEADERBOARD_OPT_IN: true,
+    LEADERBOARD_NAME: 'quiet@example.com',
+  });
+
+  const saved = await status(
+    new Request('https://littleweekender.co.uk/.netlify/functions/referral-status?code=ABCD2345', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        code: 'ABCD2345',
+        optIn: true,
+        name: 'Olivia',
+        town: 'Norwich',
+        link: 'https://example.com/olivia',
+      }),
+    }),
+  );
+  assert.equal(saved.status, 200);
+  const savedBody = (await saved.json()) as { leaderboardOptIn?: boolean; leaderboardTown?: string };
+  assert.equal(savedBody.leaderboardOptIn, true);
+  assert.equal(savedBody.leaderboardTown, 'Norwich');
+  assert.equal(JSON.stringify(savedBody).includes('owner@example.com'), false);
+
+  const rejected = await status(
+    new Request('https://littleweekender.co.uk/.netlify/functions/referral-status', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ code: 'ABCD2345', optIn: true, link: 'javascript:alert(1)' }),
+    }),
+  );
+  assert.equal(rejected.status, 400);
+  assert.equal(store.get('owner@example.com')?.attributes.LEADERBOARD_LINK, 'https://example.com/olivia');
+
+  clearLeaderboardCache();
+  const board = await leaderboard(new Request('https://littleweekender.co.uk/.netlify/functions/referral-leaderboard?format=html&min=3'));
+  assert.equal(board.status, 200);
+  const html = await board.text();
+  assert.match(html, /Olivia/);
+  assert.match(html, /Norwich/);
+  assert.match(html, /https:\/\/example.com\/olivia/);
+  assert.match(html, /A Norfolk family/);
+  assert.equal(html.includes('owner@example.com'), false);
+  assert.equal(html.includes('quiet@example.com'), false);
+
+  clearLeaderboardCache();
+  const high = await leaderboard(new Request('https://littleweekender.co.uk/.netlify/functions/referral-leaderboard?min=6'));
+  const highBody = (await high.json()) as { referrers?: { name: string }[] };
+  assert.deepEqual(
+    highBody.referrers?.map((entry) => entry.name),
+    ['A Norfolk family'],
+  );
+});
+
+function seed(
+  email: string,
+  attributes: Record<string, unknown>,
+  extra: { createdAt?: string; listIds?: number[] } = {},
+): void {
+  store.set(email, {
+    email,
+    createdAt: extra.createdAt ?? new Date().toISOString(),
+    listIds: extra.listIds ?? [2],
+    attributes: { ...attributes },
+  });
+}
+
+function postWebhook(body: unknown, options: { secret?: string } = {}): Promise<Response> {
+  const secret = options.secret ? `?secret=${encodeURIComponent(options.secret)}` : '';
+  return webhook(
+    new Request(`https://littleweekender.co.uk/.netlify/functions/referral-webhook${secret}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+  );
+}
+
+function postForm(fields: Record<string, string>): Promise<Response> {
+  return webhook(
+    new Request('https://preview.example.com/.netlify/functions/referral-webhook', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(fields),
+    }),
+  );
+}
+
+function installBrevo(db: Map<string, Stored>): () => void {
+  const previous = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const url = new URL(href);
+    if (url.origin !== 'https://api.brevo.com') throw new Error(`unexpected fetch ${href}`);
+    const method = (init?.method ?? 'GET').toUpperCase();
+    const headers = new Headers(init?.headers);
+    if (headers.get('api-key') !== process.env.BREVO_API_KEY) {
+      return new Response(JSON.stringify({ message: 'unauthorized' }), { status: 401 });
+    }
+    const path = decodeURIComponent(url.pathname.slice('/v3'.length));
+    const body = typeof init?.body === 'string' && init.body ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+
+    if (method === 'GET' && path === '/contacts') {
+      let contacts = [...db.values()];
+      const filter = url.searchParams.get('filter') ?? '';
+      if (filter) {
+        const code = /equals\(REFERRAL_CODE,"([A-Z2-9]+)"\)/.exec(filter);
+        if (code) {
+          contacts = contacts.filter((contact) => contact.attributes.REFERRAL_CODE === code[1]);
+        } else if (filter.includes('LEADERBOARD_OPT_IN')) {
+          contacts = contacts.filter((contact) => {
+            const flag = contact.attributes.LEADERBOARD_OPT_IN;
+            return flag === true || flag === 'true' || flag === 'yes';
+          });
+        } else {
+          return new Response(JSON.stringify({ message: 'bad filter' }), { status: 400 });
+        }
+      }
+      return json({ contacts, count: contacts.length });
+    }
+
+    if (path.startsWith('/contacts/') && path !== '/contacts/doubleOptinConfirmation') {
+      const email = path.slice('/contacts/'.length).toLowerCase();
+      const current = db.get(email);
+      if (method === 'GET') {
+        if (!current) return new Response(JSON.stringify({ code: 'document_not_found' }), { status: 404 });
+        return json(current);
+      }
+      if (method === 'PUT') {
+        if (!current) return new Response(JSON.stringify({ code: 'document_not_found' }), { status: 404 });
+        const attributes = (body.attributes ?? {}) as Record<string, unknown>;
+        current.attributes = { ...current.attributes, ...attributes };
+        return new Response(null, { status: 204 });
+      }
+    }
+
+    if (method === 'POST' && (path === '/contacts' || path === '/contacts/doubleOptinConfirmation')) {
+      const email = String(body.email ?? '').toLowerCase();
+      if (!email || db.has(email)) {
+        return new Response(JSON.stringify({ code: 'duplicate_parameter', message: 'duplicate' }), { status: 400 });
+      }
+      const listIds = Array.isArray(body.listIds)
+        ? body.listIds.map((id) => Number(id))
+        : Array.isArray(body.includeListIds)
+          ? body.includeListIds.map((id) => Number(id))
+          : [];
+      db.set(email, {
+        email,
+        createdAt: new Date().toISOString(),
+        listIds,
+        attributes: { ...((body.attributes ?? {}) as Record<string, unknown>) },
+      });
+      return json({ id: db.size }, 201);
+    }
+
+    return new Response(JSON.stringify({ message: `unhandled ${method} ${path}` }), { status: 500 });
+  }) as typeof fetch;
+  return () => {
+    globalThis.fetch = previous;
+  };
+}
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}

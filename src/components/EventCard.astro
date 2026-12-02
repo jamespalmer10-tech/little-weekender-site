@@ -1,4 +1,5 @@
 ---
+import ExternalLink from './ExternalLink.astro';
 import type { NewsletterEvent } from '../lib/weeks';
 
 interface Props {
@@ -52,10 +53,10 @@ const note = [event.booking, event.availability].filter(Boolean).join(' · ');
   {
     event.url && (
       <p class="event-action">
-        <a class="button" href={event.url}>
+        <ExternalLink class="button" href={event.url}>
           Find out more
           <span class="visually-hidden"> about {event.name}</span>
-        </a>
+        </ExternalLink>
       </p>
     )
   }

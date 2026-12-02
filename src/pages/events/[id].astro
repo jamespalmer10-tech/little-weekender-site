@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import ExternalLink from '../../components/ExternalLink.astro';
 import SignupSection from '../../components/SignupSection.astro';
 import {
   clockRange,
@@ -100,7 +101,7 @@ const facts = [
           {event.image.licence_url ? (
             <>
               {', '}
-              <a href={event.image.licence_url}>{event.image.licence || 'licence'}</a>
+              <ExternalLink href={event.image.licence_url}>{event.image.licence || 'licence'}</ExternalLink>
             </>
           ) : (
             event.image.licence && `, ${event.image.licence}`
@@ -130,18 +131,18 @@ const facts = [
     <div class="hero__actions">
       {
         event.url && (
-          <a class="button" href={event.url}>
+          <ExternalLink class="button" href={event.url}>
             Find out more
             <span class="visually-hidden"> on the organiser’s website</span>
-          </a>
+          </ExternalLink>
         )
       }
       {
         (event.place || event.area) && (
-          <a class="button button--ghost" href={mapsSearchUrl(event.place || event.area)}>
+          <ExternalLink class="button button--ghost" href={mapsSearchUrl(event.place || event.area)}>
             Map
             <span class="visually-hidden">, opens Google Maps</span>
-          </a>
+          </ExternalLink>
         )
       }
       <a class="button button--ghost" href={`/events/${event.id}.ics`}>Add to calendar</a>

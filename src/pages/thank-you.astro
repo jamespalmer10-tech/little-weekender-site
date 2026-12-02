@@ -2,11 +2,14 @@
 import Base from '../layouts/Base.astro';
 
 const description = 'Confirm your Little Weekender email to get the weekly Norfolk family events list.';
-const shareUrl = 'https://littleweekender.co.uk/subscribe/?ref=share';
-const shareText = `I found a free weekly email of the best family things to do in Norfolk for ages 0–10. Sign up here: ${shareUrl}`;
+const shareLead = 'I found a free weekly email of the best family things to do in Norfolk for ages 0–10. Sign up here: ';
+const whatsappUrl =
+  'https://littleweekender.co.uk/subscribe/?ref=share&utm_source=whatsapp&utm_medium=share&utm_campaign=referral&utm_content=thank-you';
+const emailUrl =
+  'https://littleweekender.co.uk/subscribe/?ref=share&utm_source=email&utm_medium=share&utm_campaign=referral&utm_content=thank-you';
 const shareSubject = 'Family things to do in Norfolk';
-const whatsapp = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-const mail = `mailto:?subject=${encodeURIComponent(shareSubject)}&body=${encodeURIComponent(shareText)}`;
+const whatsapp = `https://wa.me/?text=${encodeURIComponent(shareLead + whatsappUrl)}`;
+const mail = `mailto:?subject=${encodeURIComponent(shareSubject)}&body=${encodeURIComponent(shareLead + emailUrl)}`;
 ---
 
 <Base title="Check your inbox · Little Weekender" description={description} noindex>

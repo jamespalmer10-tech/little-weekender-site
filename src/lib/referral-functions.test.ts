@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { isValidReferralCode } from '../../src/lib/referral.ts';
-import { resetBrevoRuntime } from './_shared/brevo.ts';
-import { resetRates } from './_shared/http.ts';
-import leaderboard from './referral-leaderboard.ts';
-import { clearLeaderboardCache } from './referral-leaderboard.ts';
-import status from './referral-status.ts';
-import webhook from './referral-webhook.ts';
+import { resetBrevoRuntime } from '../../netlify/functions/_shared/brevo.ts';
+import { resetRates } from '../../netlify/functions/_shared/http.ts';
+import leaderboard, { clearLeaderboardCache } from '../../netlify/functions/referral-leaderboard.ts';
+import status from '../../netlify/functions/referral-status.ts';
+import webhook from '../../netlify/functions/referral-webhook.ts';
+import { isValidReferralCode } from './referral.ts';
 
 interface Stored {
   email: string;

@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --experimental-strip-types --test src/lib/referral.test.ts netlify/functions/referral.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/referral.test.ts src/lib/referral-functions.test.ts",
     "astro": "astro"
   },
   "dependencies": {

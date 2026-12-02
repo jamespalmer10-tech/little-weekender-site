@@ -1,4 +1,5 @@
 ---
+import ExternalLink from '../components/ExternalLink.astro';
 import Base from '../layouts/Base.astro';
 
 const description = 'Confirm your Little Weekender email to get the weekly Norfolk family events list.';
@@ -24,8 +25,8 @@ const mail = `mailto:?subject=${encodeURIComponent(shareSubject)}&body=${encodeU
   <h2>Pass it on</h2>
   <p>Know someone else who is always looking for something to do with the children? Send them the signup page.</p>
   <div class="hero__actions">
-    <a class="button" href={whatsapp} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
-    <a class="button button--ghost" href={mail}>Share by email</a>
+    <ExternalLink class="button" href={whatsapp}>Share on WhatsApp</ExternalLink>
+    <ExternalLink class="button button--ghost" href={mail}>Share by email</ExternalLink>
   </div>
   <p class="fine referral-note">Referral rewards are coming soon.</p>
   <p class="issue-link"><a href="/">Back to this week</a></p>

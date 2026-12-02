@@ -1,5 +1,6 @@
 ---
 import EventCard from './EventCard.astro';
+import ExternalLink from './ExternalLink.astro';
 import { formatWeekRange, groupEventsByDay, type NewsletterWeek } from '../lib/weeks';
 
 interface Props {
@@ -69,10 +70,10 @@ function repeated(id: string) {
                 <div>
                   <h4>
                     {item.url ? (
-                      <a href={item.url}>
+                      <ExternalLink href={item.url}>
                         {item.name}
                         <span class="visually-hidden"> (organiser’s website)</span>
-                      </a>
+                      </ExternalLink>
                     ) : (
                       item.name
                     )}

@@ -87,6 +87,24 @@ Cookieless [Umami](https://umami.is). Set `PUBLIC_UMAMI_WEBSITE_ID` in Netlify a
 
 A Brevo form submission sends a `signup` event with the page `location`. Loading `/thank-you` sends `signup_complete`. Both no-op if the Umami script is missing. All of that lives in `src/components/Analytics.astro`.
 
+## External links
+
+Outbound `http` and `https` links open in a new tab (`target="_blank"` and `rel="noopener noreferrer"`) and get `utm_source=littleweekender`, `utm_medium=website`, and `utm_campaign` from the page. Links to `littleweekender.co.uk` and `www.littleweekender.co.uk`, relative paths, `#` anchors, `mailto:`, `tel:`, and `javascript:` stay in the same tab and do not get UTM parameters. `wa.me` share links open in a new tab and do not get UTM parameters, so the `?ref=share` address inside the message is left as it is. Existing `utm_source`, `utm_medium`, and `utm_campaign` values on a destination URL are kept. Other query parameters and hashes are kept too.
+
+In an Astro template, use `src/components/ExternalLink.astro`. It calls `externalAnchor()` in `src/lib/externalLinks.ts`. The campaign is taken from the current path:
+
+| Path | `utm_campaign` |
+| --- | --- |
+| `/` | `homepage` |
+| `/events` and `/events/…` | `events` |
+| `/archive` and `/archive/…` | `archive` |
+| `/guides/<slug>` | that slug, for example `christmas-with-kids-norfolk-2026`, `days-out-in-holkham-with-kids`, or `things-to-do-in-wymondham-with-kids` |
+| `/about`, `/subscribe`, `/thank-you` | `about`, `subscribe`, `thank-you` |
+
+Pass `campaign` on `ExternalLink` when a page should use a different slug.
+
+Markdown and MDX get the same treatment from the `rehypeExternalLinks` plugin in `astro.config.mjs` (the unified Markdown processor). The campaign follows the file: a page at `src/pages/guides/beaches.md` uses `beaches`. `src/middleware.ts` applies the same rules to rendered HTML in `astro dev` and `astro build`, so a plain `<a href="https://…">` on a new page is covered as well. After the build, `externalLinksIntegration` reads every `.html` file in `dist/` and applies the same rules again, so a shipped page cannot leave an external link without a new tab and UTM parameters.
+
 ## Search engines
 
 `@astrojs/sitemap` publishes `/sitemap-index.xml` for `https://littleweekender.co.uk`. `public/robots.txt` points at it. `/thank-you` is `noindex` and filtered out of the sitemap. Every page has a canonical URL on `littleweekender.co.uk`.

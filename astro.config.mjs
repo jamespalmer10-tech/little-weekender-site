@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
+import { externalLinksIntegration } from './src/lib/externalLinksIntegration.ts';
 import { rehypeExternalLinks } from './src/lib/rehypeExternalLinks.ts';
 
 // https://astro.build/config
@@ -23,5 +24,6 @@ export default defineConfig({
     sitemap({
       filter: (page) => !page.includes('/thank-you'),
     }),
+    externalLinksIntegration(),
   ],
 });

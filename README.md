@@ -98,12 +98,12 @@ In an Astro template, use `src/components/ExternalLink.astro`. It calls `externa
 | `/` | `homepage` |
 | `/events` and `/events/…` | `events` |
 | `/archive` and `/archive/…` | `archive` |
-| `/guides/<slug>` | that slug, for example `christmas-with-kids-norfolk-2026` |
+| `/guides/<slug>` | that slug, for example `christmas-with-kids-norfolk-2026`, `days-out-in-holkham-with-kids`, or `things-to-do-in-wymondham-with-kids` |
 | `/about`, `/subscribe`, `/thank-you` | `about`, `subscribe`, `thank-you` |
 
 Pass `campaign` on `ExternalLink` when a page should use a different slug.
 
-Markdown and MDX get the same treatment from the `rehypeExternalLinks` plugin in `astro.config.mjs` (the unified Markdown processor). The campaign follows the file: a page at `src/pages/guides/beaches.md` uses `beaches`. `src/middleware.ts` applies the same rules to rendered HTML in `astro dev` and `astro build`, so a plain `<a href="https://…">` on a new page is covered as well.
+Markdown and MDX get the same treatment from the `rehypeExternalLinks` plugin in `astro.config.mjs` (the unified Markdown processor). The campaign follows the file: a page at `src/pages/guides/beaches.md` uses `beaches`. `src/middleware.ts` applies the same rules to rendered HTML in `astro dev` and `astro build`, so a plain `<a href="https://…">` on a new page is covered as well. After the build, `externalLinksIntegration` reads every `.html` file in `dist/` and applies the same rules again, so a shipped page cannot leave an external link without a new tab and UTM parameters.
 
 ## Search engines
 

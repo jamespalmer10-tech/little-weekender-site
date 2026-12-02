@@ -1,0 +1,218 @@
+{
+ "issue": "Little Weekender – w/c 30 Nov 2026",
+ "window": "2026-11-30..2026-12-06",
+ "verified_on": "2026-11-29",
+ "subject": "Elves, carols & Santa: Norfolk family fun, 30 Nov–6 Dec",
+ "preheader": "A free forest elf trail, carols at Holkham, a woolly mystery at Blickling and Father Christmas in Norwich.",
+ "events": [
+  {
+   "id": "blickling-woolly",
+   "pick": true,
+   "day": "2026-11-30",
+   "title": "A Woolly Winter Adventure, Blickling Hall",
+   "hook": "Hunt for mischievous mice through yarn-decked rooms.",
+   "when": "Daily 11am–3pm (to 6.30pm Sat 5 & Sun 6) · until 4 Jan",
+   "when_short": "Daily 11am–3pm, late Sat–Sun",
+   "town": "Blickling, nr Aylsham",
+   "price": "NT admission (under-5s free)",
+   "age": "All ages",
+   "url": "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/events/d5194a16-da51-43c8-bd9f-4095bfeac20f",
+   "evidence": [
+    "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/events/d5194a16-da51-43c8-bd9f-4095bfeac20f",
+    "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/christmas-blickling-estate"
+   ],
+   "facts": "Daily 28 Nov–4 Jan (excl 24–25 Dec). 11:00–15:00 Mon 30 Nov–Fri 4 Dec; 11:00–18:30 Sat 5 & Sun 6 Dec (last entry 30 min before close; timed entry slots allocated on arrival on late days). No booking; free event, standard admission applies (non-members pay on arrival), NT members & under-5s free. Shaun the Sheep Find the Flock garden trail also on (trail map £1 suggested donation, last collection 3pm).",
+   "booking": "No booking needed",
+   "availability": "Walk-up; late-day timed slots first come first served",
+   "img": {
+    "kind": "photo",
+    "source_type": "Wikimedia Commons venue photo (not of this event)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Blickling_Hall_01.jpg/250px-Blickling_Hall_01.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Blickling_Hall_01.jpg",
+    "author": "Philip Halling",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "check": "200 image/jpeg 17699B",
+    "alt": "Blickling Hall’s red-brick Jacobean front with towers and clipped lawns (venue photo)"
+   },
+   "verified_on": "2026-11-29"
+  },
+  {
+   "id": "highlodge-elf",
+   "utm_content": "high-lodge-elf",
+   "day": "2026-11-30",
+   "title": "Elf Trail at High Lodge, Thetford Forest",
+   "hook": "Find the hidden elves and crack the code.",
+   "when_short": "Daily, sheets 9am–4pm",
+   "town": "High Lodge, nr Brandon",
+   "price": "Free; parking from £3.50",
+   "age": "All ages",
+   "url": "https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge",
+   "evidence": [
+    "https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge",
+    "https://www.forestryengland.uk/high-lodge/activities"
+   ],
+   "facts": "From Sat 28 Nov, every day until first week of New Year (not Christmas Day). Free; trail sheet from Information Point, open daily 9am–4pm. 1 mile, easy, wheelchair/pushchair friendly; designed for younger children, suitable all ages. Route changed from previous years. Pay-by-plate parking: £3.50 up to 1hr, £15.50 all day (card only). IP27 0AF, just over Suffolk border off A11.",
+   "booking": "No booking",
+   "availability": "Open access",
+   "img": {
+    "kind": "tile",
+    "emoji": "🧝",
+    "bg": "#DDF0D5",
+    "source_type": "Colour/emoji tile (no photo)",
+    "alt": "Elf emoji on a green tile"
+   },
+   "verified_on": "2026-11-29"
+  },
+  {
+   "id": "banham-wonderland",
+   "day": "2026-12-01",
+   "title": "Wild Wonderland at Banham Zoo",
+   "hook": "Christmas train, a penguin trail and festive keeper talks.",
+   "when_short": "Daily from Tue 1 Dec · until 24 Dec",
+   "town": "Banham",
+   "price": "Zoo entry (cheaper online)",
+   "age": "All ages",
+   "url": "https://www.banhamzoo.co.uk/christmas",
+   "evidence": [
+    "https://www.banhamzoo.co.uk/christmas",
+    "https://www.banhamzoo.co.uk/book-tickets"
+   ],
+   "facts": "1–24 Dec. Safari Polar Express Christmas train, free penguin trail celebrating new penguin habitat, festive keeper talks 10:30/11:30/13:30/14:30, included with zoo entry. 29 Nov: page notes new penguin habitat due to open w/c 30 Nov and may not yet be open on day of visit (penguin trail separate). Official page gives no ticket prices; book-tickets page says up to 20% off online vs gate. Third-party (dayoutwiththekids, Nov 2026) lists gate £25 adult/£19 child 3–15 – not used in copy.",
+   "booking": "Book online to save",
+   "availability": "General admission",
+   "img": {
+    "kind": "photo",
+    "source_type": "Wikimedia Commons venue photo (not of this event)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Meercats_-_Banham_Zoo_%2822250701145%29.jpg/250px-Meercats_-_Banham_Zoo_%2822250701145%29.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Meercats_-_Banham_Zoo_(22250701145).jpg",
+    "author": "Airwolfhound from  Hertfordshire, UK",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "check": "200 image/jpeg 15499B",
+    "alt": "Two meerkats perched on a log at Banham Zoo (file photo)"
+   },
+   "verified_on": "2026-11-29"
+  },
+  {
+   "id": "holkham-carols",
+   "day": "2026-12-03",
+   "title": "Carols in the Courtyard, Holkham",
+   "hook": "A free festive sing-along with YourChoir.",
+   "when_short": "Thu 3 Dec · 5–6pm",
+   "town": "Holkham, nr Wells",
+   "price": "Free",
+   "age": "All ages",
+   "url": "https://www.holkham.co.uk/whats-on/carols-courtyard/",
+   "evidence": [
+    "https://www.holkham.co.uk/whats-on/carols-courtyard/",
+    "https://www.holkham.co.uk/whats-on"
+   ],
+   "facts": "Thu 3 Dec, 5pm–6pm, Stables Courtyard, free, parking complimentary, song sheets provided, YourChoir, fundraising for Coastal Health and Wellbeing; mulled wine to buy; dogs on leads welcome; outdoors on cobbles.",
+   "booking": "No booking stated",
+   "availability": "Free community event",
+   "img": {
+    "kind": "photo",
+    "source_type": "Wikimedia Commons venue photo (not of this event)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Courtyard_cafe_at_Holkham_Hall_-_geograph.org.uk_-_7481724.jpg/250px-Courtyard_cafe_at_Holkham_Hall_-_geograph.org.uk_-_7481724.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Courtyard_cafe_at_Holkham_Hall_-_geograph.org.uk_-_7481724.jpg",
+    "author": "Eirian Evans",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "check": "200 image/jpeg 21052B",
+    "alt": "Holkham Hall’s stable courtyard with café tables (venue photo, daytime)"
+   },
+   "verified_on": "2026-11-29"
+  },
+  {
+   "id": "pensthorpe-pole",
+   "day": "2026-12-05",
+   "title": "The North Norfolk Pole at Pensthorpe",
+   "hook": "Meet Santa one-to-one and build your own teddy. Pre-book only.",
+   "when_short": "From Sat 5 Dec · until 23 Dec",
+   "town": "Fakenham",
+   "price": "From £17.95",
+   "age": "All ages (babies need a ticket)",
+   "url": "https://pensthorpe.com/events/the-north-norfolk-pole-2026/",
+   "evidence": [
+    "https://pensthorpe.com/events/",
+    "https://pensthorpe.com/events/the-north-norfolk-pole-2026/"
+   ],
+   "facts": "Sat 5–Wed 23 Dec, from £17.95. Pre-booked only; timeslot = Santa visit + Build-A-Teddy; experience closes 5.30pm daily; every person incl babies needs a ticket; includes indoor play (pre-booked slot), full-day park access; members 10% off; non-refundable; many dates expected to sell out.",
+   "booking": "Pre-book only",
+   "availability": "Organiser expects many slots to sell out; live slot availability not checkable 29 Nov (site captcha)",
+   "img": {
+    "kind": "photo",
+    "source_type": "Wikimedia Commons venue photo (not of this event)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Flamingos_at_Pensthorpe_Park%2C_Norfolk_-_geograph.org.uk_-_2635074.jpg/250px-Flamingos_at_Pensthorpe_Park%2C_Norfolk_-_geograph.org.uk_-_2635074.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Flamingos_at_Pensthorpe_Park,_Norfolk_-_geograph.org.uk_-_2635074.jpg",
+    "author": "pam fray",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "check": "200 image/jpeg 22163B",
+    "alt": "Pink flamingos feeding on the grass at Pensthorpe (venue photo)"
+   },
+   "verified_on": "2026-11-29"
+  },
+  {
+   "id": "mon-father-christmas",
+   "utm_content": "museum-norwich-santa",
+   "day": "2026-12-05",
+   "title": "Father Christmas at Museum of Norwich",
+   "hook": "Crafts, an elf trail and Santa in the Victorian toy shop.",
+   "when_short": "Sat 5 & Sun 6 Dec · 10am–4pm",
+   "town": "Norwich",
+   "price": "£10 per child incl. 1 adult",
+   "age": "Little ones",
+   "url": "https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich",
+   "evidence": [
+    "https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich",
+    "https://www.visitnorwich.co.uk/event/father-christmas-at-museum-of-norwich/"
+   ],
+   "facts": "Sat/Sun 5–20 Dec; slots 10:00–16:00 on Sat 5 & Sun 6 Dec. £10 per child (£9 Museums Pass), each ticket includes one adult. Christmas crafts, gift from Father Christmas, Elf Trail. Route to Father Christmas includes a few steps. Museum of Norwich at the Bridewell, Bridewell Alley.",
+   "booking": "Book a slot online",
+   "availability": "Slots 10:00–16:00 listed on organiser page 29 Nov; live availability not checkable (site security check)",
+   "img": {
+    "kind": "photo",
+    "source_type": "Wikimedia Commons venue photo (not of this event)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Bridewell_Alley_-_the_Bridewell_Museum_-_geograph.org.uk_-_5864066.jpg/250px-Bridewell_Alley_-_the_Bridewell_Museum_-_geograph.org.uk_-_5864066.jpg",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Bridewell_Alley_-_the_Bridewell_Museum_-_geograph.org.uk_-_5864066.jpg",
+    "author": "Evelyn Simak",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "check": "200 image/jpeg 17262B",
+    "alt": "Bridewell Alley in Norwich, home of the Museum of Norwich (venue photo)"
+   },
+   "verified_on": "2026-11-29"
+  }
+ ],
+ "also_this_week": [
+  {
+   "title": "Luminate light trail, Sandringham",
+   "utm_content": "luminate-sandringham",
+   "text": "evening light trail, entry 4.30–8.30pm, child (3–15) from £15.95 this week, under-3s free; pre-book.",
+   "url": "https://luminate.live/sandringham-estate",
+   "facts": "Fri 20 Nov–Thu 24 Dec 2026, entry 4.30–8.30pm timed slots. Calendar 29 Nov for window: Mon 30 Nov–Thu 3 Dec Standard (adult £22.75/child £15.95), Fri 4 & Sun 6 Dec Peak (£26.95/£17.95), Sat 5 Dec Super peak (£29.75/£19.95); no closed nights in window. Best-value £13.75 child only applied 23–26 Nov, so copy corrected to from £15.95. Under 3s free; £2.75 booking fee per order.",
+   "verified_on": "2026-11-29"
+  },
+  {
+   "title": "Santa’s Grotto Under the Sea, SEA LIFE Great Yarmouth",
+   "utm_content": "sealife-santa",
+   "text": "Sat 5 & Sun 6 Dec; pre-book.",
+   "url": "https://www.visitsealife.com/great-yarmouth/explore/events/christmas-at-sea-life/",
+   "facts": "Weekends 28 Nov–20 Dec + 21–23 Dec; official page price text ambiguous ('from £8.50 for adults and £21.50 for children'); press says Santa add-on from £8.50/child, standalone from £12. Price omitted from copy.",
+   "verified_on": "2026-11-29"
+  }
+ ],
+ "considered_not_used": {
+  "Thursford Santa's Magical Journey": "21 Nov–23 Dec but official page lists no day-by-day calendar; third-party says open 4–6 Dec. Not verified on organiser page.",
+  "Gressenhall": "Closed for season; Victorian Christmas is 21 Dec (outside window).",
+  "Norwich Castle Family Saturday": "No in-window date confirmed on organiser page.",
+  "Pettitts": "No winter/Christmas dates on site.",
+  "Felbrigg": "NT page: no upcoming events.",
+  "BeWILDerwood": "Only Black Friday membership offer listed.",
+  "Holkham Festive Family Days": "19–20 Dec (outside window).",
+  "Pensthorpe Christmas Market": "29 Nov (outside window).",
+  "ROARR! Magical Father Christmas (4 & 5 Dec)": "REMOVED 29 Nov: official booking page https://book.roarr.co.uk/book/event/family-father-christmas-experience shows 'Appointments sold out – All appointments for Magical Father Christmas Experience are sold out.' Event page https://roarr.co.uk/events/magical-father-christmas-experience-2026/ otherwise unchanged (£22 child incl 1 adult)."
+ }
+}

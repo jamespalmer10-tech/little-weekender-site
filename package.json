@@ -11,7 +11,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "import-week": "node scripts/import-week.mjs",
+    "test:import-week": "node --test scripts/test-import-week.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

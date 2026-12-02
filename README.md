@@ -67,7 +67,7 @@ Copy `.env.example` to `.env` if you want to try the signup form locally. Leave 
 3. Add an environment variable named `PUBLIC_BREVO_FORM_ACTION` with the Brevo embedded-form action URL. Astro reads it at build time, so save it and redeploy.
 4. To add a new week, drop `src/data/weeks/YYYY-MM-DD.json` (the Monday of that week) into the repo and push. Netlify rebuilds from that.
 
-The live site is the Netlify project `littleweekender`, on the domain `littleweekender.co.uk`. `PUBLIC_BREVO_FORM_ACTION` is set in Netlify.
+The live site is the Netlify project `littleweekender`, on the domain `littleweekender.co.uk`. `PUBLIC_BREVO_FORM_ACTION`, `PUBLIC_UMAMI_WEBSITE_ID`, and `PUBLIC_GOOGLE_SITE_VERIFICATION` are set in Netlify.
 
 ## Newsletter signup
 

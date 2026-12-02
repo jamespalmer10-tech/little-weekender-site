@@ -6,15 +6,34 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
-  /** Analytics label for the signup form. Defaults to "guide". */
+  /** Analytics label for the default signup form. Defaults to "guide". */
   location?: string;
   compact?: boolean;
+  /** Set false when the page places its own signup forms. */
+  showSignup?: boolean;
+  jsonLd?: unknown;
+  ogType?: string;
+  author?: string;
+  published?: string;
+  modified?: string;
 }
 
-const { title, description, noindex = false, location = 'guide', compact = false } = Astro.props;
+const {
+  title,
+  description,
+  noindex = false,
+  location = 'guide',
+  compact = false,
+  showSignup = true,
+  jsonLd,
+  ogType,
+  author,
+  published,
+  modified,
+} = Astro.props;
 ---
 
-<Base title={title} description={description} noindex={noindex}>
+<Base title={title} description={description} noindex={noindex} jsonLd={jsonLd} ogType={ogType} author={author} published={published} modified={modified}>
   <slot />
-  <SignupSection location={location} compact={compact} />
+  {showSignup && <SignupSection location={location} compact={compact} />}
 </Base>

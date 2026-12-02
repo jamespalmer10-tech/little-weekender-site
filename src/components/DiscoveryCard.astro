@@ -1,5 +1,5 @@
 ---
-import { formatEventDates, priceBadge, type NewsletterEvent } from '../lib/weeks';
+import { brandSurface, formatEventDates, priceBadge, type NewsletterEvent } from '../lib/weeks';
 
 interface Props {
   event: NewsletterEvent;
@@ -12,11 +12,12 @@ const priceClass = price === 'Free' ? 'badge--free' : price === 'Under £5' ? 'b
 const blurb = event.blurb || event.when_label;
 const search = [event.name, event.place, event.area, event.area_label, event.blurb].join(' ').toLowerCase();
 const priceSort = event.price_tier === 'free' ? '0' : event.price_tier === 'under5' ? '1' : '2';
+const surface = brandSurface(event.tags);
 ---
 
 <article
   class="d-card"
-  style={`--card:${event.colour};--accent:${event.accent}`}
+  style={`--card:${surface.card};--accent:${surface.accent}`}
   data-id={event.id}
   data-search={search}
   data-area={event.area_slug}

@@ -3,6 +3,7 @@ import Base from '../../layouts/Base.astro';
 import ExternalLink from '../../components/ExternalLink.astro';
 import SignupSection from '../../components/SignupSection.astro';
 import {
+  brandSurface,
   clockRange,
   formatEventDates,
   formatShortDate,
@@ -65,6 +66,7 @@ const jsonLd = {
     : undefined,
 };
 
+const surface = brandSurface(event.tags);
 const facts = [
   ['When', event.when_label || when],
   ['Dates', event.dates.map((date) => formatShortDate(date)).join(', ')],
@@ -81,7 +83,7 @@ const facts = [
 <Base title={`${event.name} · Little Weekender`} description={event.blurb || event.when_label || event.name} wide jsonLd={jsonLd}>
   <p class="issue-link"><a href="/events">All events</a></p>
   <article class="detail">
-    <div class="detail__media" style={`--card:${event.colour};--accent:${event.accent}`}>
+    <div class="detail__media" style={`--card:${surface.card};--accent:${surface.accent}`}>
       {
         event.image ? (
           <img src={event.image.url} alt={event.image.alt} width="1200" height="750" />
@@ -112,7 +114,9 @@ const facts = [
     <p class="badges">
       <span class:list={['badge', price === 'Free' && 'badge--free']}>{price}</span>
       {event.age_label && <span class="badge">{event.age_label}</span>}
-      {event.tags.map((tag) => <span class="badge">{tag}</span>)}
+      {event.tags.map((tag) => (
+        <span class:list={['badge', (tag === 'rainy-day' || tag === 'indoor') && 'badge--sea', tag === 'outdoor' && 'badge--leaf']}>{tag}</span>
+      ))}
     </p>
     <h1>{event.name}</h1>
     <p class="daterange">{when}{event.area_label ? ` · ${event.area_label}` : ''}</p>

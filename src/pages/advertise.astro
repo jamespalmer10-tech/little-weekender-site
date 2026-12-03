@@ -1,0 +1,242 @@
+---
+import Base from '../layouts/Base.astro';
+
+const description =
+  'Reach Norfolk families with children aged 0–10 in our weekly email and local day-out guides. Enquire about founding partner slots.';
+---
+
+<Base title="Advertise with Little Weekender" description={description}>
+  <h1>Reach Norfolk families planning their weekend</h1>
+  <div class="prose">
+    <p class="lede">
+      Little Weekender helps parents across Norfolk find things to do with children aged 0–10, through our weekly events email and local day-out guides. Every reader is here for one reason: deciding where to take the kids next.
+    </p>
+    <p>
+      We are opening a small number of <strong>founding partner</strong> spots for Norfolk attractions, venues, seasonal events and family-friendly businesses.
+    </p>
+
+    <h2>Why partner with Little Weekender</h2>
+    <ul>
+      <li>
+        <strong>100% Norfolk families:</strong> No wasted reach outside the county — just parents and carers looking for local days out, clubs, trails and activities for children aged 0–10.
+      </li>
+      <li>
+        <strong>High-intent timing:</strong> Our weekly email lands as families are making plans for the week and weekend ahead, alongside evergreen and seasonal guides parents search for year-round.
+      </li>
+      <li>
+        <strong>Clear referral tracking:</strong> Every link from our site carries Little Weekender UTM tags, so you can see the visits we send straight to your booking page in your own analytics.
+      </li>
+    </ul>
+
+    <h2>Ways to get involved</h2>
+  </div>
+
+  <div class="advertise-options">
+    <section class="panel">
+      <h3>1. Featured newsletter spot</h3>
+      <p>
+        Stand out in our weekly Norfolk events email with a highlighted slot written in our friendly local-parent voice, linking straight to your booking or event page.
+      </p>
+    </section>
+    <section class="panel">
+      <h3>2. Website and guide sponsorship</h3>
+      <p>
+        Feature your venue or seasonal event on our homepage, event listings or high-intent Norfolk guides (such as Christmas, half-term and area guides).
+      </p>
+    </section>
+    <section class="panel">
+      <h3>3. Founding partner trial or ticket giveaway</h3>
+      <p>
+        Want to test the water first? We offer introductory founding-partner rates for early sponsors, or you can donate a family ticket for a subscriber giveaway to get your venue in front of local parents.
+      </p>
+    </section>
+  </div>
+
+  <div class="prose">
+    <p>
+      <em>Ideal for Norfolk attractions, farms, museums, theatres, soft play, holiday clubs, family-friendly cafés, seasonal trails and local children's activities.</em>
+    </p>
+
+    <h2>Get in touch</h2>
+    <p>Fill in the short form below and we will reply within two working days with availability and founding-partner options.</p>
+  </div>
+
+  <div class="notice" id="advertise-success" role="status" aria-live="polite" aria-atomic="true" tabindex="-1" hidden>
+    <p><strong>Thank you.</strong> We've got your enquiry and will reply within two working days with availability and founding-partner options.</p>
+  </div>
+
+  <form
+    id="advertise-form"
+    class="form advertise-form"
+    name="advertise-enquiry"
+    method="POST"
+    data-netlify="true"
+    netlify-honeypot="bot-field"
+  >
+    <input type="hidden" name="form-name" value="advertise-enquiry" />
+    <input type="hidden" name="subject" value="Advertising enquiry from %{siteName} (%{submissionId})" />
+    <p class="visually-hidden" aria-hidden="true">
+      <label>
+        Leave this field empty
+        <input type="text" name="bot-field" tabindex="-1" autocomplete="off" />
+      </label>
+    </p>
+
+    <label class="field">
+      <span>Your name</span>
+      <input type="text" name="name" required autocomplete="name" />
+    </label>
+
+    <label class="field">
+      <span>Business or venue name</span>
+      <input type="text" name="business" required autocomplete="organization" />
+    </label>
+
+    <label class="field">
+      <span>Email address</span>
+      <input type="email" name="email" required autocomplete="email" inputmode="email" spellcheck="false" />
+    </label>
+
+    <fieldset class="advertise-checks">
+      <legend>What are you interested in? <span class="fine">(optional)</span></legend>
+      <label class="consent">
+        <input type="checkbox" name="interest[]" value="Weekly newsletter spot" />
+        <span>Weekly newsletter spot</span>
+      </label>
+      <label class="consent">
+        <input type="checkbox" name="interest[]" value="Website or guide sponsorship" />
+        <span>Website or guide sponsorship</span>
+      </label>
+      <label class="consent">
+        <input type="checkbox" name="interest[]" value="Family ticket giveaway" />
+        <span>Family ticket giveaway</span>
+      </label>
+      <label class="consent">
+        <input type="checkbox" name="interest[]" value="Not sure yet — tell me what's available" />
+        <span>Not sure yet — tell me what's available</span>
+      </label>
+    </fieldset>
+
+    <label class="field">
+      <span>Tell us a bit about your event, venue or dates <span class="fine">(optional)</span></span>
+      <textarea name="message" rows="5"></textarea>
+    </label>
+
+    <div class="form-error" id="advertise-error" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <p>Sorry, we couldn't send that just now. Please email <a href="mailto:hello@littleweekender.co.uk">hello@littleweekender.co.uk</a> with a quick note about what you'd like to promote and your dates, so your enquiry isn't lost.</p>
+    </div>
+
+    <button class="button" type="submit" style="background-color: #FFD45A; color: #30233E;">Send advertising enquiry</button>
+  </form>
+
+  <p class="advertise-fallback">
+    Prefer email? Write to us directly at <a href="mailto:hello@littleweekender.co.uk">hello@littleweekender.co.uk</a> with a quick note about what you'd like to promote and your dates.
+  </p>
+
+  <script is:inline>
+    (function () {
+      var form = document.getElementById('advertise-form');
+      if (!form) return;
+      var success = document.getElementById('advertise-success');
+      var error = document.getElementById('advertise-error');
+      var button = form.querySelector('[type="submit"]');
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (form.getAttribute('aria-busy') === 'true') return;
+        if (error) error.hidden = true;
+        if (button) button.disabled = true;
+        form.setAttribute('aria-busy', 'true');
+
+        fetch("/advertise/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams(new FormData(form)).toString(),
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error('Request failed');
+            form.reset();
+            form.hidden = true;
+            if (success) {
+              success.hidden = false;
+              success.focus();
+            }
+            try {
+              window.umami?.track?.('advertise_enquiry');
+            } catch (trackingError) {
+              /* The enquiry was already accepted. */
+            }
+          })
+          .catch(function () {
+            if (button) button.disabled = false;
+            form.removeAttribute('aria-busy');
+            if (error) {
+              error.hidden = false;
+              error.scrollIntoView({ block: 'nearest' });
+            }
+          });
+      });
+    })();
+  </script>
+</Base>
+
+<style>
+  .advertise-options .panel p:last-child {
+    margin-bottom: 0;
+  }
+
+  .advertise-checks {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .advertise-checks legend {
+    font-weight: 700;
+    padding: 0;
+    margin-bottom: 0.15rem;
+  }
+
+  .advertise-checks legend .fine {
+    font-weight: 500;
+  }
+
+  .advertise-form {
+    position: relative;
+  }
+
+  #advertise-form[hidden],
+  #advertise-success[hidden],
+  #advertise-error[hidden] {
+    display: none !important;
+  }
+
+  .advertise-form .button:hover,
+  .advertise-form .button:focus-visible {
+    background-color: #30233E !important;
+    color: #FFF8E8 !important;
+  }
+
+  .form-error {
+    background: #fffdf8;
+    border: 2px solid #30233E;
+    border-radius: 0.9rem;
+    padding: 0.85rem 1rem;
+    margin: 0 0 1.25rem;
+  }
+
+  .form-error p:last-child {
+    margin-bottom: 0;
+  }
+
+  #advertise-success:focus {
+    outline: 3px solid #30233E;
+    outline-offset: 3px;
+  }
+
+  .advertise-fallback {
+    margin-top: 1.25rem;
+  }
+</style>

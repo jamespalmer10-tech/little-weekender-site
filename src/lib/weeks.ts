@@ -13,6 +13,7 @@ export interface EventImage {
   author: string;
   licence: string;
   licence_url: string;
+  source_page: string;
 }
 
 export type PriceTier = 'free' | 'under5' | 'paid';
@@ -69,11 +70,20 @@ export interface DayGroup {
 }
 
 const PALETTE = [
-  { colour: '#FFE7A3', accent: '#E2557A' },
-  { colour: '#FFE0E6', accent: '#E2557A' },
-  { colour: '#D9F2E6', accent: '#1F6B52' },
-  { colour: '#E6E0FF', accent: '#3B2A4A' },
+  { colour: '#FFD45A', accent: '#30233E' },
+  { colour: '#CDE8F6', accent: '#30233E' },
+  { colour: '#DDE9C5', accent: '#30233E' },
+  { colour: '#FFF8E8', accent: '#30233E' },
 ];
+
+/** Card fills from the brand palette. Rainy-day and indoor use seaside blue, outdoor uses leaf green, and everything else uses sunshine. */
+export function brandSurface(tags: string[]): { card: string; accent: string } {
+  const rainy = tags.includes('rainy-day') || tags.includes('indoor');
+  const outdoor = tags.includes('outdoor');
+  if (rainy) return { card: '#CDE8F6', accent: '#30233E' };
+  if (outdoor) return { card: '#DDE9C5', accent: '#30233E' };
+  return { card: '#FFD45A', accent: '#30233E' };
+}
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
@@ -230,6 +240,7 @@ function normalizeImage(raw: unknown, fallbackAlt: string): EventImage | null {
     author: asString(row.author),
     licence: asString(row.licence),
     licence_url: safeUrl(row.licence_url),
+    source_page: safeUrl(row.source_page),
   };
 }
 
@@ -264,7 +275,7 @@ function applyDiscovery(
     age_label,
     tags,
     indoor,
-    image: normalizeImage(row.image, event.name),
+    image: normalizeImage(row.image, asString(row.alt) || event.name),
   };
 }
 

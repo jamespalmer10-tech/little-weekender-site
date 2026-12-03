@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { PRIVACY_LINE } from '../lib/referral';
 
 const description = 'Confirm your Little Weekender email to get the weekly Norfolk family events list.';
 const shareLead = 'I found a free weekly email of the best family things to do in Norfolk for ages 0–10. Sign up here: ';
@@ -21,12 +22,27 @@ const mail = `mailto:?subject=${encodeURIComponent(shareSubject)}&body=${encodeU
     If it hasn’t arrived in a few minutes, look in junk or promotions. The message comes from the newsletter.
   </p>
 
-  <h2>Pass it on</h2>
-  <p>Know someone else who is always looking for something to do with the children? Send them the signup page.</p>
-  <div class="hero__actions">
-    <a class="button" href={whatsapp} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
-    <a class="button button--ghost" href={mail}>Share by email</a>
+  <h2 id="share-heading">Pass it on</h2>
+  <p id="share-intro">Know someone else who is always looking for something to do with the children? Send them the signup page.</p>
+  <p id="personal-link-line" hidden>
+    Your link: <a id="personal-link" href=""></a>
+  </p>
+  <div class="hero__actions" id="share-actions">
+    <a class="button" id="share-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer">Share on WhatsApp</a>
+    <a class="button button--ghost" id="share-email" href={mail}>Share by email</a>
+    <button class="button button--ghost" id="share-copy" type="button" hidden>Copy link</button>
   </div>
-  <p class="fine referral-note">Referral rewards are coming soon.</p>
+  <p class="fine" id="share-copied" role="status" hidden></p>
+  <p id="personal-rewards" hidden>
+    When a friend signs up through your link, you’ll get a printable activity pack (1 referral), The Secret List of local gems (3), stickers in the post (5), and entries into family-ticket draws at 10 and 25.
+  </p>
+  <p id="personal-self" hidden>They’ll sign up themselves — we never ask you for their email address.</p>
+  <p class="fine" id="share-pending">Your personal share link will arrive in your welcome email in the next few minutes.</p>
+  <p><a id="refer-progress" href="/refer/">See how many referrals you have</a></p>
+  <p class="fine privacy-line">{PRIVACY_LINE}</p>
   <p class="issue-link"><a href="/">Back to this week</a></p>
 </Base>
+
+<script>
+  import '../scripts/thank-you-share';
+</script>

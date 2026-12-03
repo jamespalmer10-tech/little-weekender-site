@@ -1,5 +1,6 @@
 ---
-import type { NewsletterEvent } from '../lib/weeks';
+import ExternalLink from './ExternalLink.astro';
+import { brandSurface, type NewsletterEvent } from '../lib/weeks';
 
 interface Props {
   event: NewsletterEvent;
@@ -15,9 +16,10 @@ const facts = [
   ['Ages', event.ages],
 ].filter((entry): entry is [string, string] => Boolean(entry[1]));
 const note = [event.booking, event.availability].filter(Boolean).join(' · ');
+const surface = brandSurface(event.tags);
 ---
 
-<article class="event-card" style={`--card:${event.colour};--accent:${event.accent}`}>
+<article class="event-card" style={`--card:${surface.card};--accent:${surface.accent}`}>
   <div class="event-card__head">
     {event.emoji && <span class="emoji" aria-hidden="true">{event.emoji}</span>}
     <div>
@@ -52,10 +54,10 @@ const note = [event.booking, event.availability].filter(Boolean).join(' · ');
   {
     event.url && (
       <p class="event-action">
-        <a class="button" href={event.url}>
+        <ExternalLink class="button" href={event.url}>
           Find out more
           <span class="visually-hidden"> about {event.name}</span>
-        </a>
+        </ExternalLink>
       </p>
     )
   }

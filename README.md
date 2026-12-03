@@ -101,9 +101,114 @@ Set `PUBLIC_BREVO_FORM_ACTION` to the action URL from Brevo’s embedded form (i
 
 The fields are `EMAIL` and optional `FIRSTNAME`, which is what a standard Brevo form expects, plus a required consent checkbox. If your Brevo snippet uses different names or hidden inputs, change `src/components/SubscribeForm.astro` to match that snippet. Until the variable is set, the form is disabled and says signup isn’t available just now.
 
-In Brevo, set the form’s success redirect URL to `https://littleweekender.co.uk/thank-you/`. That page asks people to confirm from their inbox, and it is left out of the sitemap.
+In Brevo, set the form’s success redirect URL to `https://littleweekender.co.uk/thank-you/`. That page asks people to confirm from their inbox, and it is left out of the sitemap. If the address includes `?code=`, the page shows that person’s own share link. Without a code it keeps the generic share links.
+
+Every signup form sends a hidden `REFERRED_BY` field when the visitor arrived through a personal `?ref=` link. The field stays out of the post when there is no code, so an empty value is not written over an existing one. Create the `REFERRED_BY` contact attribute in Brevo before relying on it. Brevo only stores a hidden field when an attribute with that name exists.
 
 `SubscribeForm` takes a `location` (sent with the signup analytics event) and a `compact` variant. `SignupSection` is the blush band around it. New guide pages should use `src/layouts/Guide.astro`, which adds that form at the bottom by default. Pass `location` (for example `guide-beaches`) when you want that page’s signups labelled on their own. It defaults to `guide`.
+
+## Referral programme
+
+Subscribers share `https://littleweekender.co.uk/subscribe?ref=CODE`. A first-touch cookie remembers that code for 60 days, a Netlify function writes it onto the new Brevo contact, and the referrer’s count goes up only after the new person is on the list. Reward emails are Brevo automations. Nothing here calls a paid referral product.
+
+The form still posts to Brevo. The function is the webhook, and it can also accept a subscribe post if you point a form at it later.
+
+### Pages
+
+| Page | What it is |
+| --- | --- |
+| `/refer/` | Personal progress page. `?code=` shows the count, the copy button, WhatsApp and email share, the five-step ladder, the opt-in, and the Top Norfolk Referrers list. `noindex`. |
+| `/thank-you/` | Confirmation page. `?code=` swaps the generic share buttons for that person’s link and points at `/refer/?code=`. |
+| `/rewards/norfolk-family-activity-pack.pdf` | Printable 8-page Norfolk Family Activity Pack, the 1-referral reward. |
+| `/rewards/activity-pack/` | Short `noindex` page that links to that PDF. |
+| `/rewards/secret-list/` | The Secret List, the 3-referral reward. `noindex, nofollow`, and left out of the sitemap. |
+
+Both reward URLs stay out of the menu and the sitemap. `/rewards/secret-list/` is `noindex, nofollow`.
+
+### Environment variables
+
+Set these in Netlify (Site configuration → Environment variables). Do not commit them. Deploy previews need them too if you want the live count on a preview; without `BREVO_API_KEY` the functions return HTTP 503 with `"demo": true` and the pages still render.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `BREVO_API_KEY` | Yes, for live credits | Brevo API key that can read and update contacts. |
+| `BREVO_LIST_ID` | Recommended | Numeric list id. Credits run when a contact joins this list. If it is empty, any list addition counts. |
+| `BREVO_WEBHOOK_SECRET` | Recommended | Shared secret. Send it as `?secret=`, `?token=`, `X-Brevo-Webhook-Secret`, or `Authorization: Bearer`. When set, webhook calls without it are rejected. |
+| `BREVO_DOUBLE_OPT_IN` | No | Defaults to on. The subscribe proxy waits for the webhook before it credits anyone. Set it to `false` only if new API contacts should count immediately. |
+| `BREVO_DOI_TEMPLATE_ID` | No | With `BREVO_LIST_ID`, the subscribe proxy uses Brevo’s double opt-in call and this template. |
+| `LEADERBOARD_MIN_COUNT` | No | Minimum confirmed referrals for the public list. Default `3`. `?min=` or `?threshold=` on the leaderboard URL overrides it. |
+
+`PUBLIC_BREVO_FORM_ACTION` is unchanged and is still the embedded form action.
+
+### Brevo contact attributes
+
+Create these on the contact before enabling the webhook. The function will not invent them, and an update fails closed if one is missing.
+
+| Attribute | Type | Use |
+| --- | --- | --- |
+| `REFERRAL_CODE` | text | 8-character code. Letters and digits, with no `0`, `O`, `1`, `I` or `l`. |
+| `REFERRAL_COUNT` | number | Confirmed referrals. Starts at 0. |
+| `REFERRED_BY` | text | The referrer’s code, stored on the new contact. |
+| `REFERRAL_CREDITED` | boolean | Set once a signup has been counted or refused, so the same person cannot be counted twice. |
+| `LEADERBOARD_OPT_IN` | boolean | `true` when they asked to be named. |
+| `LEADERBOARD_NAME` | text | First name shown on the list. |
+| `LEADERBOARD_TOWN` | text | Optional town. |
+| `LEADERBOARD_LINK` | text | Optional `http` or `https` link. |
+| `REFERRAL_CREDIT_LOG` | text, optional | Recent credit times, used to hold a burst for a manual check. If you skip it, credits still work and the burst check is best-effort. |
+
+A referral is ignored when it is the same person, a disposable inbox, an unknown code, or a contact that was already on the list. Five credits in ten minutes, or 30 in a day, are held: the new contact is marked processed and the count is not increased, so you can add one by hand if it was genuine.
+
+### Webhook
+
+In Brevo, add a marketing webhook:
+
+`https://littleweekender.co.uk/.netlify/functions/referral-webhook?secret=YOUR_SECRET`
+
+Subscribe to **contact added to a list** and **contact updated**. The function reads `REFERRED_BY` from the contact record. It does not trust a referrer code sent in the webhook body.
+
+The same URL accepts a direct subscribe (`EMAIL`, `FIRSTNAME`, `REFERRED_BY` or `ref`, and `consent`). A normal form post is redirected to `/thank-you/?code=`. JSON callers get `{ code, referralUrl }`. The public forms still post to Brevo.
+
+Other routes:
+
+- `GET /.netlify/functions/referral-status?code=CODE` returns the count, the ladder, the personal link, and that person’s leaderboard choices. It does not return an email address.
+- `POST` the same URL with `{ code, optIn, name, town, link }` to save the opt-in.
+- `GET /.netlify/functions/referral-leaderboard` returns the opted-in list as JSON.
+- Add `?format=html` or `?format=md` for a snippet you can paste into the weekly footer. `?min=3` changes the threshold. The response is cached for a minute.
+
+A leaderboard row is a first name or display name, the count, an optional town and an optional link. Email addresses are not included.
+
+### Backfill
+
+Run this once, after the attributes exist, so the current list has codes before the first footer goes out. From the repo root:
+
+```bash
+BREVO_API_KEY=... node scripts/backfill-referral-codes.mjs --dry-run
+BREVO_API_KEY=... node scripts/backfill-referral-codes.mjs
+```
+
+The dry run only prints totals. The real run sets a code and `REFERRAL_COUNT=0` where they are missing, and leaves existing codes and counts alone.
+
+### Brevo automations
+
+Create five automations, each set to send once, when `REFERRAL_COUNT` is at least:
+
+| Count | Reward |
+| --- | --- |
+| 1 | Norfolk Family Activity Pack. Link to `https://littleweekender.co.uk/rewards/norfolk-family-activity-pack.pdf`. |
+| 3 | The Secret List. Link to `https://littleweekender.co.uk/rewards/secret-list/`. |
+| 5 | Sticker set. Ask for a UK postal address, and use it only to post the pack. |
+| 10 | Monthly family-ticket draw. An entry, not a guaranteed ticket. |
+| 25 | Quarterly season-pass draw. An entry, not a guaranteed ticket. |
+
+Check that a jump from 0 to 3 still sends the earlier rewards. Merge tags for the footer and the welcome note:
+
+- Link: `https://littleweekender.co.uk/subscribe?ref={{ contact.REFERRAL_CODE }}`
+- Count: `{{ contact.REFERRAL_COUNT }}`
+- Progress page: `https://littleweekender.co.uk/refer/?code={{ contact.REFERRAL_CODE }}`
+
+WhatsApp and email buttons can use the same wording as the thank-you page. Put the sender’s code in the link, and add `utm_source`, `utm_medium=share`, `utm_campaign=referral` and `utm_content` so you can tell the footer from the website.
+
+Preview the site before it goes live. Try two inboxes you control: signup, confirm, count, thank-you buttons, `/refer/`, the opt-in, and one milestone email.
 
 ## Analytics
 
@@ -111,9 +216,27 @@ Cookieless [Umami](https://umami.is). Set `PUBLIC_UMAMI_WEBSITE_ID` in Netlify a
 
 A Brevo form submission sends a `signup` event with the page `location`. Loading `/thank-you` sends `signup_complete`. Both no-op if the Umami script is missing. All of that lives in `src/components/Analytics.astro`.
 
+## External links
+
+Outbound `http` and `https` links open in a new tab (`target="_blank"` and `rel="noopener noreferrer"`) and get `utm_source=littleweekender`, `utm_medium=website`, and `utm_campaign` from the page. Links to `littleweekender.co.uk` and `www.littleweekender.co.uk`, relative paths, `#` anchors, `mailto:`, `tel:`, and `javascript:` stay in the same tab and do not get UTM parameters. `wa.me` share links open in a new tab and do not get UTM parameters, so the `?ref=share` address inside the message is left as it is. Existing `utm_source`, `utm_medium`, and `utm_campaign` values on a destination URL are kept. Other query parameters and hashes are kept too.
+
+In an Astro template, use `src/components/ExternalLink.astro`. It calls `externalAnchor()` in `src/lib/externalLinks.ts`. The campaign is taken from the current path:
+
+| Path | `utm_campaign` |
+| --- | --- |
+| `/` | `homepage` |
+| `/events` and `/events/…` | `events` |
+| `/archive` and `/archive/…` | `archive` |
+| `/guides/<slug>` | that slug, for example `christmas-with-kids-norfolk-2026`, `days-out-in-holkham-with-kids`, or `things-to-do-in-wymondham-with-kids` |
+| `/about`, `/subscribe`, `/thank-you` | `about`, `subscribe`, `thank-you` |
+
+Pass `campaign` on `ExternalLink` when a page should use a different slug.
+
+Markdown and MDX get the same treatment from the `rehypeExternalLinks` plugin in `astro.config.mjs` (the unified Markdown processor). The campaign follows the file: a page at `src/pages/guides/beaches.md` uses `beaches`. `src/middleware.ts` applies the same rules to rendered HTML in `astro dev` and `astro build`, so a plain `<a href="https://…">` on a new page is covered as well. After the build, `externalLinksIntegration` reads every `.html` file in `dist/` and applies the same rules again, so a shipped page cannot leave an external link without a new tab and UTM parameters.
+
 ## Search engines
 
-`@astrojs/sitemap` publishes `/sitemap-index.xml` for `https://littleweekender.co.uk`. `public/robots.txt` points at it. `/thank-you` is `noindex` and filtered out of the sitemap. Every page has a canonical URL on `littleweekender.co.uk`.
+`@astrojs/sitemap` publishes `/sitemap-index.xml` for `https://littleweekender.co.uk`. `public/robots.txt` points at it. `/thank-you`, `/refer` and `/rewards/` are `noindex` and filtered out of the sitemap. Every page has a canonical URL on `littleweekender.co.uk`.
 
 Optional `PUBLIC_GOOGLE_SITE_VERIFICATION` and `PUBLIC_BING_SITE_VERIFICATION` add the verification meta tags when set. Paste the code only, not the whole tag. Bing uses `msvalidate.01`. Leave either one blank and that tag is left out.
 

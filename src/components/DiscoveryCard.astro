@@ -1,22 +1,28 @@
 ---
-import { formatEventDates, priceBadge, type NewsletterEvent } from '../lib/weeks';
+import ImageCredit from './ImageCredit.astro';
+import { resolveEventImage } from '../lib/eventImage';
+import { brandSurface, formatEventDates, priceBadge, type NewsletterEvent } from '../lib/weeks';
 
 interface Props {
   event: NewsletterEvent;
+  /** First card on the homepage, where the photo can be the largest paint. */
+  priority?: boolean;
 }
 
-const { event } = Astro.props;
+const { event, priority = false } = Astro.props;
+const photo = event.image ? await resolveEventImage(event.image.url) : null;
 const when = formatEventDates(event);
 const price = priceBadge(event);
 const priceClass = price === 'Free' ? 'badge--free' : price === 'Under £5' ? 'badge--deal' : 'badge--paid';
 const blurb = event.blurb || event.when_label;
 const search = [event.name, event.place, event.area, event.area_label, event.blurb].join(' ').toLowerCase();
 const priceSort = event.price_tier === 'free' ? '0' : event.price_tier === 'under5' ? '1' : '2';
+const surface = brandSurface(event.tags);
 ---
 
 <article
   class="d-card"
-  style={`--card:${event.colour};--accent:${event.accent}`}
+  style={`--card:${surface.card};--accent:${surface.accent}`}
   data-id={event.id}
   data-search={search}
   data-area={event.area_slug}
@@ -32,8 +38,16 @@ const priceSort = event.price_tier === 'free' ? '0' : event.price_tier === 'unde
   <a class="d-card__link" href={`/events/${event.id}`}>
     <div class="d-card__media">
       {
-        event.image ? (
-          <img src={event.image.url} alt={event.image.alt} width="640" height="400" loading="lazy" />
+        photo && event.image ? (
+          <img
+            src={photo.src}
+            alt={event.image.alt}
+            width={photo.width}
+            height={photo.height}
+            loading={priority ? 'eager' : 'lazy'}
+            decoding="async"
+            fetchpriority={priority ? 'high' : undefined}
+          />
         ) : (
           <span class="d-card__emoji" aria-hidden="true">
             {event.emoji || 'LW'}
@@ -54,12 +68,5 @@ const priceSort = event.price_tier === 'free' ? '0' : event.price_tier === 'unde
       {blurb && <p class="d-card__blurb">{blurb}</p>}
     </div>
   </a>
-  {
-    event.image?.author && (
-      <p class="d-card__credit">
-        Photo: {event.image.author}
-        {event.image.licence ? `, ${event.image.licence}` : ''}
-      </p>
-    )
-  }
+  {photo && event.image?.author && <ImageCredit image={event.image} class="d-card__credit" />}
 </article>

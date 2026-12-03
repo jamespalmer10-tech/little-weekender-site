@@ -1,0 +1,133 @@
+---
+import Base from '../layouts/Base.astro';
+import { TIERS } from '../lib/referral';
+
+const description = 'See how many families you have referred to Little Weekender, and share your personal link.';
+---
+
+<Base title="Your referrals · Little Weekender" description={description} noindex>
+  <p class="eyebrow">Referral programme</p>
+  <h1>See how many referrals you have</h1>
+  <p class="lede">
+    Share your personal link. When a new person confirms their email, it counts here. Friends sign up themselves — we never ask for their address, and we never show yours.
+  </p>
+
+  <form class="form" id="code-form" method="get" action="/refer/">
+    <label class="field">
+      <span>Your referral code</span>
+      <input
+        id="referral-code"
+        name="code"
+        type="text"
+        inputmode="text"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        maxlength="300"
+        placeholder="Paste your code or personal link"
+      />
+    </label>
+    <button class="button" type="submit">Show my referrals</button>
+    <p class="fine" id="code-status" role="status" hidden></p>
+  </form>
+
+  <section class="panel" id="share-panel" hidden>
+    <h2>Your link</h2>
+    <div class="share-row">
+      <label class="visually-hidden" for="referral-link">Personal referral link</label>
+      <input id="referral-link" class="share-link" type="text" readonly value="" />
+      <button class="button" id="copy-link" type="button">Copy link</button>
+    </div>
+    <p class="fine" id="copy-status" role="status" hidden></p>
+    <div class="hero__actions">
+      <a class="button" id="share-wa" href="https://wa.me/" target="_blank" rel="noopener noreferrer">WhatsApp this to a friend</a>
+      <a class="button button--ghost" id="share-mail" href="mailto:">Email a friend</a>
+    </div>
+  </section>
+
+  <section class="ladder" aria-labelledby="ladder-heading">
+    <h2 id="ladder-heading">Your progress</h2>
+    <p id="referral-count">Enter your referral code to see how many friends have joined.</p>
+    <p id="referral-nudge"></p>
+    <div
+      class="ladder__meter"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="25"
+      aria-label="Referrals toward the season-pass draw"
+      hidden
+    >
+      <span></span>
+    </div>
+    <ol class="ladder__steps">
+      {
+        TIERS.map((tier) => (
+          <li data-tier={tier.at}>
+            <span class="ladder__n">{tier.at}</span>
+            <span class="ladder__copy">
+              <span class="ladder__title">
+                <strong>{tier.name}</strong>
+                <span class="ladder__state ladder__state--got">Got it</span>
+                <span class="ladder__state ladder__state--next">Next</span>
+                {tier.href && (
+                  <a class="ladder__get" href={tier.href} data-reward-link hidden>
+                    {tier.at === 1 ? 'Download the pack' : 'Read The Secret List'}
+                  </a>
+                )}
+              </span>
+              <span class="fine">{tier.detail}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="prose">
+    <h2>How a referral counts</h2>
+    <ul>
+      <li>A referral counts only when a new person signs up through your link and confirms their email. Someone who already gets Little Weekender does not count.</li>
+      <li>Friends sign up themselves. We never ask you for their email address.</li>
+      <li>You can’t refer yourself, and one confirmed email counts once.</li>
+      <li>The activity pack and The Secret List arrive by email. Stickers are posted after you reply with a UK address. The draws are entries, not a guaranteed ticket.</li>
+      <li>You need to stay subscribed to be in a draw.</li>
+      <li>We can withhold a reward if a referral looks fake, and we can change the rewards with notice in the weekly email.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Top Norfolk Referrers</h2>
+    <p id="leaderboard-threshold">The list shows people with at least 3 confirmed referrals who asked to be included.</p>
+    <form class="form" id="opt-in-form" hidden>
+      <p>Want your first name on that list? A town and a link are optional. We never publish your email address.</p>
+      <label class="consent">
+        <input type="checkbox" name="optIn" value="yes" />
+        <span>Show me on the Top Norfolk Referrers list.</span>
+      </label>
+      <label class="field">
+        <span>Name on the list</span>
+        <input type="text" name="name" maxlength="40" autocomplete="given-name" />
+      </label>
+      <label class="field">
+        <span>Town <span class="fine">(optional)</span></span>
+        <input type="text" name="town" maxlength="40" autocomplete="address-level2" />
+      </label>
+      <label class="field">
+        <span>A link <span class="fine">(optional — your local business or a social page)</span></span>
+        <input type="url" name="link" maxlength="300" placeholder="https://" inputmode="url" />
+      </label>
+      <button class="button" type="submit">Save my listing</button>
+      <p class="fine" id="opt-status" role="status" hidden></p>
+    </form>
+    <p id="leaderboard-status" role="status">Loading the list…</p>
+    <ol class="board" id="leaderboard-list" hidden></ol>
+  </section>
+
+  <noscript>
+    <p class="notice">Turn on JavaScript to see your referral count, copy your link, and the Top Norfolk Referrers list.</p>
+  </noscript>
+</Base>
+
+<script>
+  import '../scripts/refer-page';
+</script>

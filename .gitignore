@@ -21,6 +21,9 @@ pnpm-debug.log*
 # local Netlify folder
 .netlify
 
+# build-time Wikimedia image cache
+.cache/
+
 # macOS-specific files
 .DS_Store
 

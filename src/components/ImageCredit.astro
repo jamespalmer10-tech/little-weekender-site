@@ -1,0 +1,25 @@
+---
+import ExternalLink from './ExternalLink.astro';
+import type { EventImage } from '../lib/weeks';
+
+interface Props {
+  image: EventImage;
+  class?: string;
+}
+
+const { image, class: className = 'credit' } = Astro.props;
+const author = image.author || 'Wikimedia Commons';
+---
+
+<p class={className}>
+  Photo:{' '}
+  {image.source_page ? <ExternalLink href={image.source_page}>{author}</ExternalLink> : author}
+  {(image.licence || image.licence_url) && ', '}
+  {
+    image.licence_url ? (
+      <ExternalLink href={image.licence_url}>{image.licence || 'licence'}</ExternalLink>
+    ) : (
+      image.licence
+    )
+  }
+</p>

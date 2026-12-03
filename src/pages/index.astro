@@ -69,8 +69,8 @@ const chips = [
     {
       events.length > 0 ? (
         <div class="card-grid">
-          {events.map((event) => (
-            <DiscoveryCard event={event} />
+          {events.map((event, index) => (
+            <DiscoveryCard event={event} priority={index === 0} />
           ))}
         </div>
       ) : (

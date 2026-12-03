@@ -1,0 +1,16 @@
+---
+import { campaignFromPathname, externalAnchor } from '../lib/externalLinks';
+
+interface Props {
+  href: string;
+  /** Overrides the campaign taken from the current page path. */
+  campaign?: string;
+  class?: string;
+  rel?: string;
+}
+
+const { href, campaign, class: className, rel } = Astro.props;
+const link = externalAnchor(href, campaign || campaignFromPathname(Astro.url.pathname), rel);
+---
+
+<a href={link.href} target={link.target} rel={link.rel} class={className}><slot /></a>

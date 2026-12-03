@@ -32,7 +32,7 @@ const prices = [
 const types = [
   { value: 'indoor', label: 'Indoor' },
   { value: 'outdoor', label: 'Outdoor' },
-  { value: 'rainy-day', label: 'Rainy day' },
+  { value: 'rainy-day', label: 'Rainy-day ideas' },
   { value: 'festive', label: 'Festive' },
 ];
 ---
@@ -87,7 +87,7 @@ const types = [
             <div class="choice-pills">
               {
                 dates.map((item) => (
-                  <label class="pill-choice">
+                  <label class:list={['pill-choice', item.value === '' && 'pill-choice--any']}>
                     <input type="radio" name="when" value={item.value} checked={item.value === ''} />
                     {item.label}
                   </label>
@@ -103,7 +103,7 @@ const types = [
           <fieldset class="choice-group">
             <legend>Area</legend>
             <div class="choice-pills">
-              <label class="pill-choice">
+              <label class="pill-choice pill-choice--any">
                 <input type="radio" name="area" value="" checked />
                 Anywhere
               </label>
@@ -123,7 +123,7 @@ const types = [
             <div class="choice-pills">
               {
                 ages.map((item) => (
-                  <label class="pill-choice">
+                  <label class:list={['pill-choice', item.value === '' && 'pill-choice--any']}>
                     <input type="radio" name="age" value={item.value} checked={item.value === ''} />
                     {item.label}
                   </label>
@@ -137,7 +137,7 @@ const types = [
             <div class="choice-pills">
               {
                 prices.map((item) => (
-                  <label class="pill-choice">
+                  <label class:list={['pill-choice', item.value === '' && 'pill-choice--any']}>
                     <input type="radio" name="price" value={item.value} checked={item.value === ''} />
                     {item.label}
                   </label>
@@ -151,7 +151,13 @@ const types = [
             <div class="choice-pills">
               {
                 types.map((item) => (
-                  <label class="pill-choice">
+                  <label
+                    class:list={[
+                      'pill-choice',
+                      (item.value === 'rainy-day' || item.value === 'indoor') && 'pill-choice--sea',
+                      item.value === 'outdoor' && 'pill-choice--leaf',
+                    ]}
+                  >
                     <input type="checkbox" name="tag" value={item.value} />
                     {item.label}
                   </label>

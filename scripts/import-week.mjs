@@ -1,0 +1,932 @@
+#!/usr/bin/env node
+/**
+ * Import Newsletter Bot's events.json, or a file that is already in the
+ * site's week shape, into src/data/weeks/<week_start>.json.
+ *
+ * The written file is the schema src/lib/weeks.ts already reads. No edit
+ * to that loader is required for a normal week.
+ *
+ *   node scripts/import-week.mjs <events.json> [--out file] [--dry-run] [--allow-name]
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PALETTE = [
+  { colour: '#FFE7A3', accent: '#E2557A' },
+  { colour: '#FFE0E6', accent: '#E2557A' },
+  { colour: '#D9F2E6', accent: '#1F6B52' },
+  { colour: '#E6E0FF', accent: '#3B2A4A' },
+];
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const WINDOW = /^(\d{4}-\d{2}-\d{2})\s*\.\.\s*(\d{4}-\d{2}-\d{2})$/;
+const FOUNDER_NAME = /\bjames(?:\s+palmer)?\b/i;
+const INTERNAL_CAVEAT = /\b(not used in copy|not checkable|could not be checked|captcha|third-party|security check)\b/i;
+
+const MONTHS = {
+  january: 1,
+  jan: 1,
+  february: 2,
+  feb: 2,
+  march: 3,
+  mar: 3,
+  april: 4,
+  apr: 4,
+  may: 5,
+  june: 6,
+  jun: 6,
+  july: 7,
+  jul: 7,
+  august: 8,
+  aug: 8,
+  september: 9,
+  sep: 9,
+  sept: 9,
+  october: 10,
+  oct: 10,
+  november: 11,
+  nov: 11,
+  december: 12,
+  dec: 12,
+};
+
+const WEEKDAYS = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+const MONTH_PATTERN = Object.keys(MONTHS).join('|');
+const WEEKDAY_PATTERN = 'monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun';
+
+const META_KEYS = [
+  'newsletter',
+  'site',
+  'week_start',
+  'week_end',
+  'timezone',
+  'verified_on',
+  'subject',
+  'preheader',
+  'intro',
+  'preview',
+];
+
+const EVENT_KEYS = [
+  'id',
+  'pick',
+  'area',
+  'emoji',
+  'colour',
+  'accent',
+  'name',
+  'when_label',
+  'dates',
+  'times',
+  'place',
+  'price',
+  'price_band',
+  'price_tier',
+  'ages',
+  'age_min',
+  'age_max',
+  'booking',
+  'availability',
+  'blurb',
+  'caveat',
+  'url',
+  'tags',
+  'indoor',
+  'image',
+  'verified_on',
+];
+
+const IMAGE_KEYS = ['url', 'alt', 'author', 'licence', 'licence_url', 'source_page'];
+
+const USAGE = `Usage: npm run import-week -- <events.json> [--out file] [--dry-run] [--allow-name]
+
+Write src/data/weeks/<week_start>.json from Newsletter Bot's events.json.
+--dry-run validates and prints a summary without writing.
+--allow-name permits the founder name james / james palmer in the output.`;
+
+export class ImportWeekError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'ImportWeekError';
+  }
+}
+
+function asString(value) {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
+function asRecord(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  return {};
+}
+
+function hasOwn(record, key) {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
+function firstString(...values) {
+  for (const value of values) {
+    const text = asString(value);
+    if (text) return text;
+  }
+  return '';
+}
+
+function asNumber(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) return Number(value);
+  return null;
+}
+
+function unique(values) {
+  const out = [];
+  for (const value of values) {
+    if (!out.includes(value)) out.push(value);
+  }
+  return out;
+}
+
+function isIsoDate(value) {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function asIsoDate(value) {
+  const text = asString(value);
+  if (isIsoDate(text)) return text;
+  const match = text.match(/^(\d{4}-\d{2}-\d{2})T/);
+  if (match && isIsoDate(match[1])) return match[1];
+  return '';
+}
+
+function addDays(iso, days) {
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+function eachDay(start, end) {
+  if (!start || !end || start > end) return [];
+  const out = [];
+  let cursor = start;
+  let guard = 0;
+  while (cursor <= end && guard < 400) {
+    out.push(cursor);
+    cursor = addDays(cursor, 1);
+    guard += 1;
+  }
+  return out;
+}
+
+function weekdayOf(iso) {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+function isWeekend(iso) {
+  const day = weekdayOf(iso);
+  return day === 0 || day === 6;
+}
+
+function isoFromParts(year, month, day) {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+  const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return isIsoDate(iso) ? iso : '';
+}
+
+function dateFromParts(day, month, yearText, weekStart, weekEnd) {
+  const explicitYear = yearText ? Number(yearText) : 0;
+  const year = explicitYear || Number(weekStart.slice(0, 4));
+  let iso = isoFromParts(year, month, day);
+  if (!iso || explicitYear) return iso;
+  const weekMonth = Number(weekStart.slice(5, 7));
+  if (iso < addDays(weekStart, -14) && weekMonth >= 11 && month <= 2) {
+    return isoFromParts(year + 1, month, day) || iso;
+  }
+  if (weekEnd && iso > addDays(weekEnd, 14) && weekMonth <= 2 && month >= 11) {
+    return isoFromParts(year - 1, month, day) || iso;
+  }
+  return iso;
+}
+
+function resolveBareDay(dayNum, weekday, weekStart, weekEnd) {
+  const hits = [];
+  for (const iso of eachDay(addDays(weekStart, -10), addDays(weekEnd, 10))) {
+    if (Number(iso.slice(8, 10)) !== dayNum) continue;
+    if (weekday != null && weekdayOf(iso) !== weekday) continue;
+    hits.push(iso);
+  }
+  if (hits.length === 0) return '';
+  return hits.find((iso) => iso >= weekStart && iso <= weekEnd) || hits[0];
+}
+
+function safeHex(value) {
+  const raw = asString(value);
+  return HEX.test(raw) ? raw : '';
+}
+
+function publishableUrl(value) {
+  const raw = asString(value);
+  if (!raw) return '';
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    return '';
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+  if (!url.searchParams.has('utm_content')) return raw;
+  url.searchParams.delete('utm_content');
+  return url.href;
+}
+
+function slugify(value) {
+  const slug = value
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug || 'event';
+}
+
+function inferAge(ages) {
+  const text = ages.trim();
+  if (!text) return { age_min: null, age_max: null };
+  if (/all ages/i.test(text)) return { age_min: 0, age_max: null };
+  const range = text.match(/(\d+)\s*[–-]\s*(\d+)/);
+  if (range) return { age_min: Number(range[1]), age_max: Number(range[2]) };
+  const plus = text.match(/(\d+)\s*\+/);
+  if (plus) return { age_min: Number(plus[1]), age_max: null };
+  if (/\bbab(?:y|ies)\b/i.test(text)) return { age_min: 0, age_max: 1 };
+  if (/\btoddlers?\b/i.test(text)) return { age_min: 1, age_max: 3 };
+  if (/pre-?school/i.test(text)) return { age_min: 3, age_max: 5 };
+  return { age_min: null, age_max: null };
+}
+
+function inferPriceTier(price, priceBand) {
+  const band = priceBand.toLowerCase();
+  if (band === 'free' || /^free\b/i.test(price.trim())) return 'free';
+  const amounts = [...price.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
+  if (amounts.length > 0 && Math.min(...amounts) < 5) return 'under5';
+  return 'paid';
+}
+
+function defaultPriceBand(price, tier) {
+  if (tier === 'free') return 'Free';
+  const amounts = [...price.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
+  if (amounts.length > 0 && Math.min(...amounts) >= 10) return '££';
+  return '£';
+}
+
+function priceFromText(text) {
+  const from = text.match(/\bfrom\s+£\s*\d+(?:\.\d{2})?/i);
+  if (from) return from[0].replace(/\s+/g, ' ').replace(/^from\b/i, 'From');
+  const amount = text.match(/£\s*\d+(?:\.\d{2})?/);
+  if (amount) return amount[0].replace(/\s+/g, '');
+  if (/\bfree\b/i.test(text)) return 'Free';
+  return '';
+}
+
+function textHas(text, words) {
+  return words.some((word) => new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(text));
+}
+
+/** Same guess src/lib/weeks.ts uses when a week file omits tags or indoor. */
+function inferDiscoveryTags(parts) {
+  const text = parts.join('\n').toLowerCase();
+  const indoorHit = textHas(text, ['indoor', 'museum', 'aquarium', 'gallery']);
+  const parade = /\bparade\b/.test(text) && !text.includes('marine parade');
+  const outdoorHit =
+    textHas(text, ['outdoor', 'outdoors', 'woodland', 'woods', 'bandstand', 'in the woods']) ||
+    parade ||
+    (text.includes('seafront') && !indoorHit);
+  const rainyHit = textHas(text, ['rainy-day', 'rainy day', 'rainy']);
+  const festiveHit = textHas(text, [
+    'christmas',
+    'festive',
+    'lantern',
+    'santa',
+    'elf',
+    'grotto',
+    'panto',
+    'switch-on',
+    'switch on',
+  ]);
+  const tags = [];
+  if (indoorHit) tags.push('indoor');
+  if (outdoorHit) tags.push('outdoor');
+  if (rainyHit) tags.push('rainy-day');
+  if (festiveHit) tags.push('festive');
+  let indoor = null;
+  if (indoorHit && !outdoorHit) indoor = true;
+  else if (outdoorHit && !indoorHit) indoor = false;
+  return { tags, indoor };
+}
+
+function extractTimes(text) {
+  if (!text) return '';
+  const clock = text.match(/\b\d{1,2}(?:[.:]\d{2})?\s*(?:am|pm)?\s*[–—-]\s*\d{1,2}(?:[.:]\d{2})?\s*(?:am|pm)\b/i);
+  if (clock) return clock[0].replace(/\s+/g, ' ');
+  const hours = text.match(/\b(?:[01]?\d|2[0-3]):[0-5]\d\s*[–—-]\s*(?:[01]?\d|2[0-3]):[0-5]\d\b/);
+  return hours ? hours[0].replace(/\s+/g, ' ') : '';
+}
+
+function joinFields(record, keys) {
+  return keys
+    .map((key) => asString(record[key]))
+    .filter(Boolean)
+    .join('\n');
+}
+
+function boundKind(text, start) {
+  const before = text.slice(Math.max(0, start - 16), start);
+  if (/(?:^|\s)until\s+$/i.test(before) || /(?:^|\s)through\s+$/i.test(before) || /(?:^|\s)to\s+$/i.test(before)) {
+    return 'end';
+  }
+  if (/(?:^|\s)from\s+$/i.test(before)) return 'start';
+  return '';
+}
+
+function isDaily(text) {
+  return /\b(daily|every\s+(?:day|evening|night|morning)|each\s+day|all\s+week|no\s+closed)\b/i.test(text);
+}
+
+function isWeekendsOnly(text) {
+  return (
+    /\bweekends?\b/i.test(text) ||
+    /\bsaturdays?\s+and\s+sundays?\b/i.test(text) ||
+    /\bsat(?:urday)?s?\s*\/\s*sun(?:day)?s?\b/i.test(text)
+  );
+}
+
+function isRangeBetween(between) {
+  if (/&|\band\b/i.test(between)) return false;
+  return /[–—-]|\bto\b|\buntil\b|\bthrough\b/i.test(between);
+}
+
+/**
+ * Dates named in schedule copy.
+ * Month names win. A bare "Sat 5" is resolved inside the issue week.
+ */
+function extractMentions(text, weekStart, weekEnd) {
+  const patterns = [
+    new RegExp(
+      `\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*[–—-]\\s*(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_PATTERN})\\b(?:\\s+(\\d{4}))?`,
+      'gi',
+    ),
+    new RegExp(
+      `\\b(?:(${WEEKDAY_PATTERN})\\w*\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(${MONTH_PATTERN})\\b(?:\\s+(\\d{4}))?`,
+      'gi',
+    ),
+    new RegExp(`\\b(${MONTH_PATTERN})\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b(?:\\s+(\\d{4}))?`, 'gi'),
+    new RegExp(`\\b(${WEEKDAY_PATTERN})\\w*\\s+(\\d{1,2})\\b(?!\\s*(?:st|nd|rd|th)?\\s*(?:${MONTH_PATTERN}))`, 'gi'),
+  ];
+
+  const found = [];
+  for (const pattern of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      const spanStart = match.index ?? 0;
+      const spanEnd = spanStart + match[0].length;
+      if (pattern === patterns[0]) {
+        const month = MONTHS[match[3].toLowerCase()];
+        const startIso = dateFromParts(Number(match[1]), month, match[4], weekStart, weekEnd);
+        const endIso = dateFromParts(Number(match[2]), month, match[4], weekStart, weekEnd);
+        const firstEnd = spanStart + match[1].length;
+        const secondStart = spanEnd - match[2].length - match[3].length - (match[4] ? match[4].length + 1 : 0);
+        if (startIso) found.push({ start: spanStart, end: firstEnd, iso: startIso, bound: boundKind(text, spanStart) });
+        if (endIso) found.push({ start: Math.max(spanStart, secondStart), end: spanEnd, iso: endIso, bound: '' });
+        continue;
+      }
+      if (pattern === patterns[1]) {
+        const month = MONTHS[match[3].toLowerCase()];
+        const iso = dateFromParts(Number(match[2]), month, match[4], weekStart, weekEnd);
+        if (iso) found.push({ start: spanStart, end: spanEnd, iso, bound: boundKind(text, spanStart) });
+        continue;
+      }
+      if (pattern === patterns[2]) {
+        const month = MONTHS[match[1].toLowerCase()];
+        const iso = dateFromParts(Number(match[2]), month, match[3], weekStart, weekEnd);
+        if (iso) found.push({ start: spanStart, end: spanEnd, iso, bound: boundKind(text, spanStart) });
+        continue;
+      }
+      const weekday = WEEKDAYS[match[1].slice(0, 3).toLowerCase()];
+      const iso = resolveBareDay(Number(match[2]), weekday, weekStart, weekEnd);
+      if (iso) found.push({ start: spanStart, end: spanEnd, iso, bound: boundKind(text, spanStart) });
+    }
+  }
+
+  found.sort((a, b) => a.start - b.start || b.end - a.end);
+  const kept = [];
+  let coveredUntil = -1;
+  for (const mention of found) {
+    if (mention.start < coveredUntil) continue;
+    kept.push(mention);
+    coveredUntil = mention.end;
+  }
+  return kept;
+}
+
+function clipRange(start, end, weekStart, weekEnd) {
+  if (!start || !end) return [];
+  if (start > end) [start, end] = [end, start];
+  if (start < weekStart) start = weekStart;
+  if (end > weekEnd) end = weekEnd;
+  if (start > end) return [];
+  return eachDay(start, end);
+}
+
+function interpretSchedule(text, anchor, weekStart, weekEnd) {
+  if (!text.trim()) return [];
+  const mentions = extractMentions(text, weekStart, weekEnd);
+  const daily = isDaily(text);
+  const weekendsOnly = isWeekendsOnly(text);
+  const fromBound = mentions.find((mention) => mention.bound === 'start');
+  const untilBound = [...mentions].reverse().find((mention) => mention.bound === 'end');
+
+  if (daily) {
+    let start = weekStart;
+    let end = weekEnd;
+    if (fromBound) start = fromBound.iso;
+    else if (anchor) start = anchor;
+    if (untilBound) end = untilBound.iso;
+    if (anchor && fromBound && anchor > start && anchor <= end) start = anchor;
+    const days = clipRange(start, end, weekStart, weekEnd);
+    return weekendsOnly ? days.filter(isWeekend) : days;
+  }
+
+  const days = new Set();
+  for (let index = 0; index < mentions.length - 1; index += 1) {
+    const between = text.slice(mentions[index].end, mentions[index + 1].start);
+    if (!isRangeBetween(between)) continue;
+    for (const iso of clipRange(mentions[index].iso, mentions[index + 1].iso, weekStart, weekEnd)) days.add(iso);
+  }
+  for (const mention of mentions) {
+    if (mention.iso >= weekStart && mention.iso <= weekEnd) days.add(mention.iso);
+  }
+  let list = [...days].sort();
+  if (weekendsOnly) list = list.filter(isWeekend);
+  if (list.length > 0) return list;
+  if (anchor && anchor >= weekStart && anchor <= weekEnd) return [anchor];
+  return [];
+}
+
+function explicitDateList(value) {
+  const source = Array.isArray(value) ? value : [value];
+  return unique(source.map(asIsoDate).filter(Boolean)).sort();
+}
+
+/**
+ * Prefer an explicit dates array. Otherwise expand day + schedule copy
+ * and keep only the days that fall inside the issue week.
+ */
+function resolveDates(event, weekStart, weekEnd) {
+  if (hasOwn(event, 'dates')) {
+    const explicit = explicitDateList(event.dates);
+    const inWeek = explicit.filter((date) => date >= weekStart && date <= weekEnd);
+    if (explicit.length === 0) return { dates: [], outside: 0, keptOutside: false, source: 'dates' };
+    if (inWeek.length === 0) return { dates: explicit, outside: 0, keptOutside: true, source: 'dates' };
+    return { dates: inWeek, outside: explicit.length - inWeek.length, keptOutside: false, source: 'dates' };
+  }
+
+  const anchor = asIsoDate(event.day);
+  const schedule = joinFields(event, ['when_label', 'when', 'when_short', 'times']);
+  let dates = interpretSchedule(schedule, anchor, weekStart, weekEnd);
+  let source = 'schedule';
+  if (dates.length === 0) {
+    dates = interpretSchedule(joinFields(event, ['text', 'blurb', 'description', 'summary']), anchor, weekStart, weekEnd);
+    source = 'copy';
+  }
+  if (dates.length === 0) {
+    dates = interpretSchedule(joinFields(event, ['facts', 'caveat']), '', weekStart, weekEnd);
+    source = 'facts';
+  }
+  if (dates.length === 0 && anchor) {
+    dates = [anchor];
+    source = 'day';
+  }
+  return { dates, outside: 0, keptOutside: false, source };
+}
+
+function locationOf(raw) {
+  const town = asString(raw.town);
+  let area = asString(raw.area) || town;
+  let place = firstString(raw.place, raw.venue, town, area);
+  if (!place) {
+    const title = firstString(raw.title, raw.name);
+    const comma = title.lastIndexOf(',');
+    if (comma !== -1) {
+      const tail = title.slice(comma + 1).trim();
+      if (tail && tail.length <= 80) place = tail;
+    }
+  }
+  if (!area) area = place;
+  return { area, place };
+}
+
+function normaliseImage(raw, name) {
+  const img = asRecord(raw.image || raw.img);
+  const url = publishableUrl(img.url);
+  const emoji = firstString(raw.emoji, img.emoji);
+  const bg = safeHex(img.bg);
+  if (!url) {
+    return { image: null, emoji, bg, droppedPhoto: Boolean(asString(img.url)) };
+  }
+  const image = {
+    url,
+    alt: firstString(img.alt, raw.alt, name),
+  };
+  const author = firstString(img.author, img.artist);
+  if (author) image.author = author;
+  const licence = firstString(img.licence, img.lic);
+  if (licence) image.licence = licence;
+  const licenceUrl = publishableUrl(img.licence_url || img.licurl);
+  if (licenceUrl) image.licence_url = licenceUrl;
+  const sourcePage = firstString(img.source_page, img.page);
+  if (sourcePage) image.source_page = sourcePage;
+  return { image: pickKeys(image, IMAGE_KEYS), emoji, bg, droppedPhoto: false };
+}
+
+function applyTags(raw, parts) {
+  const inferred = inferDiscoveryTags(parts);
+  const explicit = Array.isArray(raw.tags)
+    ? unique(raw.tags.map((tag) => asString(tag).toLowerCase()).filter(Boolean))
+    : null;
+  const indoor = typeof raw.indoor === 'boolean' ? raw.indoor : inferred.indoor;
+  let tags = explicit ?? inferred.tags;
+  if (indoor === true && !tags.includes('indoor')) tags = [...tags, 'indoor'];
+  if (indoor === false) tags = tags.filter((tag) => tag !== 'indoor');
+  return { tags, indoor };
+}
+
+function pickKeys(source, keys) {
+  const out = {};
+  for (const key of keys) {
+    if (!hasOwn(source, key)) continue;
+    const value = source[key];
+    if (value === undefined || value === '') continue;
+    if (value === null && key !== 'age_min' && key !== 'age_max') continue;
+    out[key] = value;
+  }
+  return out;
+}
+
+function itemLabel(listName, index, raw) {
+  const record = asRecord(raw);
+  const name = firstString(record.title, record.name, record.id);
+  return name ? `${listName}[${index}] (${name})` : `${listName}[${index}]`;
+}
+
+function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, errors, strict) {
+  const label = itemLabel(listName, index, raw);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    errors.push(`${label} must be an object.`);
+    return null;
+  }
+
+  const name = firstString(raw.name, raw.title);
+  const { area, place } = locationOf(raw);
+  const when = asString(raw.when);
+  const whenShort = asString(raw.when_short);
+  const whenLabel = firstString(raw.when_label, when, whenShort);
+  let times = asString(raw.times);
+  if (!times && when && whenShort && whenLabel === when && whenShort !== whenLabel) times = whenShort;
+  if (!times) {
+    const clocks = extractTimes(whenLabel) || extractTimes(firstString(raw.blurb, raw.hook, raw.text));
+    if (clocks && clocks !== whenLabel) times = clocks;
+  }
+  if (times === whenLabel) times = '';
+
+  const blurb = firstString(raw.blurb, raw.hook, raw.description, raw.summary, raw.text);
+  const caveat = firstString(raw.caveat, raw.facts);
+  let booking = asString(raw.booking);
+  if (!booking && /\bpre-book/i.test(`${blurb}\n${whenLabel}`)) booking = 'Pre-book';
+  else if (!booking && /\bno booking\b/i.test(`${blurb}\n${whenLabel}`)) booking = 'No booking';
+
+  let price = asString(raw.price);
+  let priceDefaulted = false;
+  if (!price && !strict) {
+    price = priceFromText(`${blurb}\n${whenLabel}`);
+    if (!price) {
+      price = 'Check when you book';
+      priceDefaulted = true;
+    }
+  }
+  const priceBandIn = asString(raw.price_band);
+  const priceTier = inferPriceTier(price, priceBandIn.toLowerCase());
+  const priceBand = priceBandIn || (price ? defaultPriceBand(price, priceTier) : '');
+
+  let ages = firstString(raw.ages, raw.age_range, raw.age);
+  let ageDefaulted = false;
+  if (!ages && !strict) {
+    ages = 'All ages';
+    ageDefaulted = true;
+  }
+  const inferredAge = inferAge(ages);
+  const ageMin = hasOwn(raw, 'age_min') ? asNumber(raw.age_min) : inferredAge.age_min;
+  const ageMax = hasOwn(raw, 'age_max') ? asNumber(raw.age_max) : inferredAge.age_max;
+
+  const rawUrl = firstString(raw.url, raw.link);
+  const url = publishableUrl(rawUrl);
+  const resolved = resolveDates(raw, weekStart, weekEnd);
+  const picture = normaliseImage(raw, name);
+  const palette = PALETTE[index % PALETTE.length];
+  const colour = safeHex(raw.colour ?? raw.color) || picture.bg || palette.colour;
+  const accent = safeHex(raw.accent) || palette.accent;
+  const tags = applyTags(raw, [name, blurb, caveat, place, ages, times]);
+  const id = firstString(raw.id, raw.utm_content ? slugify(asString(raw.utm_content)) : '', name ? slugify(name) : '');
+
+  const before = errors.length;
+  if (!name) errors.push(`${label} is missing a title.`);
+  if (!area && !place) errors.push(`${label} is missing a town.`);
+  if (strict && !price) errors.push(`${label} is missing a price.`);
+  if (strict && !ages) errors.push(`${label} is missing an age.`);
+  if (!url) errors.push(rawUrl ? `${label} has an invalid url "${rawUrl}".` : `${label} is missing an http(s) url.`);
+  if (errors.length > before) return null;
+
+  if (priceDefaulted) warnings.push(`${label} has no price; set to "Check when you book".`);
+  if (ageDefaulted) warnings.push(`${label} has no age; set to "All ages".`);
+  const published = [name, blurb, caveat, booking, asString(raw.availability), times, whenLabel, price, ages].join('\n');
+  if (INTERNAL_CAVEAT.test(published)) {
+    warnings.push(`${label} has internal wording in the public copy (captcha, not checkable, third-party, or similar).`);
+  }
+  if (picture.droppedPhoto) warnings.push(`${label} image was dropped because its url is not http(s).`);
+  if (resolved.outside > 0) {
+    warnings.push(`${label} dropped ${resolved.outside} date(s) outside ${weekStart}..${weekEnd}.`);
+  }
+  if (resolved.keptOutside) {
+    warnings.push(`${label} dates fall outside ${weekStart}..${weekEnd}; kept them unchanged.`);
+  }
+  if (resolved.dates.length === 0) warnings.push(`${label} has no dates.`);
+  if (resolved.source === 'facts') warnings.push(`${label} dates were read from research notes.`);
+
+  const event = {
+    id,
+    area,
+    emoji: picture.emoji,
+    colour,
+    accent,
+    name,
+    when_label: whenLabel,
+    dates: resolved.dates,
+    times,
+    place,
+    price,
+    price_band: priceBand,
+    price_tier: priceTier,
+    ages,
+    age_min: ageMin,
+    age_max: ageMax,
+    booking,
+    availability: asString(raw.availability),
+    blurb,
+    caveat,
+    url,
+    tags: tags.tags,
+    image: picture.image,
+  };
+  if (raw.pick === true) event.pick = true;
+  if (typeof tags.indoor === 'boolean') event.indoor = tags.indoor;
+  const verified = asString(raw.verified_on);
+  if (verified) event.verified_on = verified;
+  return pickKeys(event, EVENT_KEYS);
+}
+
+function dedupeIds(events, also, warnings) {
+  const seen = new Set();
+  const fix = (event, label) => {
+    let id = event.id || 'event';
+    if (!seen.has(id)) {
+      seen.add(id);
+      return { ...event, id };
+    }
+    let suffix = 2;
+    while (seen.has(`${id}-${suffix}`)) suffix += 1;
+    const next = `${id}-${suffix}`;
+    warnings.push(`${label} id "${id}" is duplicated; renamed to "${next}".`);
+    seen.add(next);
+    return { ...event, id: next };
+  };
+  return {
+    events: events.map((event, index) => fix(event, `events[${index}] (${event.name})`)),
+    also_this_week: also.map((event, index) => fix(event, `also_this_week[${index}] (${event.name})`)),
+  };
+}
+
+function readWindow(input, warnings, errors) {
+  const meta = asRecord(input.meta);
+  const windowText = asString(input.window);
+  let start = '';
+  let end = '';
+
+  if (windowText) {
+    const match = windowText.match(WINDOW);
+    if (!match) {
+      errors.push(`Invalid window "${windowText}". Expected YYYY-MM-DD..YYYY-MM-DD.`);
+    } else {
+      start = match[1];
+      end = match[2];
+      if (!isIsoDate(start)) errors.push(`window start ${start} is not a real calendar date.`);
+      if (!isIsoDate(end)) errors.push(`window end ${end} is not a real calendar date.`);
+      const metaStart = asString(meta.week_start);
+      if (metaStart && metaStart !== start) {
+        warnings.push(`meta.week_start ${metaStart} does not match window; using ${start}.`);
+      }
+    }
+  } else {
+    start = firstString(meta.week_start, meta.start, meta.monday, meta.from);
+    end = firstString(meta.week_end, meta.end, meta.sunday, meta.to);
+    if (!isIsoDate(start)) errors.push('week_start must be a real ISO date (YYYY-MM-DD).');
+    if (!isIsoDate(end)) errors.push('week_end must be a real ISO date (YYYY-MM-DD).');
+  }
+
+  if (isIsoDate(start) && isIsoDate(end) && end < start) {
+    errors.push(`week_end ${end} is before week_start ${start}.`);
+  }
+  return { weekStart: start, weekEnd: end };
+}
+
+function buildMeta(input, weekStart, weekEnd) {
+  const meta = asRecord(input.meta);
+  const subject = firstString(meta.subject, input.subject, meta.title, meta.headline, input.title);
+  const preheader = firstString(meta.preheader, input.preheader, meta.preview_text);
+  const intro = firstString(meta.intro, meta.introduction, meta.standfirst, preheader);
+  const preview = firstString(meta.preview, meta.preview_text, preheader, intro);
+  const built = {
+    newsletter: firstString(meta.newsletter, 'Little Weekender'),
+    site: firstString(meta.site, 'https://littleweekender.co.uk'),
+    week_start: weekStart,
+    week_end: weekEnd,
+    timezone: firstString(meta.timezone, 'Europe/London'),
+    verified_on: firstString(meta.verified_on, input.verified_on),
+    subject,
+    preheader,
+    intro,
+    preview,
+  };
+  return pickKeys(built, META_KEYS);
+}
+
+function formatErrors(errors) {
+  if (errors.length === 1) return errors[0];
+  return `Invalid week file:\n${errors.map((error) => `- ${error}`).join('\n')}`;
+}
+
+export function serialiseWeek(week) {
+  return `${JSON.stringify(week, null, 2)}\n`;
+}
+
+/**
+ * @param {unknown} input Parsed events.json or an existing week file.
+ * @param {{ allowName?: boolean }} [options]
+ * @returns {{ week: { meta: object, events: object[], also_this_week: object[] }, warnings: string[] }}
+ */
+export function importWeek(input, options = {}) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new ImportWeekError('Input must be a JSON object.');
+  }
+
+  const warnings = [];
+  const errors = [];
+  const { weekStart, weekEnd } = readWindow(input, warnings, errors);
+  const meta = isIsoDate(weekStart) && isIsoDate(weekEnd) ? buildMeta(input, weekStart, weekEnd) : null;
+  if (meta && !meta.subject) errors.push('Missing subject.');
+
+  if (!Array.isArray(input.events)) errors.push('Missing events array.');
+  else if (input.events.length === 0) errors.push('Need at least 1 event.');
+  if (input.also_this_week != null && !Array.isArray(input.also_this_week)) {
+    errors.push('also_this_week must be an array.');
+  }
+
+  if (!meta || errors.length > 0) throw new ImportWeekError(formatErrors(errors));
+
+  const events = [];
+  input.events.forEach((raw, index) => {
+    const event = normaliseEvent(raw, index, 'events', weekStart, weekEnd, warnings, errors, true);
+    if (event) events.push(event);
+  });
+
+  const also = [];
+  const alsoIn = Array.isArray(input.also_this_week) ? input.also_this_week : [];
+  alsoIn.forEach((raw, index) => {
+    const event = normaliseEvent(raw, index, 'also_this_week', weekStart, weekEnd, warnings, errors, false);
+    if (event) also.push(event);
+  });
+
+  if (errors.length > 0) throw new ImportWeekError(formatErrors(errors));
+  if (events.length === 0) throw new ImportWeekError('Need at least 1 event.');
+
+  const deduped = dedupeIds(events, also, warnings);
+  const week = { meta, events: deduped.events, also_this_week: deduped.also_this_week };
+  if (FOUNDER_NAME.test(serialiseWeek(week))) {
+    if (!options.allowName) {
+      throw new ImportWeekError(
+        'Refusing to write: output contains a founder name (james / james palmer). Rephrase that mention, or pass --allow-name if it is intentional.',
+      );
+    }
+    warnings.push('Output contains the founder name; kept because --allow-name was set.');
+  }
+  return { week, warnings };
+}
+
+export function formatSummary({ week, warnings, outputPath, dryRun }) {
+  const lines = [
+    `Week: ${week.meta.week_start} .. ${week.meta.week_end}`,
+    `Subject: ${week.meta.subject}`,
+    `Events: ${week.events.length}`,
+    `Also this week: ${week.also_this_week.length}`,
+    `Output: ${outputPath}`,
+  ];
+  if (warnings.length > 0) {
+    lines.push('Warnings:');
+    for (const warning of warnings) lines.push(`- ${warning}`);
+  } else {
+    lines.push('Warnings: none');
+  }
+  lines.push(dryRun ? 'Dry run: no file written.' : `Wrote ${outputPath}`);
+  return lines.join('\n');
+}
+
+export function parseArgs(argv) {
+  const args = { input: '', out: '', dryRun: false, allowName: false, help: false };
+  const positionals = [];
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
+    if (token === '--dry-run') args.dryRun = true;
+    else if (token === '--allow-name') args.allowName = true;
+    else if (token === '--help' || token === '-h') args.help = true;
+    else if (token === '--out') {
+      const value = argv[index + 1];
+      if (!value || value.startsWith('--')) throw new ImportWeekError('Missing path after --out.');
+      args.out = value;
+      index += 1;
+    } else if (token.startsWith('--out=')) {
+      args.out = token.slice('--out='.length);
+      if (!args.out) throw new ImportWeekError('Missing path after --out.');
+    } else if (token.startsWith('-')) {
+      throw new ImportWeekError(`Unknown option "${token}".`);
+    } else positionals.push(token);
+  }
+  if (positionals.length > 1) throw new ImportWeekError('Expected one input file.');
+  args.input = positionals[0] || '';
+  return args;
+}
+
+function readJson(file) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    if (error && error.code === 'ENOENT') throw new ImportWeekError(`File not found: ${file}`);
+    throw new ImportWeekError(`Could not read ${file}: ${error.message}`);
+  }
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new ImportWeekError(`Could not parse JSON in ${file}: ${error.message}`);
+  }
+}
+
+function defaultOutput(weekStart) {
+  return path.join('src', 'data', 'weeks', `${weekStart}.json`);
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help || !args.input) {
+    console.error(USAGE);
+    process.exit(args.help ? 0 : 1);
+  }
+  const input = readJson(args.input);
+  const { week, warnings } = importWeek(input, { allowName: args.allowName });
+  const outputPath = args.out || defaultOutput(week.meta.week_start);
+  if (!args.dryRun) {
+    fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
+    fs.writeFileSync(outputPath, serialiseWeek(week));
+  }
+  console.log(formatSummary({ week, warnings, outputPath, dryRun: args.dryRun }));
+}
+
+function invokedDirectly() {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  return path.resolve(entry) === fileURLToPath(import.meta.url);
+}
+
+if (invokedDirectly()) {
+  try {
+    main();
+  } catch (error) {
+    if (error instanceof ImportWeekError) console.error(`import-week: ${error.message}`);
+    else console.error(error);
+    process.exit(1);
+  }
+}

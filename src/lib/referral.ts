@@ -28,7 +28,7 @@ export const TIERS: readonly RewardTier[] = [
     id: 'activity-pack',
     name: 'Activity Pack',
     detail: 'A printable Norfolk Family Activity Pack',
-    href: '/rewards/activity-pack/',
+    href: '/rewards/norfolk-family-activity-pack.pdf',
   },
   {
     at: 3,

@@ -99,6 +99,9 @@ function showProgress(count: number): void {
     const at = Number(step.dataset.tier);
     const reached = count >= at;
     step.classList.toggle('is-reached', reached);
+    step.querySelectorAll<HTMLAnchorElement>('[data-reward-link]').forEach((link) => {
+      link.hidden = !reached;
+    });
     const isNext = !reached && !nextMarked;
     step.classList.toggle('is-next', isNext);
     if (isNext) nextMarked = true;

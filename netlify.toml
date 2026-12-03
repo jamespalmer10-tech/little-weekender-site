@@ -40,4 +40,4 @@
 [[headers]]
   for = "/rewards/*"
   [headers.values]
-    X-Robots-Tag = "noindex"
+    X-Robots-Tag = "noindex, nofollow"

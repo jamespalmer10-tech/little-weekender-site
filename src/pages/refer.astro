@@ -66,9 +66,14 @@ const description = 'See how many families you have referred to Little Weekender
             <span class="ladder__n">{tier.at}</span>
             <span class="ladder__copy">
               <span class="ladder__title">
-                {tier.href ? <a href={tier.href}>{tier.name}</a> : <strong>{tier.name}</strong>}
+                <strong>{tier.name}</strong>
                 <span class="ladder__state ladder__state--got">Got it</span>
                 <span class="ladder__state ladder__state--next">Next</span>
+                {tier.href && (
+                  <a class="ladder__get" href={tier.href} data-reward-link hidden>
+                    {tier.at === 1 ? 'Download the pack' : 'Read The Secret List'}
+                  </a>
+                )}
               </span>
               <span class="fine">{tier.detail}</span>
             </span>

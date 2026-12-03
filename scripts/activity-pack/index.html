@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <title>Norfolk Family Activity Pack</title>
+    <style>
+      @font-face {
+        font-family: "Bricolage Grotesque";
+        font-style: normal;
+        font-weight: 700;
+        src: url("fonts/BricolageGrotesque-700.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "DM Sans";
+        font-style: normal;
+        font-weight: 400;
+        src: url("fonts/DMSans-400.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "DM Sans";
+        font-style: normal;
+        font-weight: 700;
+        src: url("fonts/DMSans-700.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "DM Sans";
+        font-style: italic;
+        font-weight: 400;
+        src: url("fonts/DMSans-italic-400.woff2") format("woff2");
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      html,
+      body {
+        margin: 0;
+        background: #fff;
+        color: #30233e;
+        font-family: "DM Sans", sans-serif;
+        font-size: 11pt;
+        line-height: 1.35;
+      }
+      h1,
+      h2,
+      h3,
+      .display {
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+        margin: 0;
+      }
+      a {
+        color: #30233e;
+      }
+      .page {
+        width: 210mm;
+        height: 297mm;
+        position: relative;
+        overflow: hidden;
+        background: #fff;
+        break-after: page;
+        page-break-after: always;
+      }
+      .page:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+      .inner {
+        position: absolute;
+        top: 12mm;
+        right: 12mm;
+        bottom: 11mm;
+        left: 18mm;
+        display: flex;
+        flex-direction: column;
+      }
+      .foot {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 2.5mm;
+        padding-top: 2mm;
+        font-size: 9pt;
+        line-height: 1;
+      }
+      .foot img {
+        height: 6mm;
+        width: auto;
+      }
+      .foot .pg {
+        margin-left: auto;
+      }
+      .logo {
+        height: 16mm;
+        width: auto;
+      }
+      .tag {
+        margin: 1mm 0 0;
+        font-size: 11pt;
+      }
+      h1 {
+        margin-top: 8mm;
+        font-size: 28pt;
+        max-width: 150mm;
+      }
+      .rule {
+        width: 42mm;
+        height: 3mm;
+        margin: 3mm 0 4mm;
+        background: #ffd45a;
+        border: 1.5pt solid #30233e;
+        border-radius: 2mm;
+      }
+      .standfirst {
+        margin: 0 0 4mm;
+        font-size: 13pt;
+        max-width: 155mm;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2mm;
+        margin: 0 0 6mm;
+        padding: 0;
+        list-style: none;
+      }
+      .chips li {
+        border: 1.5pt solid #30233e;
+        border-radius: 99px;
+        padding: 1mm 3mm;
+        font-size: 10pt;
+        font-weight: 700;
+        background: #fff;
+      }
+      .chips li:nth-child(1),
+      .chips li:nth-child(2) {
+        background: #dde9c5;
+      }
+      .chips li:nth-child(3) {
+        background: #cde8f6;
+      }
+      .chips li:nth-child(4) {
+        background: #ffd45a;
+      }
+      h2.block {
+        font-size: 16pt;
+        margin: 2mm 0 1.5mm;
+      }
+      p {
+        margin: 0 0 2.2mm;
+      }
+      ul.plain {
+        margin: 0 0 3mm;
+        padding-left: 4.5mm;
+      }
+      ul.plain li {
+        margin: 0.6mm 0;
+      }
+      .small {
+        font-size: 9pt;
+        margin-top: 2mm;
+      }
+      .cover-art {
+        margin-top: 4mm;
+        height: 62mm;
+      }
+      .cover-art svg {
+        width: 100%;
+        height: 100%;
+      }
+      .panel {
+        border: 1.5pt solid #30233e;
+        border-radius: 3mm;
+        overflow: hidden;
+        margin-bottom: 2.4mm;
+      }
+      .panel h2 {
+        margin: 0;
+        padding: 1.4mm 3mm 1.2mm;
+        font-size: 13.5pt;
+        border-bottom: 1.5pt solid #30233e;
+        background: #dde9c5;
+      }
+      .panel.rain h2,
+      .band.rain {
+        background: #cde8f6;
+      }
+      .panel .where,
+      .lead {
+        margin: 1.4mm 3mm 0;
+        font-size: 9.5pt;
+        font-style: italic;
+      }
+      .how {
+        margin: 1mm 3mm;
+        font-size: 9.5pt;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.4mm 3mm;
+        padding: 0 3mm 1.4mm;
+      }
+      .cols h3 {
+        grid-column: 1 / -1;
+        font-size: 10.5pt;
+        margin: 1mm 0 0.4mm;
+      }
+      .item {
+        display: flex;
+        gap: 1.4mm;
+        align-items: flex-start;
+        font-size: 9.2pt;
+        line-height: 1.2;
+      }
+      .box {
+        width: 4.2mm;
+        height: 4.2mm;
+        border: 1.4pt solid #30233e;
+        border-radius: 0.8mm;
+        flex: none;
+        margin-top: 0.3mm;
+      }
+      .score,
+      .adult {
+        margin: 0 3mm 1.6mm;
+        font-size: 9pt;
+      }
+      .score {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.5mm 3mm;
+        align-items: center;
+      }
+      .bonus {
+        margin: 0 3mm 2mm;
+        padding: 1.4mm 2.2mm;
+        border: 1.5pt solid #30233e;
+        border-radius: 2mm;
+        background: #fff8e8;
+        font-size: 9.5pt;
+      }
+      .badge {
+        display: inline-block;
+        margin-right: 1.5mm;
+        padding: 0.2mm 1.8mm;
+        border: 1.5pt solid #30233e;
+        border-radius: 99px;
+        background: #ffd45a;
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-size: 9pt;
+        font-weight: 700;
+      }
+      .band {
+        margin: 0 0 2mm;
+        padding: 1.6mm 3mm;
+        border: 1.5pt solid #30233e;
+        border-radius: 2.5mm;
+        background: #cde8f6;
+        font-size: 16pt;
+      }
+      .chip {
+        display: inline-block;
+        margin: 1mm 0 1.5mm;
+        padding: 0.6mm 2.4mm;
+        border: 1.5pt solid #30233e;
+        border-radius: 99px;
+        font-family: "Bricolage Grotesque", sans-serif;
+        font-size: 11pt;
+        font-weight: 700;
+      }
+      .chip.young {
+        background: #dde9c5;
+      }
+      .chip.older {
+        background: #cde8f6;
+      }
+      .chip.together {
+        background: #ffd45a;
+      }
+      .idea {
+        margin: 0 0 2.1mm;
+      }
+      .idea h3 {
+        font-size: 12pt;
+        margin: 0;
+      }
+      .idea p {
+        margin: 0;
+        font-size: 10.5pt;
+      }
+      .cheat {
+        margin-top: 2mm;
+        padding: 2.5mm 3mm;
+        border: 1.5pt solid #30233e;
+        border-radius: 2.5mm;
+        background: #fff8e8;
+        font-size: 10.5pt;
+      }
+      .colour-title {
+        font-size: 22pt;
+      }
+      .prompt {
+        margin: 2mm 0 3mm;
+        font-size: 13pt;
+      }
+      .art {
+        flex: 1;
+        min-height: 0;
+      }
+      .art img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .split h2 {
+        margin: 0;
+        padding: 1.5mm 3mm;
+        font-size: 14pt;
+        border: 1.5pt solid #30233e;
+        border-radius: 2.5mm 2.5mm 0 0;
+        background: #dde9c5;
+      }
+      .split .body,
+      .journal {
+        border: 1.5pt solid #30233e;
+        border-top: 0;
+        border-radius: 0 0 2.5mm 2.5mm;
+        padding: 2mm 3mm 2.5mm;
+        margin-bottom: 3mm;
+      }
+      .journal {
+        border-top: 1.5pt solid #30233e;
+        border-radius: 2.5mm;
+      }
+      .journal h2 {
+        margin: -2mm -3mm 2mm;
+        padding: 1.5mm 3mm;
+        font-size: 14pt;
+        background: #cde8f6;
+        border-bottom: 1.5pt solid #30233e;
+        border-radius: 2.2mm 2.2mm 0 0;
+      }
+      .checks {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5mm 4mm;
+      }
+      .checks h3 {
+        grid-column: 1 / -1;
+        font-size: 11pt;
+        margin: 1.2mm 0 0.4mm;
+      }
+      .line {
+        border-bottom: 1pt solid #30233e;
+        min-height: 6.5mm;
+        margin: 1mm 0 2mm;
+      }
+      .draw {
+        height: 28mm;
+        border: 1.5pt solid #30233e;
+        border-radius: 2mm;
+        margin: 1mm 0 2mm;
+      }
+      .stars {
+        font-size: 16pt;
+        letter-spacing: 1.5mm;
+      }
+      .card {
+        border: 1.5pt solid #30233e;
+        border-radius: 3mm;
+        overflow: hidden;
+        margin: 3mm 0;
+      }
+      .card h2 {
+        margin: 0;
+        padding: 2mm 3.5mm;
+        font-size: 14pt;
+        border-bottom: 1.5pt solid #30233e;
+      }
+      .card .pad {
+        padding: 3mm 3.5mm 3.2mm;
+        font-size: 11.5pt;
+      }
+      .card.tip h2 {
+        background: #cde8f6;
+      }
+      .card.next h2 {
+        background: #ffd45a;
+      }
+      .ladder {
+        margin: 2mm 0 0;
+        padding-left: 4.5mm;
+        font-size: 10.5pt;
+      }
+      .sun {
+        width: 28mm;
+        height: 28mm;
+        margin: 4mm auto 0;
+      }
+    </style>
+  </head>
+  <body>
+    <section class="page">
+      <div class="inner">
+        <img class="logo" src="../../public/little-weekender-logo.svg" alt="Little Weekender" />
+        <p class="tag">Little adventures, close to home.</p>
+        <h1>Norfolk Family Activity Pack</h1>
+        <div class="rule"></div>
+        <p class="standfirst">I-Spy sheets, rainy-day ideas, a colouring page and a day-out checklist for children aged 0–10.</p>
+        <ul class="chips">
+          <li>I-Spy</li>
+          <li>Rainy-day ideas</li>
+          <li>Colouring</li>
+          <li>Day-out checklist</li>
+        </ul>
+        <h2 class="block">Thank you for sharing Little Weekender</h2>
+        <p>Someone you know has just joined the weekly Little Weekender email because you passed it on. That is exactly how we grow, so thank you. This pack is our way of saying so. We hope it gets a few wet afternoons, long car journeys and Saturday walks off to a better start.</p>
+        <h2 class="block">A quick note for grown-ups</h2>
+        <p>Print single-sided on A4, pop a pencil in your bag, and you're off.</p>
+        <ul class="plain">
+          <li>Print the pages you need. There is no expiry, so keep it and print again whenever you like.</li>
+          <li>Colour is lovely but not needed. Black and white works perfectly.</li>
+          <li>The ideas and I-Spy lists are suggestions, not a promise that everything is out there on the day. Wildlife and weather do their own thing.</li>
+          <li>Opening times, prices and parking change. Where we mention a place, check its website before you set off.</li>
+        </ul>
+        <svg class="cover-art" viewBox="0 0 640 180" fill="none" stroke="#30233e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="520" cy="48" r="22" fill="#ffd45a"/>
+          <path d="M520 12v10M520 74v10M484 48h10M546 48h10"/>
+          <path d="M70 150l28-48 28 48h-16l-12 22-12-22z"/>
+          <path d="M98 150c6 14 4 24-2 34"/>
+          <path d="M250 168c16-28 36-28 48 0"/>
+          <rect x="258" y="168" width="32" height="0"/>
+          <path d="M230 118h36v50h-36z"/>
+          <path d="M226 118l22-24 22 24"/>
+          <path d="M242 140h12v28h-12z"/>
+          <path d="M300 124h40v44h-40z"/>
+          <path d="M296 124l24-26 24 26"/>
+          <path d="M314 146h12v22h-12z"/>
+          <path d="M360 130h34v38h-34z"/>
+          <path d="M356 130l21-22 21 22"/>
+          <ellipse cx="430" cy="158" rx="22" ry="12"/>
+          <path d="M410 152c-10-6-16 2-14 8M450 152c10-6 16 2 14 8"/>
+          <path d="M40 176h560"/>
+        </svg>
+        <p class="small">© Little Weekender. For your family's own use. Please share the link to Little Weekender rather than the file, so friends can get their own copy. littleweekender.co.uk</p>
+        <footer class="foot">
+          <img src="../../public/little-weekender-icon.svg" alt="" />
+          <span>Little Weekender · littleweekender.co.uk</span>
+          <span class="pg">Page 1 of 8</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="page">
+      <div class="inner">
+        <article class="panel">
+          <h2>1. Norfolk beach I-Spy</h2>
+          <p class="where">Cromer, Wells, Hunstanton, Holkham, Sheringham, Great Yarmouth, Sea Palling and every sandy stretch between.</p>
+          <p class="how"><strong>How to play:</strong> Tick each one when you spot it. Spot it, point at it, then tick. Only touch shells and seaweed. Look, but leave anything alive where you found it. Stay with a grown-up near the water.</p>
+          <div class="cols">
+            <h3>● Easy spots · Under 5s</h3>
+            <div class="item"><span class="box"></span><span>A beach hut painted in a bright colour</span></div>
+            <div class="item"><span class="box"></span><span>A seagull on the lookout for chips</span></div>
+            <div class="item"><span class="box"></span><span>A sandcastle (or build one!)</span></div>
+            <div class="item"><span class="box"></span><span>A boat, big or small</span></div>
+            <div class="item"><span class="box"></span><span>A shell with a hole in it</span></div>
+            <div class="item"><span class="box"></span><span>Someone flying a kite</span></div>
+            <div class="item"><span class="box"></span><span>A dog having the best day ever</span></div>
+            <h3>★ Trickier finds · Ages 5–10</h3>
+            <div class="item"><span class="box"></span><span>A pier (Cromer, Great Yarmouth and Gorleston are all Norfolk piers)</span></div>
+            <div class="item"><span class="box"></span><span>A crab shell or crab claw</span></div>
+            <div class="item"><span class="box"></span><span>A razor shell</span></div>
+            <div class="item"><span class="box"></span><span>A lifeboat or a lifeboat station</span></div>
+            <div class="item"><span class="box"></span><span>Layers of different-coloured stone in a cliff</span></div>
+            <div class="item"><span class="box"></span><span>A wind turbine out at sea, or a lighthouse</span></div>
+            <div class="item"><span class="box"></span><span>Seaweed with little bubbles you can pop</span></div>
+            <div class="item"><span class="box"></span><span>A seal (look from far away and never walk towards one)</span></div>
+          </div>
+          <p class="score"><span class="box"></span> 1–5 Beach explorer <span class="box"></span> 6–10 Shell detective <span class="box"></span> 11–15 Beach champion</p>
+          <p class="bonus"><span class="badge">Bonus challenge</span> Find five different shells and line them up from smallest to biggest. Take a photo, then put them back where you found them.</p>
+        </article>
+        <article class="panel">
+          <h2>2. Woodland I-Spy</h2>
+          <p class="where">Thetford Forest, Holt Country Park, Whitlingham, Sheringham Park and any local wood.</p>
+          <p class="how"><strong>How to play:</strong> Walk quietly for the first five minutes and see how much more you spot. Leave plants, fungi and animals as you find them.</p>
+          <div class="cols">
+            <h3>● Easy spots · Under 5s</h3>
+            <div class="item"><span class="box"></span><span>A pine cone</span></div>
+            <div class="item"><span class="box"></span><span>A puddle you can splash in (wellies on!)</span></div>
+            <div class="item"><span class="box"></span><span>A really big tree</span></div>
+            <div class="item"><span class="box"></span><span>A stick as tall as you</span></div>
+            <div class="item"><span class="box"></span><span>A leaf bigger than your hand</span></div>
+            <div class="item"><span class="box"></span><span>A muddy footprint (dog, boot or animal?)</span></div>
+            <div class="item"><span class="box"></span><span>A bridge or a boardwalk</span></div>
+            <h3>★ Trickier finds · Ages 5–10</h3>
+            <div class="item"><span class="box"></span><span>A mushroom or toadstool (look only, never touch or taste)</span></div>
+            <div class="item"><span class="box"></span><span>A tree stump with rings you can count</span></div>
+            <div class="item"><span class="box"></span><span>A woodpecker hole or tapping sound</span></div>
+            <div class="item"><span class="box"></span><span>A spider's web with water drops on it</span></div>
+            <div class="item"><span class="box"></span><span>Moss growing on only one side of a tree</span></div>
+            <div class="item"><span class="box"></span><span>A feather</span></div>
+            <div class="item"><span class="box"></span><span>A fallen log with a tiny world living on it</span></div>
+            <div class="item"><span class="box"></span><span>A deer track or a deer, from a very long way away</span></div>
+          </div>
+          <p class="score"><span class="box"></span> 1–5 Twig tracker <span class="box"></span> 6–10 Forest ranger <span class="box"></span> 11–15 Woodland wizard</p>
+          <p class="bonus"><span class="badge">Bonus challenge</span> Be a tree detective. Find three trees that look different. How are their leaves or bark different? Draw one on the back of this page.</p>
+        </article>
+        <p class="adult">Countryside code reminders: take your rubbish home, keep dogs under control, and stay on paths where signs ask you to.</p>
+        <footer class="foot">
+          <img src="../../public/little-weekender-icon.svg" alt="" />
+          <span>Little Weekender · littleweekender.co.uk</span>
+          <span class="pg">Page 2 of 8</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="page">
+      <div class="inner">
+        <article class="panel">
+          <h2>3. Market town I-Spy</h2>
+          <p class="where">Wymondham, Holt, Aylsham, Swaffham, Dereham, Fakenham, North Walsham, Diss and Norwich Market.</p>
+          <p class="how"><strong>How to play:</strong> Look up! A lot of the best spots are above the shop windows.</p>
+          <div class="cols">
+            <h3>● Easy spots · Under 5s</h3>
+            <div class="item"><span class="box"></span><span>A shop with a colourful awning</span></div>
+            <div class="item"><span class="box"></span><span>A bench you can sit on for a snack</span></div>
+            <div class="item"><span class="box"></span><span>A flower basket or a window box</span></div>
+            <div class="item"><span class="box"></span><span>A church tower or a clock</span></div>
+            <div class="item"><span class="box"></span><span>A pigeon strutting about</span></div>
+            <div class="item"><span class="box"></span><span>A market stall selling something yummy</span></div>
+            <div class="item"><span class="box"></span><span>A zebra crossing (look both ways)</span></div>
+            <h3>★ Trickier finds · Ages 5–10</h3>
+            <div class="item"><span class="box"></span><span>A building with a curly Dutch-style gable</span></div>
+            <div class="item"><span class="box"></span><span>A wall made of flint (little grey stones with a shiny edge)</span></div>
+            <div class="item"><span class="box"></span><span>A weather vane or a golden weathercock</span></div>
+            <div class="item"><span class="box"></span><span>A blue plaque or a very old date carved into a wall</span></div>
+            <div class="item"><span class="box"></span><span>A shop selling something you've never seen before</span></div>
+            <div class="item"><span class="box"></span><span>A pub sign with a picture on it</span></div>
+            <div class="item"><span class="box"></span><span>A street name that has "Gate" or "Staithe" in it</span></div>
+            <div class="item"><span class="box"></span><span>A door that is shorter than you</span></div>
+          </div>
+          <p class="score"><span class="box"></span> 1–5 Street sleuth <span class="box"></span> 6–10 Town trailblazer <span class="box"></span> 11–15 Market master</p>
+          <p class="bonus"><span class="badge">Bonus challenge</span> Count the chimney pots on the tallest building you can see. Then ask a grown-up to guess before you tell them.</p>
+        </article>
+        <article class="panel rain">
+          <h2>4. Rainy-day café and museum I-Spy</h2>
+          <p class="where">Any Norfolk museum, library, castle, café or soft-play centre when the weather turns. Norwich, Cromer, Great Yarmouth, Thetford and Dereham all have museums to try, and a lot of them are free or cheap. Check each website for opening times and prices before you go.</p>
+          <p class="how"><strong>How to play:</strong> Whisper-spotting is allowed. Pick one thing to hunt for in every room.</p>
+          <div class="cols">
+            <h3>● Easy spots · Under 5s</h3>
+            <div class="item"><span class="box"></span><span>A teacup or a hot chocolate</span></div>
+            <div class="item"><span class="box"></span><span>A big, shiny floor</span></div>
+            <div class="item"><span class="box"></span><span>A staircase (count the steps)</span></div>
+            <div class="item"><span class="box"></span><span>Something with wheels</span></div>
+            <div class="item"><span class="box"></span><span>A clock</span></div>
+            <div class="item"><span class="box"></span><span>A picture of an animal</span></div>
+            <div class="item"><span class="box"></span><span>A cake. Is it bigger than your hand?</span></div>
+            <h3>★ Trickier finds · Ages 5–10</h3>
+            <div class="item"><span class="box"></span><span>Something older than your grandparents</span></div>
+            <div class="item"><span class="box"></span><span>A sign that says "please do not touch" (and you didn't!)</span></div>
+            <div class="item"><span class="box"></span><span>A tool or machine you can't guess the use of</span></div>
+            <div class="item"><span class="box"></span><span>A model of a boat, a train or a building</span></div>
+            <div class="item"><span class="box"></span><span>A painting with a person in a funny hat</span></div>
+            <div class="item"><span class="box"></span><span>A word on a sign that you had to ask about</span></div>
+            <div class="item"><span class="box"></span><span>A shop, a table or a trail sheet made just for children</span></div>
+            <div class="item"><span class="box"></span><span>A window with a view of the rain</span></div>
+          </div>
+          <p class="score"><span class="box"></span> 1–5 Puddle-proof <span class="box"></span> 6–10 Museum detective <span class="box"></span> 11–15 Wet-weather whizz</p>
+          <p class="bonus"><span class="badge">Bonus challenge</span> Pick your favourite object in the whole building. Give it a new name, then tell a grown-up a short story about it.</p>
+        </article>
+        <footer class="foot">
+          <img src="../../public/little-weekender-icon.svg" alt="" />
+          <span>Little Weekender · littleweekender.co.uk</span>
+          <span class="pg">Page 3 of 8</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="page">
+      <div class="inner">
+        <h1 class="band rain">Rainy-day-at-home ideas</h1>
+        <p><strong>No special kit, no big mess.</strong> If you have paper, a pen, a towel and a kitchen, you're ready. Every idea starts with what children actually do.</p>
+        <p class="chip young">● Under 5s</p>
+        <article class="idea"><h3>1. Build a blanket den.</h3><p><em>You'll need:</em> a blanket, two chairs and some cushions.</p><p><em>How:</em> Drape the blanket over the chairs and make a cosy cave. Bring a torch and a teddy, then read a story inside.</p></article>
+        <article class="idea"><h3>2. Wash the "muddy" toys.</h3><p><em>You'll need:</em> a bowl of warm water, a towel, a few plastic toys and a spare tea towel.</p><p><em>How:</em> Splash, scrub and dry the toys. Lay a towel on the floor first so it can be a splash zone.</p></article>
+        <article class="idea"><h3>3. Go on a colour hunt.</h3><p><em>You'll need:</em> a pencil and a sheet of paper.</p><p><em>How:</em> Call out a colour. Children race around the room to find something that colour. Swap and let a child be the caller.</p></article>
+        <article class="idea"><h3>4. Make a pan-lid band.</h3><p><em>You'll need:</em> pan lids, wooden spoons and a plastic tub or two.</p><p><em>How:</em> Bang, tap and shake. March around the kitchen. Pretend to be a fanfare for the biggest crab on the beach.</p></article>
+        <article class="idea"><h3>5. Squish a bag of paint.</h3><p><em>You'll need:</em> a sealable freezer bag, a few blobs of washable paint, and tape.</p><p><em>How:</em> Put the paint in the bag, seal it tightly (a grown-up checks the seal), tape it to a window or table, and squish, press and draw in it with a finger. All the fun, none of the mess.</p></article>
+        <p class="chip older">★ Ages 5–10</p>
+        <article class="idea"><h3>6. Fizz a kitchen volcano.</h3><p><em>You'll need:</em> baking soda, vinegar, a tray, a cup or small bottle, washing-up liquid and a few drops of food colouring (optional).</p><p><em>How:</em> Put the baking soda in the cup, stand it on the tray, pour in the vinegar and watch it fizz. Ask a grown-up to help and keep it on the tray. Try with more soda, or less vinegar. What changes?</p></article>
+        <article class="idea"><h3>7. Make an envelope treasure hunt.</h3><p><em>You'll need:</em> five envelopes (or folded paper), a pen and a small prize.</p><p><em>How:</em> A grown-up (or older child) hides envelopes around the house. Each holds a clue to the next. The last one points to the treasure, such as a biscuit or a sticker.</p></article>
+        <article class="idea"><h3>8. Invent a Norfolk board game.</h3><p><em>You'll need:</em> a sheet of paper, a pen and a dice (or a coin).</p><p><em>How:</em> Draw a winding path from the beach to a castle. Add squares such as "Seagull steals your chips: go back 2". Play it with your family.</p></article>
+        <footer class="foot">
+          <img src="../../public/little-weekender-icon.svg" alt="" />
+          <span>Little Weekender · littleweekender.co.uk</span>
+          <span class="pg">Page 4 of 8</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="page">
+      <div class="inner">
+        <h1 class="band rain">Rainy-day-at-home ideas</h1>
+        <p class="chip older">★ Ages 5–10</p>
+        <article class="idea"><h3>9. Build the tallest tower.</h3><p><em>You'll need:</em> 20 paper cups, or a pack of index cards, or spaghetti and marshmallows. Use whatever you have.</p><p><em>How:</em> Race against a timer to build the tallest free-standing tower. Measure it with a ruler. Break the record.</p></article>
+        <article class="idea"><h3>10. Write a secret code.</h3><p><em>You'll need:</em> paper and a pen.</p><p><em>How:</em> Make a code where each letter is a number or a symbol. Write a message about a day out, then see if a grown-up can crack it.</p></article>
+        <p class="chip together">❤ Together</p>
+        <article class="idea"><h3>11. Run a pop-up café.</h3><p><em>You'll need:</em> paper, a pen and whatever snacks you have.</p><p><em>How:</em> Children write a menu, take orders and serve a simple tea. Set the table properly, with a napkin and a battery candle.</p></article>
+        <article class="idea"><h3>12. Have a living-room picnic.</h3><p><em>You'll need:</em> a blanket, plates of snacks and a pretend seaside soundtrack.</p><p><em>How:</em> Spread the blanket on the floor, switch off the big light, play some wave sounds from a speaker or phone, and eat your lunch as if you're on Holkham beach.</p></article>
+        <article class="idea"><h3>13. Play the "one thing" game.</h3><p><em>You'll need:</em> nothing.</p><p><em>How:</em> Take turns to say one thing you spotted on the last day out. Keep going until someone runs out of ideas. No repeats!</p></article>
+        <article class="idea"><h3>14. Make a family memory jar.</h3><p><em>You'll need:</em> a jar, scraps of paper and a pen.</p><p><em>How:</em> Everyone writes or draws a favourite memory from a day out on a scrap of paper and drops it in. On the next rainy day, pull out one at a time and talk about it.</p></article>
+        <div class="cheat">
+          <strong>Mess-free in a hurry?</strong> Number 1, 3, 9, 10 and 13 need almost nothing. <strong>Under 5s with older siblings?</strong> Try 4, 12 and 14 as a team. <strong>Need quiet time?</strong> Number 1, 7 and 10 are good for calm moments. Always supervise young children with water, small objects and anything food-based.
+        </div>
+        <footer class="foot">
+          <img src="../../public/little-weekender-icon.svg" alt="" />
+          <span>Little Weekender · littleweekender.co.uk</span>
+          <span class="pg">Page 5 of 8</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="page">
+      <div class="inner">
+        <h1 class="colour-title">A Norfolk day by the sea</h1>
+        <p class="prompt">Colour in the whole scene. Then add one more thing. What would you like to see on your perfect Norfolk day out?</p>
+        <div class="art">
+          <img src="colouring.svg" alt="Line drawing of a Norfolk seaside day: a flint cottage, a striped lighthouse, beach huts, waves, a crab, a seal, the sun and clouds." />
+        </div>
+        <p class="small">Little adventures, close to home. Little Weekender · littleweekender.co.uk</p>
+        <footer class="foot">
+          <img src="../../public/little-weekender-icon.svg" alt="" />
+          <span>Little Weekender · littleweekender.co.uk</span>
+          <span class="pg">Page 6 of 8</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="page">
+      <div class="inner">
+        <h1 class="band" style="background:#dde9c5">Our Norfolk day out</h1>
+        <div class="split">
+          <h2>Before we go: pack it, tick it</h2>
+          <div class="body">
+            <p class="how" style="margin:0 0 1mm">Grown-ups and children can tick together. Children can tick off their own bag.</p>
+            <div class="checks">
+              <h3>Grown-up's bag</h3>
+              <div class="item"><span class="box"></span><span>Wellies or waterproof boots</span></div>
+              <div class="item"><span class="box"></span><span>Waterproof jackets (even if the sun is out)</span></div>
+              <div class="item"><span class="box"></span><span>Snacks and a water bottle</span></div>
+              <div class="item"><span class="box"></span><span>Parking money or the parking app downloaded</span></div>
+              <div class="item"><span class="box"></span><span>Wipes and a spare bag for rubbish</span></div>
+              <div class="item"><span class="box"></span><span>Spare socks and a change of clothes</span></div>
+              <div class="item"><span class="box"></span><span>Sun cream and hats (yes, even in Norfolk)</span></div>
+              <div class="item"><span class="box"></span><span>Plasters and any medicines</span></div>
+              <div class="item"><span class="box"></span><span>Phone charged, map or booking confirmation saved</span></div>
+              <div class="item"><span class="box"></span><span>A wet-weather plan (see pages 3 to 5)</span></div>
+              <h3>My bag</h3>
+              <div class="item"><span class="box"></span><span>My favourite snack</span></div>
+              <div class="item"><span class="box"></span><span>A pencil for the I-Spy sheet</span></div>
+              <div class="item"><span class="box"></span><span>This pack</span></div>
+              <div class="item"><span class="box"></span><span>A cuddly toy or small treasure</span></div>
+              <div class="item"><span class="box"></span><span>My binoculars (even a cardboard-tube pair)</span></div>
+              <div class="item"><span class="box"></span><span>A bag for collecting leaves and shells</span></div>
+              <h3>Have we checked?</h3>
+              <div class="item"><span class="box"></span><span>Opening times and prices on the website</span></div>
+              <div class="item"><span class="box"></span><span>Whether tickets need booking in advance</span></div>
+              <div class="item"><span class="box"></span><span>Tide times and weather, if we're going to the coast</span></div>
+              <div class="item"><span class="box"></span><span>Toilets and baby change, where we're heading</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="journal">
+          <h2>After we've been: our mini-journal</h2>
+          <p><strong>Where we went:</strong></p>
+          <div class="line"></div>
+          <p><strong>Date:</strong> ___ / ___ / ______ &nbsp;&nbsp; <strong>Who came with us:</strong> ________________</p>
+          <p><strong>Best bit:</strong></p>
+          <div class="line"></div>
+          <div class="line"></div>
+          <p><strong>Funniest moment:</strong></p>
+          <div class="line"></div>
+          <div class="line"></div>
+          <p><strong>Draw what you saw:</strong></p>
+          <div class="draw"></div>
+          <p><strong>Our star rating</strong> (colour in the stars): <span class="stars">☆ ☆ ☆ ☆ ☆</span></p>
+          <p><strong>Would we go again?</strong> <span class="box" style="display:inline-block;vertical-align:middle"></span> Yes! <span class="box" style="display:inline-block;vertical-align:middle"></span> Maybe <span class="box" style="display:inline-block;vertical-align:middle"></span> Only if it's sunny</p>
+        </div>
+        <footer class="foot">
+          <img src="../../public/little-weekender-icon.svg" alt="" />
+          <span>Little Weekender · littleweekender.co.uk</span>
+          <span class="pg">Page 7 of 8</span>
+        </footer>
+      </div>
+    </section>
+
+    <section class="page">
+      <div class="inner">
+        <img class="logo" src="../../public/little-weekender-icon.svg" alt="" style="height:14mm" />
+        <h1 style="margin-top:5mm;font-size:24pt">Thanks again, and one tip before you go</h1>
+        <article class="card tip">
+          <h2>A tip for the road</h2>
+          <div class="pad">
+            <p><strong>Read the car park sign before you walk away.</strong> Prices, free periods and time limits change, and some car parks only take payment by phone. Snap a photo of the sign, so you can check the details when you're back at the car, and set a phone alarm for when your time runs out.</p>
+          </div>
+        </article>
+        <article class="card next">
+          <h2>Your next thank-you: The Secret List</h2>
+          <div class="pad">
+            <p>Share Little Weekender with <strong>three</strong> friends and you'll receive <strong>The Secret List</strong>: a short, members-only guide to quieter corners, tide-time beaches, quieter Saturday-morning playgrounds and cafés that get the basics right, picked for families with children aged 0–10.</p>
+            <p>Check your personal referral link, and how many friends have joined so far, at <a href="https://littleweekender.co.uk/refer/?utm_source=activity-pack&amp;utm_medium=pdf&amp;utm_campaign=referral-reward">littleweekender.co.uk/refer/</a>. It's also in your welcome email and at the bottom of every weekly Little Weekender email.</p>
+            <ul class="ladder">
+              <li><strong>1 friend</strong> — Activity Pack (you have this!)</li>
+              <li><strong>3 friends</strong> — The Secret List</li>
+              <li><strong>5 friends</strong> — sticker set in the post</li>
+              <li><strong>10 and 25 friends</strong> — draw entries for donated family days out</li>
+            </ul>
+          </div>
+        </article>
+        <h2 class="block">Keep it coming</h2>
+        <p>Little Weekender is a free weekly email full of things to do with children aged 0–10, starting in Norfolk. <strong>See what's on this weekend</strong> at <a href="https://littleweekender.co.uk/?utm_source=activity-pack&amp;utm_medium=pdf&amp;utm_campaign=referral-reward">littleweekender.co.uk</a></p>
+        <p>Little adventures, close to home.</p>
+        <p class="small">Norfolk Family Activity Pack, first edition, December 2026. This pack is a gift for sharing Little Weekender. Please don't resell or redistribute the file. Always supervise children, especially near water, roads and wildlife.</p>
+        <svg class="sun" viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="44" r="16" fill="#ffd45a" stroke="#30233e" stroke-width="3"/>
+          <path d="M40 8v10M40 70v-8M12 44h10M68 44h-10M20 22l8 8M52 54l8 8M60 22l-8 8M28 54l-8 8" fill="none" stroke="#30233e" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <footer class="foot">
+          <img src="../../public/little-weekender-icon.svg" alt="" />
+          <span>Little Weekender · littleweekender.co.uk</span>
+          <span class="pg">Page 8 of 8</span>
+        </footer>
+      </div>
+    </section>
+  </body>
+</html>

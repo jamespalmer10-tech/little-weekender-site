@@ -95,10 +95,11 @@ The form still posts to Brevo. The function is the webhook, and it can also acce
 | --- | --- |
 | `/refer/` | Personal progress page. `?code=` shows the count, the copy button, WhatsApp and email share, the five-step ladder, the opt-in, and the Top Norfolk Referrers list. `noindex`. |
 | `/thank-you/` | Confirmation page. `?code=` swaps the generic share buttons for that person’s link and points at `/refer/?code=`. |
-| `/rewards/activity-pack/` | Coming-soon stub for the 1-referral pack. `noindex`. The printable pack is not published yet. |
-| `/rewards/secret-list/` | Coming-soon stub for the 3-referral guide. `noindex`. The guide is not published yet. |
+| `/rewards/norfolk-family-activity-pack.pdf` | Printable 8-page Norfolk Family Activity Pack, the 1-referral reward. |
+| `/rewards/activity-pack/` | Short `noindex` page that links to that PDF. |
+| `/rewards/secret-list/` | The Secret List, the 3-referral reward. `noindex, nofollow`, and left out of the sitemap. |
 
-Leave both reward stubs up until the pack and the guide are approved. Then replace the notice with the real file or page. They stay out of the menu and the sitemap.
+Both reward URLs stay out of the menu and the sitemap. `/rewards/secret-list/` is `noindex, nofollow`.
 
 ### Environment variables
 
@@ -169,8 +170,8 @@ Create five automations, each set to send once, when `REFERRAL_COUNT` is at leas
 
 | Count | Reward |
 | --- | --- |
-| 1 | Norfolk Family Activity Pack. Link to `https://littleweekender.co.uk/rewards/activity-pack/` once the pack is ready. |
-| 3 | The Secret List. Link to `https://littleweekender.co.uk/rewards/secret-list/` once the guide is ready. |
+| 1 | Norfolk Family Activity Pack. Link to `https://littleweekender.co.uk/rewards/norfolk-family-activity-pack.pdf`. |
+| 3 | The Secret List. Link to `https://littleweekender.co.uk/rewards/secret-list/`. |
 | 5 | Sticker set. Ask for a UK postal address, and use it only to post the pack. |
 | 10 | Monthly family-ticket draw. An entry, not a guaranteed ticket. |
 | 25 | Quarterly season-pass draw. An entry, not a guaranteed ticket. |

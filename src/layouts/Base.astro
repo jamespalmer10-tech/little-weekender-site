@@ -8,6 +8,7 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  nofollow?: boolean;
   wide?: boolean;
   jsonLd?: unknown;
   ogType?: string;
@@ -20,6 +21,7 @@ const {
   title,
   description,
   noindex = false,
+  nofollow = false,
   wide = false,
   jsonLd,
   ogType = 'website',
@@ -55,7 +57,9 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {(noindex || nofollow) && (
+      <meta name="robots" content={[noindex && 'noindex', nofollow && 'nofollow'].filter(Boolean).join(', ')} />
+    )}
     {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
     {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
     <meta property="og:title" content={title} />

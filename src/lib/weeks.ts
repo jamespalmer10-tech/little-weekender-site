@@ -13,6 +13,7 @@ export interface EventImage {
   author: string;
   licence: string;
   licence_url: string;
+  source_page: string;
 }
 
 export type PriceTier = 'free' | 'under5' | 'paid';
@@ -239,6 +240,7 @@ function normalizeImage(raw: unknown, fallbackAlt: string): EventImage | null {
     author: asString(row.author),
     licence: asString(row.licence),
     licence_url: safeUrl(row.licence_url),
+    source_page: safeUrl(row.source_page),
   };
 }
 
@@ -273,7 +275,7 @@ function applyDiscovery(
     age_label,
     tags,
     indoor,
-    image: normalizeImage(row.image, event.name),
+    image: normalizeImage(row.image, asString(row.alt) || event.name),
   };
 }
 

@@ -1,7 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ExternalLink from '../../components/ExternalLink.astro';
+import ImageCredit from '../../components/ImageCredit.astro';
 import SignupSection from '../../components/SignupSection.astro';
+import { resolveEventImage } from '../../lib/eventImage';
 import {
   brandSurface,
   clockRange,
@@ -25,6 +27,8 @@ interface Props {
 }
 
 const { event } = Astro.props;
+const photo = event.image ? await resolveEventImage(event.image.url) : null;
+const siteOrigin = Astro.site ?? new URL('https://littleweekender.co.uk');
 const when = formatEventDates(event);
 const price = priceBadge(event);
 const clocks = clockRange(`${event.when_label}\n${event.times}`);
@@ -43,7 +47,7 @@ const jsonLd = {
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
   eventStatus: 'https://schema.org/EventScheduled',
   url: pageUrl,
-  image: event.image?.url ? [event.image.url] : undefined,
+  image: photo ? [new URL(photo.src, siteOrigin).href] : undefined,
   location: {
     '@type': 'Place',
     name: event.place || event.area_label || 'Norfolk',
@@ -85,8 +89,16 @@ const facts = [
   <article class="detail">
     <div class="detail__media" style={`--card:${surface.card};--accent:${surface.accent}`}>
       {
-        event.image ? (
-          <img src={event.image.url} alt={event.image.alt} width="1200" height="750" />
+        photo && event.image ? (
+          <img
+            src={photo.src}
+            alt={event.image.alt}
+            width={photo.width}
+            height={photo.height}
+            loading="eager"
+            decoding="async"
+            fetchpriority="high"
+          />
         ) : (
           event.emoji && (
             <span class="detail__emoji" aria-hidden="true">
@@ -96,21 +108,7 @@ const facts = [
         )
       }
     </div>
-    {
-      event.image?.author && (
-        <p class="credit">
-          Photo: {event.image.author}
-          {event.image.licence_url ? (
-            <>
-              {', '}
-              <ExternalLink href={event.image.licence_url}>{event.image.licence || 'licence'}</ExternalLink>
-            </>
-          ) : (
-            event.image.licence && `, ${event.image.licence}`
-          )}
-        </p>
-      )
-    }
+    {photo && event.image?.author && <ImageCredit image={event.image} />}
     <p class="badges">
       <span class:list={['badge', price === 'Free' && 'badge--free']}>{price}</span>
       {event.age_label && <span class="badge">{event.age_label}</span>}

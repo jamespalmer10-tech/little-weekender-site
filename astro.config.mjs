@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
+import { eventImagesIntegration } from './src/lib/eventImage.ts';
 import { externalLinksIntegration } from './src/lib/externalLinksIntegration.ts';
 import { rehypeExternalLinks } from './src/lib/rehypeExternalLinks.ts';
 
@@ -25,6 +26,7 @@ export default defineConfig({
       filter: (page) =>
         !page.includes('/thank-you') && !page.includes('/refer') && !page.includes('/rewards/'),
     }),
+    eventImagesIntegration(),
     externalLinksIntegration(),
   ],
 });

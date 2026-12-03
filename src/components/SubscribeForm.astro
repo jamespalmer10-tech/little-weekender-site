@@ -30,6 +30,7 @@ const waitingId = `signup-waiting-${location.replace(/[^a-z0-9]+/gi, '-').replac
   data-signup-location={location}
   aria-describedby={action ? undefined : waitingId}
 >
+  <input type="hidden" name="REFERRED_BY" value="" data-ref-field disabled />
   <div class="form__fields">
     <label class="field">
       <span>Email</span>

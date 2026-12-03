@@ -8,6 +8,7 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  nofollow?: boolean;
   wide?: boolean;
   jsonLd?: unknown;
   ogType?: string;
@@ -20,6 +21,7 @@ const {
   title,
   description,
   noindex = false,
+  nofollow = false,
   wide = false,
   jsonLd,
   ogType = 'website',
@@ -55,7 +57,9 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {(noindex || nofollow) && (
+      <meta name="robots" content={[noindex && 'noindex', nofollow && 'nofollow'].filter(Boolean).join(', ')} />
+    )}
     {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
     {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
     <meta property="og:title" content={title} />
@@ -89,5 +93,70 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
       <slot />
     </main>
     <Footer />
+    <script is:inline>
+      (function () {
+        var NAME = 'lw_ref';
+        var MAX_AGE = 5184000;
+        var CODE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{7,8}$/;
+        function normalise(value) {
+          var code = String(value || '').trim().toUpperCase();
+          return CODE.test(code) ? code : '';
+        }
+        function readCookie() {
+          var parts = document.cookie ? document.cookie.split(';') : [];
+          for (var i = 0; i < parts.length; i++) {
+            var part = parts[i].trim();
+            if (part.indexOf(NAME + '=') === 0) {
+              try {
+                return decodeURIComponent(part.slice(NAME.length + 1));
+              } catch (error) {
+                return '';
+              }
+            }
+          }
+          return '';
+        }
+        function current() {
+          var fromUrl = '';
+          try {
+            fromUrl = normalise(new URLSearchParams(window.location.search).get('ref'));
+          } catch (error) {
+            fromUrl = '';
+          }
+          var stored = normalise(readCookie());
+          if (fromUrl && !stored) {
+            var secure = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie =
+              NAME + '=' + encodeURIComponent(fromUrl) + '; Max-Age=' + MAX_AGE + '; Path=/; SameSite=Lax' + secure;
+            stored = fromUrl;
+          }
+          return stored || fromUrl;
+        }
+        function fill() {
+          var code = current();
+          var fields = document.querySelectorAll('[data-ref-field]');
+          for (var i = 0; i < fields.length; i++) {
+            var field = fields[i];
+            if (!code) {
+              field.value = '';
+              field.disabled = true;
+            } else {
+              field.disabled = false;
+              field.value = code;
+            }
+          }
+        }
+        fill();
+        document.addEventListener(
+          'submit',
+          function (event) {
+            var form = event.target;
+            if (!form || !form.querySelector || !form.querySelector('[data-ref-field]')) return;
+            fill();
+          },
+          true,
+        );
+      })();
+    </script>
   </body>
 </html>

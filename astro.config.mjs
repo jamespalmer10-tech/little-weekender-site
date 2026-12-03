@@ -22,7 +22,8 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      filter: (page) => !page.includes('/thank-you'),
+      filter: (page) =>
+        !page.includes('/thank-you') && !page.includes('/refer') && !page.includes('/rewards/'),
     }),
     externalLinksIntegration(),
   ],

@@ -8,6 +8,7 @@ import {
   type LocationSearchEvent,
   type SearchOutcome,
 } from '../lib/location-search.ts';
+import { fillNearbyNote } from './nearby-note';
 import { trackUmami } from './umami';
 
 const GEO_OPTIONS: PositionOptions = {
@@ -64,7 +65,7 @@ export function bindLocationSearch(items: DayOut[]): void {
     results.hidden = false;
     title.textContent = outcome.heading || 'Days out';
     note.hidden = outcome.message.length === 0;
-    note.textContent = outcome.message;
+    fillNearbyNote(note, outcome.message, outcome.hubHref, outcome.hubName);
     list.replaceChildren();
     for (const item of outcome.items) {
       const row = document.createElement('li');

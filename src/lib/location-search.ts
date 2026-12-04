@@ -6,6 +6,7 @@ import {
   type HubSlug,
   type PlaceMatch,
 } from '../data/areas.ts';
+import { hubPageHref } from '../data/hub-pages.ts';
 
 export interface DayOut {
   kind: 'event' | 'guide';
@@ -45,6 +46,9 @@ export interface SearchOutcome {
   heading: string;
   place: PlaceMatch | null;
   event: LocationSearchEvent;
+  /** Set when the nearby sentence can link to a live hub page. Not sent to analytics. */
+  hubHref: string | null;
+  hubName: string;
 }
 
 const QUERY_MAX = 60;
@@ -61,6 +65,15 @@ export function formatMiles(miles: number): string {
 
 export function nearbyMessage(town: string, hubName: string): string {
   return `Nothing in ${town} this week — here's what's on nearby in ${hubName}`;
+}
+
+export function nearbyFallback(town: string, hub: string): { message: string; href: string | null; hubName: string } {
+  const name = hubLabel(hub);
+  return {
+    message: nearbyMessage(town, name),
+    href: hubPageHref(hub, town),
+    hubName: name,
+  };
 }
 
 export function sortByDistance<T extends { lat: number; lng: number; name?: string }>(
@@ -135,6 +148,8 @@ export function searchDaysOut(options: {
   let nearby = false;
   let message = '';
   let heading = '';
+  let hubHref: string | null = null;
+  let hubName = '';
 
   if (nearMe && origin) {
     chosen = options.items;
@@ -148,7 +163,10 @@ export function searchDaysOut(options: {
       const inHub = options.items.filter((item) => item.hub === place.hub);
       chosen = inHub.length > 0 ? inHub : options.items;
       nearby = chosen.length > 0;
-      message = nearbyMessage(place.town, hubLabel(place.hub));
+      const fallback = nearbyFallback(place.town, place.hub);
+      message = fallback.message;
+      hubHref = nearby ? fallback.href : null;
+      hubName = nearby ? fallback.hubName : '';
       heading = 'Days out nearby';
     }
   } else {
@@ -174,7 +192,7 @@ export function searchDaysOut(options: {
     near_me: nearMe,
   };
 
-  return { items, nearby, message, heading, place, event };
+  return { items, nearby, message, heading, place, event, hubHref, hubName };
 }
 
 export function eventsSearchEvent(rawQuery: string, resultCount: number): LocationSearchEvent | null {

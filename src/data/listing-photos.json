@@ -614,5 +614,104 @@
     "licence": "CC BY-SA 2.0",
     "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
     "source_page": "https://commons.wikimedia.org/wiki/File:Sheringham_railway_station_-_geograph.org.uk_-_1819954.jpg"
+  },
+  "holt-market-place": {
+    "src": "/area-images/holt-market.webp",
+    "width": 1200,
+    "height": 800,
+    "alt": "Holt Market Place, with the war memorial, a Union flag and shops around the green",
+    "credit": "Photo: Stephen McKay / CC BY-SA 2.0",
+    "author": "Stephen McKay",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Market_Place,_Holt_-_geograph.org.uk_-_7593683.jpg"
+  },
+  "holt-country-park": {
+    "src": "/area-images/holt-country-park.webp",
+    "width": 1000,
+    "height": 750,
+    "alt": "A leaf-covered path through the trees at Holt Country Park",
+    "credit": "Photo: Chris Holifield / CC BY-SA 2.0",
+    "author": "Chris Holifield",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Holt_Country_Park_-_geograph.org.uk_-_4687059.jpg"
+  },
+  "sheringham-park": {
+    "src": "/area-images/sheringham-park.webp",
+    "width": 1000,
+    "height": 750,
+    "alt": "The stone temple at Sheringham Park, looking across the park towards the sea",
+    "credit": "Photo: Keith Salvesen / CC BY-SA 2.0",
+    "author": "Keith Salvesen",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Sheringham_Park,_the_Temple_eyecatcher_gazebo,_with_Sheringham_Hall_in_the_distance_-_geograph.org.uk_-_1959592.jpg"
+  },
+  "blakeney-quay": {
+    "src": "/area-images/blakeney-quay.webp",
+    "width": 1024,
+    "height": 768,
+    "alt": "Boats on the saltmarsh beyond the quay car park at Blakeney",
+    "credit": "Photo: Christine Matthews / CC BY-SA 2.0",
+    "author": "Christine Matthews",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Blakeney_Quay,_Norfolk_-_geograph.org.uk_-_2133765.jpg"
+  },
+  "burnham-market": {
+    "src": "/area-images/burnham-market.webp",
+    "width": 1000,
+    "height": 755,
+    "alt": "The stone war memorial on the green at Burnham Market, with brick houses behind",
+    "credit": "Photo: David Hallam-Jones / CC BY-SA 2.0",
+    "author": "David Hallam-Jones",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Burnham_Market,_Norfolk_-_geograph.org.uk_-_5870272.jpg"
+  },
+  "fakenham-market": {
+    "src": "/area-images/fakenham-market.webp",
+    "width": 1000,
+    "height": 664,
+    "alt": "Market stalls along the brick-paved market place in Fakenham on a wet day",
+    "credit": "Photo: P L Chadwick / CC BY-SA 2.0",
+    "author": "P L Chadwick",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Weekly_market_in_Market_Place,_Fakenham,_Norfolk_-_geograph.org.uk_-_6230648.jpg"
+  },
+  "walsingham": {
+    "src": "/area-images/walsingham.webp",
+    "width": 1000,
+    "height": 750,
+    "alt": "Timber-framed houses and a small brick building on a cobbled corner in Walsingham",
+    "credit": "Photo: Christine Matthews / CC BY-SA 2.0",
+    "author": "Christine Matthews",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Walsingham,_Norfolk_-_geograph.org.uk_-_5379518.jpg"
+  },
+  "holt-station": {
+    "src": "/area-images/holt-station.webp",
+    "width": 640,
+    "height": 480,
+    "alt": "Railway tracks, a semaphore signal and a small hut at Holt station on the North Norfolk Railway",
+    "credit": "Photo: David Dixon / CC BY-SA 2.0",
+    "author": "David Dixon",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:North_Norfolk_Railway,_Holt_Station_-_geograph.org.uk_-_4609217.jpg"
+  },
+  "great-yarmouth-beach": {
+    "src": "/area-images/yarmouth-beach.webp",
+    "width": 1200,
+    "height": 798,
+    "alt": "A wide sandy beach at Great Yarmouth, with the seafront buildings behind the promenade",
+    "credit": "Photo: Steve Daniels / CC BY-SA 2.0",
+    "author": "Steve Daniels",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:Great_Yarmouth_beach_-_geograph.org.uk_-_2205825.jpg"
   }
 }

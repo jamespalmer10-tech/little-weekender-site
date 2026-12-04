@@ -1,0 +1,21 @@
+---
+import CatalogPhoto from './CatalogPhoto.astro';
+import ExternalLink from './ExternalLink.astro';
+import type { AreaVenue } from '../data/area-hubs';
+
+interface Props {
+  venue: AreaVenue;
+}
+
+const { venue } = Astro.props;
+---
+
+<article class="venue-card">
+  <CatalogPhoto id={venue.photo} href={venue.href} />
+  <div class="venue-card__body">
+    <h3>
+      <ExternalLink href={venue.href}>{venue.name}</ExternalLink>
+    </h3>
+    <p>{venue.text}</p>
+  </div>
+</article>

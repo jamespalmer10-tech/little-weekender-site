@@ -1,0 +1,12 @@
+---
+import ExternalLink from './ExternalLink.astro';
+import type { TextRun } from '../data/area-hubs';
+
+interface Props {
+  run: TextRun;
+}
+
+const { run } = Astro.props;
+---
+
+{run.href ? <ExternalLink href={run.href}>{run.text}</ExternalLink> : run.text}

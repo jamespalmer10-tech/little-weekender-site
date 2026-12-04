@@ -1,0 +1,155 @@
+/**
+ * Recurring Norfolk venues. Week files can store lat/lng themselves.
+ * The importer uses this list when an events.json row omits them.
+ */
+
+import { bestPhraseMatch, normalisePlaceQuery } from './areas.ts';
+
+export interface Venue {
+  id: string;
+  name: string;
+  town: string;
+  lat: number;
+  lng: number;
+  aliases: readonly string[];
+}
+
+export const VENUES: readonly Venue[] = [
+  {
+    id: 'blickling-hall',
+    name: 'Blickling Hall',
+    town: 'Aylsham',
+    lat: 52.8117,
+    lng: 1.2318,
+    aliases: ['blickling hall', 'blickling estate', 'blickling'],
+  },
+  {
+    id: 'high-lodge',
+    name: 'High Lodge',
+    town: 'Brandon',
+    lat: 52.4488,
+    lng: 0.6735,
+    aliases: ['high lodge', 'thetford forest'],
+  },
+  {
+    id: 'banham-zoo',
+    name: 'Banham Zoo',
+    town: 'Banham',
+    lat: 52.4462,
+    lng: 1.0254,
+    aliases: ['banham zoo', 'banham'],
+  },
+  {
+    id: 'holkham-hall',
+    name: 'Holkham Hall',
+    town: 'Holkham',
+    lat: 52.9503,
+    lng: 0.8142,
+    aliases: ['holkham hall', 'stables courtyard', 'holkham'],
+  },
+  {
+    id: 'pensthorpe',
+    name: 'Pensthorpe',
+    town: 'Fakenham',
+    lat: 52.8226,
+    lng: 0.8869,
+    aliases: ['pensthorpe'],
+  },
+  {
+    id: 'museum-of-norwich',
+    name: 'Museum of Norwich',
+    town: 'Norwich',
+    lat: 52.6307,
+    lng: 1.2944,
+    aliases: ['museum of norwich', 'bridewell alley', 'bridewell'],
+  },
+  {
+    id: 'norwich-castle',
+    name: 'Norwich Castle',
+    town: 'Norwich',
+    lat: 52.6286,
+    lng: 1.2966,
+    aliases: ['norwich castle'],
+  },
+  {
+    id: 'sandringham',
+    name: 'Sandringham Estate',
+    town: 'Sandringham',
+    lat: 52.8298,
+    lng: 0.5142,
+    aliases: ['sandringham estate', 'sandringham'],
+  },
+  {
+    id: 'sealife-great-yarmouth',
+    name: 'SEA LIFE Great Yarmouth',
+    town: 'Great Yarmouth',
+    lat: 52.6076,
+    lng: 1.7372,
+    aliases: ['sea life great yarmouth', 'sealife great yarmouth', 'marine parade'],
+  },
+  {
+    id: 'sheringham',
+    name: 'Sheringham town centre',
+    town: 'Sheringham',
+    lat: 52.9434,
+    lng: 1.2096,
+    aliases: ['sheringham'],
+  },
+  {
+    id: 'fairhaven',
+    name: 'Fairhaven Woodland and Water Garden',
+    town: 'South Walsham',
+    lat: 52.6622,
+    lng: 1.4935,
+    aliases: ['fairhaven'],
+  },
+  {
+    id: 'hunstanton',
+    name: 'Hunstanton town centre',
+    town: 'Hunstanton',
+    lat: 52.9396,
+    lng: 0.4912,
+    aliases: ['hunstanton'],
+  },
+  {
+    id: 'thursford',
+    name: 'Thursford',
+    town: 'Thursford',
+    lat: 52.8582,
+    lng: 0.9564,
+    aliases: ['thursford'],
+  },
+  {
+    id: 'bewilderwood',
+    name: 'BeWILDerwood',
+    town: 'Hoveton',
+    lat: 52.7142,
+    lng: 1.4092,
+    aliases: ['bewilderwood'],
+  },
+  {
+    id: 'roarr',
+    name: 'ROARR!',
+    town: 'Lenwade',
+    lat: 52.7224,
+    lng: 1.1286,
+    aliases: ['roarr'],
+  },
+  {
+    id: 'gressenhall',
+    name: 'Gressenhall Farm and Workhouse',
+    town: 'Gressenhall',
+    lat: 52.6982,
+    lng: 0.9584,
+    aliases: ['gressenhall'],
+  },
+];
+
+const VENUE_ALIASES = VENUES.flatMap((venue) =>
+  venue.aliases.map((alias) => ({ alias: normalisePlaceQuery(alias), venue })),
+);
+
+export function resolveVenue(parts: string[]): Venue | null {
+  const hit = bestPhraseMatch(parts.filter(Boolean).join(' '), VENUE_ALIASES);
+  return hit?.venue ?? null;
+}

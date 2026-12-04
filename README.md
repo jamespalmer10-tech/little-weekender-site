@@ -58,6 +58,7 @@ Each event, and each `also_this_week` entry, is written in the same shape:
 - `dates` — ISO days inside the issue week. An existing `dates` array is kept and clipped to that week. Otherwise `day` plus the schedule is expanded: `daily` / `every day` / `no closed` fills the run from `day` (or `from`) through `until` or the end of the week; `weekends` keeps Saturdays and Sundays; `Sat 5 & Sun 6` stays those days.
 - `when_label` — `when_label`, `when`, or `when_short`. When both `when` and `when_short` exist, `when_short` is `times`.
 - `area` and `place` — `area`, `place`, `venue`, or `town`. A short `also_this_week` title can supply the place after the last comma.
+- `lat` and `lng` — optional on the export. When they are present and fall inside Norfolk (including the Suffolk and Fen border), they are kept. Otherwise the importer looks up the venue in `src/data/venues.ts` and copies that pin. If the venue is unknown it uses a town or postcode from `src/data/areas.ts` and prints a warning. If neither matches, it prints `venue is not in the lookup` and leaves the coordinates off. A current event still has to end up with coordinates: `src/lib/weeks.ts` stops the build when an upcoming event has none.
 - `price`, `price_band`, and `price_tier` — `price_tier` is `free`, `under5`, or `paid`. Featured events need a price. An also-this-week line with no price is kept as `Check when you book`.
 - `ages`, `age_min`, `age_max` — `age` or `ages`, plus numeric bounds. `age_max` is null when there is no upper age. Featured events need an age. An also-this-week line with no age is kept as `All ages`.
 - `booking` and `availability`.
@@ -210,11 +211,45 @@ WhatsApp and email buttons can use the same wording as the thank-you page. Put t
 
 Preview the site before it goes live. Try two inboxes you control: signup, confirm, count, thank-you buttons, `/refer/`, the opt-in, and one milestone email.
 
+## Find a place
+
+The homepage hero asks “Where in Norfolk?”. Typing a town, village or postcode (NR1–NR35, PE30–PE38, IP20–IP27, and a full postcode such as NR25 6AB) matches `src/data/areas.ts` in the browser. “Find days out” sorts current events and guides by distance and shows “about X miles”. “Use my location” calls the browser’s geolocation only after the click. If permission is denied, the location is unavailable, or it times out, the page stays usable: an inline note explains what happened and the cursor moves to the text field. Distance is calculated locally. Coordinates are not put in the URL, and they are not sent to Umami or any other request.
+
+A known town never ends on an empty list. If nothing is in Holt, the page says “Nothing in Holt this week — here's what's on nearby in North Norfolk” and lists other days out in that hub, nearest first. The same fallback runs on `/events` when a place search would otherwise match nothing. Guides are pinned in `src/data/guides.ts`. There are no `/areas/` pages. The seven hubs (`norwich`, `north-norfolk`, `broads`, `great-yarmouth-east-coast`, `west-norfolk`, `breckland`, `south-norfolk`) are only used to group nearby results.
+
+`Permissions-Policy` allows geolocation for this site (`geolocation=(self)`) and still blocks the camera and microphone. The content security policy is unchanged. Geolocation does not need another host.
+
 ## Analytics
 
 Cookieless [Umami](https://umami.is). Set `PUBLIC_UMAMI_WEBSITE_ID` in Netlify and redeploy. Optional `PUBLIC_UMAMI_SRC` overrides the script address (the default is `https://cloud.umami.is/script.js`). Leave the id blank and the script is left out of the build, so nothing breaks.
 
 A Brevo form submission sends a `signup` event with the page `location`. Loading `/thank-you` sends `signup_complete`. Both no-op if the Umami script is missing. All of that lives in `src/components/Analytics.astro`.
+
+Location search sends two more custom events, from the homepage and from `/events`. They also no-op if Umami is missing. Neither event includes coordinates, raw or rounded.
+
+`location_search` fires when someone submits the homepage search, lands on the homepage with `?q=`, picks a typeahead suggestion (debounced), changes the `/events` search or filters in the page (debounced, including the first load of a filtered URL), or later uses an area-hub Where field. Properties:
+
+| Property | Value |
+| --- | --- |
+| `query` | Trimmed, lowercased, spaces collapsed, cut at 60 characters. A suggestion uses its label. |
+| `source` | `homepage`, `events`, or `areas` |
+| `matched_hub` | One of the seven hub slugs, or `none` |
+| `matched_town` | Canonical town, or `none` |
+| `result_count` | How many days out are shown |
+| `zero_results` | `true` or `false` |
+| `near_me` | `true` when this search came from Use my location |
+
+`location_near_me` fires on every Use my location click, including when the browser refuses. Properties:
+
+| Property | Value |
+| --- | --- |
+| `status` | `granted`, `denied`, `unavailable`, or `timeout` |
+| `matched_hub` | Nearest hub after a granted fix, otherwise `none` |
+| `result_count` | Included when a search ran |
+
+Read them in Umami Cloud → littleweekender website → Events. The event names are `location_search` and `location_near_me`. Open an event to see the properties under event data.
+
+The same rows are available from the Umami API at `/websites/{id}/event-data/*` with a read-only API key. `{id}` is `PUBLIC_UMAMI_WEBSITE_ID`. On Umami Cloud the base is `https://api.umami.is/v1`, for example `GET /websites/{id}/event-data/events`. Do not put coordinates in those calls. The key is not stored in this repo.
 
 ## External links
 

@@ -133,7 +133,8 @@ Set these in Netlify (Site configuration → Environment variables). Do not comm
 | --- | --- | --- |
 | `BREVO_API_KEY` | Yes, for live credits | Brevo API key that can read and update contacts. |
 | `BREVO_LIST_ID` | Recommended | Numeric list id. Credits run when a contact joins this list. If it is empty, any list addition counts. |
-| `BREVO_WEBHOOK_SECRET` | Recommended | Shared secret. Send it as `?secret=`, `?token=`, `X-Brevo-Webhook-Secret`, or `Authorization: Bearer`. When set, webhook calls without it are rejected. |
+| `BREVO_WEBHOOK_SECRET` | Recommended | Shared secret. Send it as `Authorization: Bearer <secret>` or `X-Webhook-Secret`. `X-Brevo-Webhook-Secret` is still accepted. When this is set, a webhook call with a missing or wrong secret is rejected. Do not put the secret in the URL. |
+| `BREVO_WEBHOOK_ALLOW_QUERY_SECRET` | No | Temporary cutover flag. Set it to `true` only while Brevo still sends the secret as `?secret=` or `?token=`. Any other value, including leaving it unset, rejects those query secrets. Each use logs a warning that does not include the secret or the request URL. Turn it off after the header cutover and the secret rotation below. |
 | `BREVO_DOUBLE_OPT_IN` | No | Defaults to on. The subscribe proxy waits for the webhook before it credits anyone. Set it to `false` only if new API contacts should count immediately. |
 | `BREVO_DOI_TEMPLATE_ID` | No | With `BREVO_LIST_ID`, the subscribe proxy uses Brevo’s double opt-in call and this template. |
 | `LEADERBOARD_MIN_COUNT` | No | Minimum confirmed referrals for the public list. Default `3`. `?min=` or `?threshold=` on the leaderboard URL overrides it. |
@@ -160,11 +161,56 @@ A referral is ignored when it is the same person, a disposable inbox, an unknown
 
 ### Webhook
 
-In Brevo, add a marketing webhook:
+In Brevo, add a marketing webhook. The URL has no secret on it:
 
-`https://littleweekender.co.uk/.netlify/functions/referral-webhook?secret=YOUR_SECRET`
+`https://littleweekender.co.uk/.netlify/functions/referral-webhook`
 
-Subscribe to **contact added to a list** and **contact updated**. The function reads `REFERRED_BY` from the contact record. It does not trust a referrer code sent in the webhook body.
+Subscribe to **contact added to a list** (`listAddition`) and **contact updated** (`contactUpdated`). The function reads `REFERRED_BY` from the contact record. It does not trust a referrer code sent in the webhook body.
+
+Send `BREVO_WEBHOOK_SECRET` in a header, not in the query string. Brevo can do that in either of these ways:
+
+- `auth: { "type": "bearer", "token": "<secret>" }` sends `Authorization: Bearer <secret>`.
+- `headers: [{ "key": "X-Webhook-Secret", "value": "<secret>" }]` sends that custom header.
+
+The function compares the header with `crypto.timingSafeEqual` on equal-length buffers. A missing or wrong secret is HTTP 401. It does not log the secret, the request URL, or any header that carries the secret.
+
+#### Cut over from a query-string secret
+
+If the live webhook still has `?secret=` or `?token=` on the URL, do these steps in order. Set the flag before this version is deployed, or those calls start returning 401.
+
+1. In Netlify, under Site configuration → Environment variables, set `BREVO_WEBHOOK_ALLOW_QUERY_SECRET` to `true`. Redeploy. The current query-string webhook keeps working. Each time that fallback is used, the function logs a warning. The warning does not include the secret or the request URL.
+
+2. Update the Brevo webhook with `PUT /v3/webhooks/{id}`. Look up `{id}` with `GET /v3/webhooks`. Send the API key in the `api-key` header. Point `url` at the function with no query string, and send the current secret with `auth` or `headers`. Do not commit the API key or the secret.
+
+   Bearer token:
+
+   ```bash
+   curl --request PUT "https://api.brevo.com/v3/webhooks/WEBHOOK_ID" \
+     --header "api-key: $BREVO_API_KEY" \
+     --header "content-type: application/json" \
+     --data '{
+       "url": "https://littleweekender.co.uk/.netlify/functions/referral-webhook",
+       "events": ["listAddition", "contactUpdated"],
+       "auth": { "type": "bearer", "token": "<secret>" }
+     }'
+   ```
+
+   Custom header instead of `auth`:
+
+   ```bash
+   curl --request PUT "https://api.brevo.com/v3/webhooks/WEBHOOK_ID" \
+     --header "api-key: $BREVO_API_KEY" \
+     --header "content-type: application/json" \
+     --data '{
+       "url": "https://littleweekender.co.uk/.netlify/functions/referral-webhook",
+       "events": ["listAddition", "contactUpdated"],
+       "headers": [{ "key": "X-Webhook-Secret", "value": "<secret>" }]
+     }'
+   ```
+
+3. Rotate the secret. Generate a new value, set `BREVO_WEBHOOK_SECRET` in Netlify to that value, and `PUT` the webhook again with the same new value in `auth.token` or the `X-Webhook-Secret` header. Redeploy so the function loads the new secret. A query string that still has the old secret no longer matches.
+
+4. Set `BREVO_WEBHOOK_ALLOW_QUERY_SECRET` to `false`, or delete it, and redeploy. Query secrets are then rejected. Confirm a list addition still returns 200, and that the query-fallback warning has stopped.
 
 The same URL accepts a direct subscribe (`EMAIL`, `FIRSTNAME`, `REFERRED_BY` or `ref`, and `consent`). A normal form post is redirected to `/thank-you/?code=`. JSON callers get `{ code, referralUrl }`. The public forms still post to Brevo.
 

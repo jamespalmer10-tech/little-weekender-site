@@ -18,6 +18,7 @@ const ENV_KEYS = [
   'BREVO_API_KEY',
   'BREVO_LIST_ID',
   'BREVO_WEBHOOK_SECRET',
+  'BREVO_WEBHOOK_ALLOW_QUERY_SECRET',
   'BREVO_DOUBLE_OPT_IN',
   'BREVO_DOI_TEMPLATE_ID',
   'LEADERBOARD_MIN_COUNT',
@@ -130,17 +131,74 @@ test('self, disposable, unknown and burst referrals do not increment the count',
   assert.equal(store.get('old@example.com')?.attributes.REFERRAL_CREDITED, true);
 });
 
-test('webhook secret is required when it is set', async () => {
+test('webhook accepts an Authorization bearer secret', async () => {
   process.env.BREVO_WEBHOOK_SECRET = 'shh';
-  const denied = await postWebhook({ event: 'list_addition', email: 'friend@example.com', list_id: [2] });
-  assert.equal(denied.status, 401);
-  const allowed = await postWebhook(
-    { event: 'unsubscribed', email: 'friend@example.com' },
-    { secret: 'shh' },
-  );
-  assert.equal(allowed.status, 200);
-  const body = (await allowed.json()) as { reason?: string };
-  assert.equal(body.reason, 'ignored');
+  process.env.BREVO_WEBHOOK_ALLOW_QUERY_SECRET = 'true';
+  const warnings = await captureWarnings(async () => {
+    const allowed = await postWebhook(ignoredEvent(), {
+      secret: 'other',
+      headers: { authorization: 'Bearer shh' },
+    });
+    assert.equal(allowed.status, 200);
+    const body = (await allowed.json()) as { reason?: string };
+    assert.equal(body.reason, 'ignored');
+  });
+  assert.deepEqual(warnings, []);
+});
+
+test('webhook accepts the X-Webhook-Secret header', async () => {
+  process.env.BREVO_WEBHOOK_SECRET = 'shh';
+  const warnings = await captureWarnings(async () => {
+    const allowed = await postWebhook(ignoredEvent(), { headers: { 'x-webhook-secret': 'shh' } });
+    assert.equal(allowed.status, 200);
+    const body = (await allowed.json()) as { reason?: string };
+    assert.equal(body.reason, 'ignored');
+  });
+  assert.deepEqual(warnings, []);
+});
+
+test('webhook rejects a wrong secret', async () => {
+  process.env.BREVO_WEBHOOK_SECRET = 'shh';
+  const sameLength = await postWebhook(ignoredEvent(), { headers: { authorization: 'Bearer noo' } });
+  assert.equal(sameLength.status, 401);
+  const otherLength = await postWebhook(ignoredEvent(), { headers: { 'x-webhook-secret': 'no' } });
+  assert.equal(otherLength.status, 401);
+});
+
+test('webhook rejects a missing secret', async () => {
+  process.env.BREVO_WEBHOOK_SECRET = 'shh';
+  const missing = await postWebhook(ignoredEvent());
+  assert.equal(missing.status, 401);
+});
+
+test('query secret is rejected when the fallback flag is off', async () => {
+  process.env.BREVO_WEBHOOK_SECRET = 'shh';
+  const warnings = await captureWarnings(async () => {
+    const unset = await postWebhook(ignoredEvent(), { secret: 'shh' });
+    assert.equal(unset.status, 401);
+    process.env.BREVO_WEBHOOK_ALLOW_QUERY_SECRET = 'false';
+    const explicit = await postWebhook(ignoredEvent(), { token: 'shh' });
+    assert.equal(explicit.status, 401);
+  });
+  assert.deepEqual(warnings, []);
+});
+
+test('query secret is accepted with a warning when the fallback flag is on', async () => {
+  process.env.BREVO_WEBHOOK_SECRET = 'shh';
+  process.env.BREVO_WEBHOOK_ALLOW_QUERY_SECRET = 'true';
+  const warnings = await captureWarnings(async () => {
+    const allowed = await postWebhook(ignoredEvent(), { secret: 'shh' });
+    assert.equal(allowed.status, 200);
+    const body = (await allowed.json()) as { reason?: string };
+    assert.equal(body.reason, 'ignored');
+  });
+  assert.equal(warnings.length, 1);
+  const warning = warnings[0] ?? '';
+  assert.match(warning, /query string/);
+  assert.equal(warning.includes('shh'), false);
+  assert.equal(warning.includes('?'), false);
+  assert.equal(/https?:/i.test(warning), false);
+  assert.equal(warning.includes('littleweekender'), false);
 });
 
 test('the subscribe proxy stores the code and credits only when double opt-in is off', async () => {
@@ -260,15 +318,39 @@ function seed(
   });
 }
 
-function postWebhook(body: unknown, options: { secret?: string } = {}): Promise<Response> {
-  const secret = options.secret ? `?secret=${encodeURIComponent(options.secret)}` : '';
+function ignoredEvent(): { event: string; email: string } {
+  return { event: 'unsubscribed', email: 'friend@example.com' };
+}
+
+function postWebhook(
+  body: unknown,
+  options: { secret?: string; token?: string; headers?: Record<string, string> } = {},
+): Promise<Response> {
+  const params = new URLSearchParams();
+  if (options.secret) params.set('secret', options.secret);
+  if (options.token) params.set('token', options.token);
+  const query = params.size ? `?${params.toString()}` : '';
   return webhook(
-    new Request(`https://littleweekender.co.uk/.netlify/functions/referral-webhook${secret}`, {
+    new Request(`https://littleweekender.co.uk/.netlify/functions/referral-webhook${query}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...options.headers },
       body: JSON.stringify(body),
     }),
   );
+}
+
+async function captureWarnings(run: () => Promise<void>): Promise<string[]> {
+  const lines: string[] = [];
+  const original = console.warn;
+  console.warn = (...args: unknown[]) => {
+    lines.push(args.map((arg) => String(arg)).join(' '));
+  };
+  try {
+    await run();
+    return lines;
+  } finally {
+    console.warn = original;
+  }
 }
 
 function postForm(fields: Record<string, string>): Promise<Response> {

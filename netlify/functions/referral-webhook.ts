@@ -5,7 +5,6 @@ import {
   demo,
   hasApiKey,
   json,
-  providedSecret,
   rateLimited,
   readEnv,
   redirect,
@@ -75,8 +74,46 @@ export default async function handler(req: Request, context?: FunctionContext): 
 function denyWebhook(req: Request): Response | null {
   const expected = readEnv('BREVO_WEBHOOK_SECRET');
   if (!expected) return null;
-  if (secretsMatch(expected, providedSecret(req))) return null;
+
+  const fromHeader = headerSecret(req);
+  if (fromHeader) {
+    return secretsMatch(expected, fromHeader) ? null : webhookUnauthorized();
+  }
+
+  if (querySecretAllowed()) {
+    const fromQuery = querySecret(req);
+    if (fromQuery) {
+      // The fallback is temporary. Do not include the secret, the request URL, or headers.
+      console.warn(
+        'referral webhook: secret was read from the query string. Send Authorization: Bearer or X-Webhook-Secret, rotate BREVO_WEBHOOK_SECRET, then set BREVO_WEBHOOK_ALLOW_QUERY_SECRET to false.',
+      );
+      return secretsMatch(expected, fromQuery) ? null : webhookUnauthorized();
+    }
+  }
+
+  return webhookUnauthorized();
+}
+
+function webhookUnauthorized(): Response {
   return json({ ok: false, error: 'Webhook secret did not match.' }, 401);
+}
+
+function querySecretAllowed(): boolean {
+  return readEnv('BREVO_WEBHOOK_ALLOW_QUERY_SECRET').toLowerCase() === 'true';
+}
+
+function headerSecret(req: Request): string {
+  const authorization = (req.headers.get('authorization') ?? '').trim();
+  const bearer = /^Bearer\s+(\S+)$/i.exec(authorization);
+  if (bearer?.[1]) return bearer[1];
+  const custom = (req.headers.get('x-webhook-secret') ?? '').trim();
+  if (custom) return custom;
+  return (req.headers.get('x-brevo-webhook-secret') ?? '').trim();
+}
+
+function querySecret(req: Request): string {
+  const url = new URL(req.url);
+  return (url.searchParams.get('secret') ?? url.searchParams.get('token') ?? '').trim();
 }
 
 async function handleEvent(body: Record<string, unknown>): Promise<{ credited: boolean; reason: string }> {

@@ -1,3 +1,5 @@
+import { timingSafeEqual } from 'node:crypto';
+
 export function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -83,24 +85,13 @@ export function clientIp(req: Request, context?: { ip?: string }): string {
   return header.split(',')[0]?.trim() || 'unknown';
 }
 
+/**
+ * Constant-time string compare. `timingSafeEqual` throws when the buffers differ
+ * in length, so a length mismatch is rejected before that call.
+ */
 export function secretsMatch(expected: string, provided: string): boolean {
-  const length = Math.max(expected.length, provided.length);
-  let mismatch = expected.length === provided.length ? 0 : 1;
-  for (let i = 0; i < length; i++) {
-    const left = expected.charCodeAt(i) || 0;
-    const right = provided.charCodeAt(i) || 0;
-    mismatch |= left ^ right;
-  }
-  return mismatch === 0;
-}
-
-export function providedSecret(req: Request): string {
-  const url = new URL(req.url);
-  const query = url.searchParams.get('secret') ?? url.searchParams.get('token') ?? '';
-  if (query.trim()) return query.trim();
-  const header = req.headers.get('x-brevo-webhook-secret') ?? req.headers.get('x-webhook-secret') ?? '';
-  if (header.trim()) return header.trim();
-  const auth = req.headers.get('authorization') ?? '';
-  const match = /^Bearer\s+(.+)$/i.exec(auth);
-  return match?.[1]?.trim() ?? '';
+  const left = Buffer.from(expected);
+  const right = Buffer.from(provided);
+  if (left.length !== right.length) return false;
+  return timingSafeEqual(left, right);
 }

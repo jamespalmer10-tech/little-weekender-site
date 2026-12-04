@@ -12,7 +12,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { resolveEventCoords } from '../src/lib/coords.ts';
 
 const PALETTE = [
   { colour: '#FFE7A3', accent: '#E2557A' },
@@ -83,8 +82,6 @@ const EVENT_KEYS = [
   'dates',
   'times',
   'place',
-  'lat',
-  'lng',
   'price',
   'price_band',
   'price_tier',
@@ -700,12 +697,6 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   if (typeof tags.indoor === 'boolean') event.indoor = tags.indoor;
   const verified = asString(raw.verified_on);
   if (verified) event.verified_on = verified;
-  const coords = resolveEventCoords(raw, [name, place, area, asString(raw.town), asString(raw.venue)]);
-  if (coords.warning) warnings.push(`${label} ${coords.warning}`);
-  if (coords.lat != null && coords.lng != null) {
-    event.lat = coords.lat;
-    event.lng = coords.lng;
-  }
   return pickKeys(event, EVENT_KEYS);
 }
 

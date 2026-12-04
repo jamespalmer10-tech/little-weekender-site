@@ -7,9 +7,6 @@
  * must not be rendered.
  */
 
-import { nearestTown } from '../data/areas.ts';
-import { resolveEventCoords } from './coords.ts';
-
 export interface EventImage {
   url: string;
   alt: string;
@@ -34,10 +31,6 @@ export interface NewsletterEvent {
   dates: string[];
   times: string;
   place: string;
-  lat: number | null;
-  lng: number | null;
-  town: string;
-  hub: string;
   price: string;
   price_band: string;
   price_tier: PriceTier;
@@ -251,37 +244,10 @@ function normalizeImage(raw: unknown, fallbackAlt: string): EventImage | null {
   };
 }
 
-function attachLocation(
-  event: { name: string; place: string; area: string },
-  row: Record<string, unknown>,
-): { lat: number | null; lng: number | null; town: string; hub: string } {
-  const resolved = resolveEventCoords({ lat: row.lat, lng: row.lng }, [event.name, event.place, event.area]);
-  let town = resolved.place?.town ?? '';
-  let hub = resolved.place?.hub ?? '';
-  if (resolved.lat != null && resolved.lng != null && (!town || !hub)) {
-    const near = nearestTown({ lat: resolved.lat, lng: resolved.lng });
-    town = town || near.town;
-    hub = hub || near.hub;
-  }
-  return { lat: resolved.lat, lng: resolved.lng, town, hub };
-}
-
 function applyDiscovery(
   event: Omit<
     NewsletterEvent,
-    | 'area_label'
-    | 'area_slug'
-    | 'price_tier'
-    | 'age_min'
-    | 'age_max'
-    | 'age_label'
-    | 'tags'
-    | 'indoor'
-    | 'image'
-    | 'lat'
-    | 'lng'
-    | 'town'
-    | 'hub'
+    'area_label' | 'area_slug' | 'price_tier' | 'age_min' | 'age_max' | 'age_label' | 'tags' | 'indoor' | 'image'
   >,
   row: Record<string, unknown>,
 ): NewsletterEvent {
@@ -310,15 +276,7 @@ function applyDiscovery(
     tags,
     indoor,
     image: normalizeImage(row.image, asString(row.alt) || event.name),
-    ...attachLocation(event, row),
   };
-}
-
-function assertCoordinates(events: NewsletterEvent[], where: string): void {
-  const missing = events.filter((event) => event.lat == null || event.lng == null);
-  if (missing.length === 0) return;
-  const list = missing.map((event) => event.id || event.name).join(', ');
-  throw new Error(`${where} missing coordinates: ${list}. Add lat and lng, or a venue in src/data/venues.ts.`);
 }
 
 function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
@@ -584,9 +542,7 @@ export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
   const week = getCurrentWeek(now);
   if (!week) return [];
   const today = londonISODate(now);
-  const events = week.events.filter((event) => event.dates.length === 0 || event.dates.some((date) => date >= today));
-  assertCoordinates(events, 'Current events');
-  return events;
+  return week.events.filter((event) => event.dates.length === 0 || event.dates.some((date) => date >= today));
 }
 
 /**
@@ -613,11 +569,9 @@ export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
     }
   }
 
-  const upcoming = [...byId.values()].sort(
+  return [...byId.values()].sort(
     (a, b) => (a.dates[0] ?? '9999').localeCompare(b.dates[0] ?? '9999') || a.name.localeCompare(b.name),
   );
-  assertCoordinates(upcoming, 'Current events');
-  return upcoming;
 }
 
 export function getUpcomingEvent(id: string, now = new Date()): NewsletterEvent | undefined {

@@ -327,35 +327,6 @@ test('rejects invalid weeks and a founder name', () => {
   assert.equal(errors[0].includes('invalid url'), true);
 });
 
-test('resolves lat/lng from the venue lookup and flags an unknown venue', () => {
-  const resolved = importWeek(
-    botWeek([botEvent({ town: 'Blickling, nr Aylsham', title: 'A day at Blickling Hall' })]),
-  );
-  assert.equal(resolved.week.events[0].lat, 52.8117);
-  assert.equal(resolved.week.events[0].lng, 1.2318);
-  assert.equal(
-    resolved.warnings.some((warning) => warning.includes('venue is not in the lookup')),
-    false,
-  );
-
-  const explicit = importWeek(botWeek([botEvent({ lat: 52.5, lng: 1.2, town: 'Atlantis' })]));
-  assert.equal(explicit.week.events[0].lat, 52.5);
-  assert.equal(explicit.week.events[0].lng, 1.2);
-
-  const unknown = importWeek(botWeek([botEvent({ town: 'Atlantis' })]));
-  assert.equal(unknown.week.events[0].lat, undefined);
-  assert.equal(
-    unknown.warnings.some((warning) => warning.includes('venue is not in the lookup')),
-    true,
-  );
-
-  const fixture = importWeek(readJson(fixturePath));
-  for (const event of [...fixture.week.events, ...fixture.week.also_this_week]) {
-    assert.equal(typeof event.lat, 'number', event.name);
-    assert.equal(typeof event.lng, 'number', event.name);
-  }
-});
-
 test('dry-run prints a summary and does not write', () => {
   const weekFile = path.join(root, 'src/data/weeks/2026-11-30.json');
   const before = fs.readFileSync(weekFile);

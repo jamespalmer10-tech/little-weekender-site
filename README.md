@@ -20,6 +20,8 @@ The importer accepts Newsletter Bot's export (`issue`, `window`, `subject`, `pre
 
 It exits with an error when the week dates are not real ISO dates, there is no event, an event is missing a title, town, price, or age, or a link is not `http` or `https`. It strips `evidence`, `considered_not_used`, `excluded`, `blockers`, and `utm_content` (including a `utm_content` query parameter on a URL). It also exits with an error when the output contains the founder name (`james` or `james palmer`). `--allow-name` publishes that mention anyway.
 
+Every event, including each `also_this_week` line, needs a photo. The importer reads `image_url`, `image_alt`, and `image_credit`, and still accepts an `image` or `img` object with `url`, `alt`, `author`, `licence`, `licence_url`, and `source_page`. It downloads `image_url`, resizes it to at most 800 pixels wide, saves a WebP file at `public/event-images/<id>.webp`, and writes that local path into the week file. The remote URL is not stored. The import exits with a non-zero status and a list of the offending events when any event has no `image_url`, `image_alt` is missing, or a download fails. Nothing is written in that case. `--allow-missing-images` is the only way past a missing `image_url`, and it still prints a loud warning: the site build refuses a week file that has no local image. `--dry-run` checks the same rules and does not write the week file or the images.
+
 `npm run test:import-week` runs the importer checks against `scripts/fixtures/2026-11-30-events.json`.
 
 The homepage shows the week whose Monday–Sunday window contains today (UK time) at **build** time. If none does, it shows the most recent file. `/events` lists every event that is still to come, from every week file, with the same id kept once. Dates before today are left out at build time. Search and filters on `/events` run in the browser and are stored in the URL. Past issues stay on `/archive`.
@@ -64,11 +66,13 @@ Each event, and each `also_this_week` entry, is written in the same shape:
 - `booking` and `availability`.
 - `caveat` — `caveat`, or `facts` when caveat is empty. A warning is printed when those research notes still read like internal copy.
 - `url` — `http` or `https` only.
-- `image` — `{ url, alt, author, licence, licence_url, source_page }` from `image` or `img`. A colour tile's emoji and background become `emoji` and `colour`.
+- `image` — `{ src, width, height, alt, credit, author, licence, licence_url, source_page }`. `src` is a local path such as `/event-images/blickling-woolly.webp`. It is filled from `image_url` (or `image.url` / `img.url`), `image_alt` (or `image.alt` / `img.alt` / `alt`), and `image_credit` (or author and licence, written as `Photo: Author / CC BY-SA 2.0`). A colour tile's emoji and background become `emoji` and `colour`, but a tile is not a photo: the event still needs `image_url` and `image_alt`.
 - `tags` and `indoor` — taken from the export when present. Otherwise they are guessed the same way `src/lib/weeks.ts` guesses them (`indoor`, `outdoor`, `rainy-day`, `festive`). `indoor` is true or false, and omitted when unknown.
 - `pick` — kept when the export sets it.
 
-`colour` and `accent` are hex colours on the event card. The loader still fills `area_slug` and any omitted age, tag, or image alt when a hand-written file leaves them out. If `meta` omits the window, the Monday in the filename is used and the Sunday is assumed six days later. `subject` can also be called `title` or `headline`.
+`colour` and `accent` are hex colours on the event card. The loader still fills `area_slug` and any omitted age or tag when a hand-written file leaves them out. It does not invent image alt text. `npm run build` fails if any event in a week file lacks a local `/event-images/*.webp` file, alt text, or width and height. If `meta` omits the window, the Monday in the filename is used and the Sunday is assumed six days later. `subject` can also be called `title` or `headline`.
+
+Commit the WebP files in `public/event-images/` with the week file. The site does not hotlink image hosts.
 
 `src/data/weeks/2026-11-23.json` and `src/data/weeks/2026-11-30.json` are the weeks already on the site. Import the next `events.json` beside them.
 
@@ -134,7 +138,8 @@ Set these in Netlify (Site configuration → Environment variables). Do not comm
 | --- | --- | --- |
 | `BREVO_API_KEY` | Yes, for live credits | Brevo API key that can read and update contacts. |
 | `BREVO_LIST_ID` | Recommended | Numeric list id. Credits run when a contact joins this list. If it is empty, any list addition counts. |
-| `BREVO_WEBHOOK_SECRET` | Recommended | Shared secret. Send it as `?secret=`, `?token=`, `X-Brevo-Webhook-Secret`, or `Authorization: Bearer`. When set, webhook calls without it are rejected. |
+| `BREVO_WEBHOOK_SECRET` | Recommended | Shared secret. Send it as `Authorization: Bearer <secret>` or `X-Webhook-Secret`. `X-Brevo-Webhook-Secret` is still accepted. When this is set, a webhook call with a missing or wrong secret is rejected. Do not put the secret in the URL. |
+| `BREVO_WEBHOOK_ALLOW_QUERY_SECRET` | No | Temporary cutover flag. Set it to `true` only while Brevo still sends the secret as `?secret=` or `?token=`. Any other value, including leaving it unset, rejects those query secrets. Each use logs a warning that does not include the secret or the request URL. Turn it off after the header cutover and the secret rotation below. |
 | `BREVO_DOUBLE_OPT_IN` | No | Defaults to on. The subscribe proxy waits for the webhook before it credits anyone. Set it to `false` only if new API contacts should count immediately. |
 | `BREVO_DOI_TEMPLATE_ID` | No | With `BREVO_LIST_ID`, the subscribe proxy uses Brevo’s double opt-in call and this template. |
 | `LEADERBOARD_MIN_COUNT` | No | Minimum confirmed referrals for the public list. Default `3`. `?min=` or `?threshold=` on the leaderboard URL overrides it. |
@@ -161,11 +166,56 @@ A referral is ignored when it is the same person, a disposable inbox, an unknown
 
 ### Webhook
 
-In Brevo, add a marketing webhook:
+In Brevo, add a marketing webhook. The URL has no secret on it:
 
-`https://littleweekender.co.uk/.netlify/functions/referral-webhook?secret=YOUR_SECRET`
+`https://littleweekender.co.uk/.netlify/functions/referral-webhook`
 
-Subscribe to **contact added to a list** and **contact updated**. The function reads `REFERRED_BY` from the contact record. It does not trust a referrer code sent in the webhook body.
+Subscribe to **contact added to a list** (`listAddition`) and **contact updated** (`contactUpdated`). The function reads `REFERRED_BY` from the contact record. It does not trust a referrer code sent in the webhook body.
+
+Send `BREVO_WEBHOOK_SECRET` in a header, not in the query string. Brevo can do that in either of these ways:
+
+- `auth: { "type": "bearer", "token": "<secret>" }` sends `Authorization: Bearer <secret>`.
+- `headers: [{ "key": "X-Webhook-Secret", "value": "<secret>" }]` sends that custom header.
+
+The function compares the header with `crypto.timingSafeEqual` on equal-length buffers. A missing or wrong secret is HTTP 401. It does not log the secret, the request URL, or any header that carries the secret.
+
+#### Cut over from a query-string secret
+
+If the live webhook still has `?secret=` or `?token=` on the URL, do these steps in order. Set the flag before this version is deployed, or those calls start returning 401.
+
+1. In Netlify, under Site configuration → Environment variables, set `BREVO_WEBHOOK_ALLOW_QUERY_SECRET` to `true`. Redeploy. The current query-string webhook keeps working. Each time that fallback is used, the function logs a warning. The warning does not include the secret or the request URL.
+
+2. Update the Brevo webhook with `PUT /v3/webhooks/{id}`. Look up `{id}` with `GET /v3/webhooks`. Send the API key in the `api-key` header. Point `url` at the function with no query string, and send the current secret with `auth` or `headers`. Do not commit the API key or the secret.
+
+   Bearer token:
+
+   ```bash
+   curl --request PUT "https://api.brevo.com/v3/webhooks/WEBHOOK_ID" \
+     --header "api-key: $BREVO_API_KEY" \
+     --header "content-type: application/json" \
+     --data '{
+       "url": "https://littleweekender.co.uk/.netlify/functions/referral-webhook",
+       "events": ["listAddition", "contactUpdated"],
+       "auth": { "type": "bearer", "token": "<secret>" }
+     }'
+   ```
+
+   Custom header instead of `auth`:
+
+   ```bash
+   curl --request PUT "https://api.brevo.com/v3/webhooks/WEBHOOK_ID" \
+     --header "api-key: $BREVO_API_KEY" \
+     --header "content-type: application/json" \
+     --data '{
+       "url": "https://littleweekender.co.uk/.netlify/functions/referral-webhook",
+       "events": ["listAddition", "contactUpdated"],
+       "headers": [{ "key": "X-Webhook-Secret", "value": "<secret>" }]
+     }'
+   ```
+
+3. Rotate the secret. Generate a new value, set `BREVO_WEBHOOK_SECRET` in Netlify to that value, and `PUT` the webhook again with the same new value in `auth.token` or the `X-Webhook-Secret` header. Redeploy so the function loads the new secret. A query string that still has the old secret no longer matches.
+
+4. Set `BREVO_WEBHOOK_ALLOW_QUERY_SECRET` to `false`, or delete it, and redeploy. Query secrets are then rejected. Confirm a list addition still returns 200, and that the query-fallback warning has stopped.
 
 The same URL accepts a direct subscribe (`EMAIL`, `FIRSTNAME`, `REFERRED_BY` or `ref`, and `consent`). A normal form post is redirected to `/thank-you/?code=`. JSON callers get `{ code, referralUrl }`. The public forms still post to Brevo.
 

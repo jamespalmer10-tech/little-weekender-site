@@ -1,13 +1,20 @@
 ---
 import ExternalLink from './ExternalLink.astro';
+import ImageCredit from './ImageCredit.astro';
 import { brandSurface, type NewsletterEvent } from '../lib/weeks';
 
 interface Props {
   event: NewsletterEvent;
   compact?: boolean;
+  /** The first card on the page, which can sit above the fold. */
+  priority?: boolean;
 }
 
-const { event, compact = false } = Astro.props;
+const { event, compact = false, priority = false } = Astro.props;
+const photo = event.image;
+if (!photo?.src || !photo.alt) {
+  throw new Error(`Event “${event.name}” is missing a local image with alt text.`);
+}
 const free = event.price_band === 'free' || event.price.toLowerCase() === 'free';
 const facts = [
   ['Time', event.times],
@@ -20,6 +27,18 @@ const surface = brandSurface(event.tags);
 ---
 
 <article class="event-card" style={`--card:${surface.card};--accent:${surface.accent}`}>
+  <div class="event-card__media">
+    <img
+      src={photo.src}
+      alt={photo.alt}
+      width={photo.width}
+      height={photo.height}
+      loading={priority ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchpriority={priority ? 'high' : undefined}
+    />
+  </div>
+  <ImageCredit image={photo} class="event-card__credit" />
   <div class="event-card__head">
     {event.emoji && <span class="emoji" aria-hidden="true">{event.emoji}</span>}
     <div>

@@ -8,18 +8,24 @@ interface Props {
 }
 
 const { image, class: className = 'credit' } = Astro.props;
-const author = image.author || 'Wikimedia Commons';
+const author = image.author || '';
+const licence = image.licence || '';
 ---
 
 <p class={className}>
-  Photo:{' '}
-  {image.source_page ? <ExternalLink href={image.source_page}>{author}</ExternalLink> : author}
-  {(image.licence || image.licence_url) && ', '}
   {
-    image.licence_url ? (
-      <ExternalLink href={image.licence_url}>{image.licence || 'licence'}</ExternalLink>
+    author ? (
+      <>
+        Photo:{' '}
+        {image.source_page ? <ExternalLink href={image.source_page}>{author}</ExternalLink> : author}
+        {licence && ' / '}
+        {
+          licence &&
+            (image.licence_url ? <ExternalLink href={image.licence_url}>{licence}</ExternalLink> : licence)
+        }
+      </>
     ) : (
-      image.licence
+      image.credit || 'Photo'
     )
   }
 </p>

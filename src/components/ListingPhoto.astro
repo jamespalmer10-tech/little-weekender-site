@@ -1,0 +1,20 @@
+---
+import ImageCredit from './ImageCredit.astro';
+import photos from '../data/listing-photos.json';
+import type { EventImage } from '../lib/weeks';
+
+interface Props {
+  id: string;
+}
+
+const catalog = photos as Record<string, EventImage>;
+const photo = catalog[Astro.props.id];
+if (!photo?.src || !photo.alt) {
+  throw new Error(`Missing listing photo "${Astro.props.id}".`);
+}
+---
+
+<figure class="listing-photo">
+  <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
+  <ImageCredit image={photo} class="listing-photo__credit" />
+</figure>

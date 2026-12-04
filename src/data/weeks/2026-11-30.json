@@ -21,7 +21,15 @@
       "accent": "#E2557A",
       "name": "A Woolly Winter Adventure, Blickling Hall",
       "when_label": "Daily 11am–3pm (to 6.30pm Sat 5 & Sun 6) · until 4 Jan",
-      "dates": ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"],
+      "dates": [
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06"
+      ],
       "times": "11am–3pm Monday 30 Nov to Friday 4 Dec; 11am–6.30pm Saturday 5 and Sunday 6 Dec. Last entry 30 minutes before close. On the late days, timed entry slots are allocated on arrival.",
       "place": "Blickling Hall, Blickling Estate, near Aylsham",
       "price": "National Trust admission (under-5s free)",
@@ -32,19 +40,25 @@
       "blurb": "Hunt for mischievous mice through yarn-decked rooms.",
       "caveat": "Runs daily from 28 Nov until 4 Jan, closed 24 and 25 Dec. It is a free event, but standard admission applies and non-members pay on arrival. National Trust members and under-5s go free. Shaun the Sheep Find the Flock garden trail is also on (trail map £1 suggested donation, last collection 3pm).",
       "url": "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/events/d5194a16-da51-43c8-bd9f-4095bfeac20f",
-      "tags": ["festive", "indoor"],
+      "tags": [
+        "festive",
+        "indoor"
+      ],
       "indoor": true,
       "evidence": [
         "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/events/d5194a16-da51-43c8-bd9f-4095bfeac20f",
         "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/christmas-blickling-estate"
       ],
       "image": {
-        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Blickling_Hall_01.jpg/250px-Blickling_Hall_01.jpg",
-        "alt": "Blickling Hall’s red-brick Jacobean front with towers and clipped lawns (venue photo)",
-        "author": "Philip Halling",
-        "licence": "CC BY-SA 2.0",
-        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-        "source_page": "https://commons.wikimedia.org/wiki/File:Blickling_Hall_01.jpg"
+        "src": "/event-images/blickling-hall-christmas.webp",
+        "width": 800,
+        "height": 418,
+        "alt": "Blickling Hall in winter, with small Christmas trees lining the drive up to the red-brick front",
+        "credit": "Photo: Northmetpit / CC BY-SA 4.0",
+        "author": "Northmetpit",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Blickling_Hall_at_Christmas_2017.jpg"
       },
       "verified_on": "2026-11-29"
     },
@@ -57,7 +71,15 @@
       "accent": "#1F6B52",
       "name": "Elf Trail at High Lodge, Thetford Forest",
       "when_label": "Daily, sheets 9am–4pm",
-      "dates": ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"],
+      "dates": [
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06"
+      ],
       "times": "Trail sheets from the Information Point, open daily 9am–4pm",
       "place": "High Lodge, Thetford Forest, near Brandon, IP27 0AF (just over the Suffolk border, off the A11)",
       "price": "Free; parking from £3.50",
@@ -68,13 +90,27 @@
       "blurb": "Find the hidden elves and crack the code.",
       "caveat": "On every day from 28 Nov until the first week of the New Year, except Christmas Day. The trail is 1 mile, easy, and wheelchair and pushchair friendly. It is designed for younger children and suitable for all ages. The route has changed from previous years. Pay-by-plate parking is £3.50 up to 1 hour and £15.50 all day, card only.",
       "url": "https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge",
-      "tags": ["festive", "outdoor"],
+      "tags": [
+        "festive",
+        "outdoor"
+      ],
       "indoor": false,
       "evidence": [
         "https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge",
         "https://www.forestryengland.uk/high-lodge/activities"
       ],
-      "verified_on": "2026-11-29"
+      "verified_on": "2026-11-29",
+      "image": {
+        "src": "/event-images/high-lodge-thetford-forest.webp",
+        "width": 800,
+        "height": 533,
+        "alt": "The tree-lined entrance into High Lodge in Thetford Forest",
+        "credit": "Photo: David Howard / CC BY-SA 2.0",
+        "author": "David Howard",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source_page": "https://commons.wikimedia.org/wiki/File:The_entrance_to_High_Lodge_in_Thetford_Forest_-_geograph.org.uk_-_7300401.jpg"
+      }
     },
     {
       "id": "banham-wonderland",
@@ -84,7 +120,14 @@
       "accent": "#E2557A",
       "name": "Wild Wonderland at Banham Zoo",
       "when_label": "Daily from Tue 1 Dec · until 24 Dec",
-      "dates": ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"],
+      "dates": [
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06"
+      ],
       "times": "Festive keeper talks at 10:30, 11:30, 13:30 and 14:30",
       "place": "Banham Zoo, Banham",
       "price": "Zoo entry (cheaper online)",
@@ -95,15 +138,20 @@
       "blurb": "Christmas train, a penguin trail and festive keeper talks.",
       "caveat": "On from 1 to 24 Dec, included with zoo entry. The Safari Polar Express Christmas train, the free penguin trail for the new penguin habitat, and the festive keeper talks are all included. On 29 Nov the zoo’s page said the new penguin habitat was due to open the week of 30 Nov and might not be open on the day you visit. The penguin trail is separate. The official page does not list ticket prices. The booking page says online tickets are up to 20% off the gate.",
       "url": "https://www.banhamzoo.co.uk/christmas",
-      "tags": ["festive"],
+      "tags": [
+        "festive"
+      ],
       "evidence": [
         "https://www.banhamzoo.co.uk/christmas",
         "https://www.banhamzoo.co.uk/book-tickets"
       ],
       "image": {
-        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Meercats_-_Banham_Zoo_%2822250701145%29.jpg/250px-Meercats_-_Banham_Zoo_%2822250701145%29.jpg",
-        "alt": "Two meerkats perched on a log at Banham Zoo (file photo)",
-        "author": "Airwolfhound from  Hertfordshire, UK",
+        "src": "/event-images/banham-zoo-meerkats.webp",
+        "width": 800,
+        "height": 533,
+        "alt": "Two meerkats perched on a log at Banham Zoo",
+        "credit": "Photo: Airwolfhound from Hertfordshire, UK / CC BY-SA 2.0",
+        "author": "Airwolfhound from Hertfordshire, UK",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
         "source_page": "https://commons.wikimedia.org/wiki/File:Meercats_-_Banham_Zoo_(22250701145).jpg"
@@ -118,7 +166,9 @@
       "accent": "#1F6B52",
       "name": "Carols in the Courtyard, Holkham",
       "when_label": "Thu 3 Dec · 5–6pm",
-      "dates": ["2026-12-03"],
+      "dates": [
+        "2026-12-03"
+      ],
       "times": "5pm–6pm",
       "place": "Stables Courtyard, Holkham, near Wells",
       "price": "Free",
@@ -129,15 +179,21 @@
       "blurb": "A free festive sing-along with YourChoir.",
       "caveat": "Outdoors on cobbles. Song sheets are provided. YourChoir are singing, and the collection is for Coastal Health and Wellbeing. Mulled wine is on sale. Dogs on leads are welcome. Parking is complimentary.",
       "url": "https://www.holkham.co.uk/whats-on/carols-courtyard/",
-      "tags": ["festive", "outdoor"],
+      "tags": [
+        "festive",
+        "outdoor"
+      ],
       "indoor": false,
       "evidence": [
         "https://www.holkham.co.uk/whats-on/carols-courtyard/",
         "https://www.holkham.co.uk/whats-on"
       ],
       "image": {
-        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Courtyard_cafe_at_Holkham_Hall_-_geograph.org.uk_-_7481724.jpg/250px-Courtyard_cafe_at_Holkham_Hall_-_geograph.org.uk_-_7481724.jpg",
-        "alt": "Holkham Hall’s stable courtyard with café tables (venue photo, daytime)",
+        "src": "/event-images/holkham-courtyard.webp",
+        "width": 800,
+        "height": 600,
+        "alt": "Café tables in the stable courtyard at Holkham Hall",
+        "credit": "Photo: Eirian Evans / CC BY-SA 2.0",
         "author": "Eirian Evans",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
@@ -153,7 +209,10 @@
       "accent": "#3B2A4A",
       "name": "The North Norfolk Pole at Pensthorpe",
       "when_label": "From Sat 5 Dec · until 23 Dec",
-      "dates": ["2026-12-05", "2026-12-06"],
+      "dates": [
+        "2026-12-05",
+        "2026-12-06"
+      ],
       "times": "Timeslot for the Santa visit and Build-A-Teddy. The experience closes at 5.30pm.",
       "place": "Pensthorpe, Fakenham",
       "price": "From £17.95",
@@ -164,15 +223,21 @@
       "blurb": "Meet Santa one-to-one and build your own teddy. Pre-book only.",
       "caveat": "Runs Saturday 5 to Wednesday 23 Dec. Every person, including babies, needs a ticket. The timeslot covers the Santa visit and Build-A-Teddy, and includes indoor play for that slot plus full-day park access. Members get 10% off. Tickets are non-refundable.",
       "url": "https://pensthorpe.com/events/the-north-norfolk-pole-2026/",
-      "tags": ["festive", "indoor"],
+      "tags": [
+        "festive",
+        "indoor"
+      ],
       "indoor": true,
       "evidence": [
         "https://pensthorpe.com/events/",
         "https://pensthorpe.com/events/the-north-norfolk-pole-2026/"
       ],
       "image": {
-        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Flamingos_at_Pensthorpe_Park%2C_Norfolk_-_geograph.org.uk_-_2635074.jpg/250px-Flamingos_at_Pensthorpe_Park%2C_Norfolk_-_geograph.org.uk_-_2635074.jpg",
-        "alt": "Pink flamingos feeding on the grass at Pensthorpe (venue photo)",
+        "src": "/event-images/pensthorpe-flamingos.webp",
+        "width": 640,
+        "height": 448,
+        "alt": "Pink flamingos feeding on the grass at Pensthorpe",
+        "credit": "Photo: pam fray / CC BY-SA 2.0",
         "author": "pam fray",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
@@ -189,7 +254,10 @@
       "accent": "#E2557A",
       "name": "Father Christmas at Museum of Norwich",
       "when_label": "Sat 5 & Sun 6 Dec · 10am–4pm",
-      "dates": ["2026-12-05", "2026-12-06"],
+      "dates": [
+        "2026-12-05",
+        "2026-12-06"
+      ],
       "times": "Slots from 10am to 4pm",
       "place": "Museum of Norwich at the Bridewell, Bridewell Alley, Norwich",
       "price": "£10 per child, including 1 adult",
@@ -200,15 +268,21 @@
       "blurb": "Crafts, an elf trail and Santa in the Victorian toy shop.",
       "caveat": "Also on later Saturdays and Sundays from 5 to 20 Dec. £10 per child, or £9 with a Museums Pass, and each ticket includes one adult. You get Christmas crafts, a gift from Father Christmas, and an Elf Trail. The route to Father Christmas includes a few steps.",
       "url": "https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich",
-      "tags": ["festive", "indoor"],
+      "tags": [
+        "festive",
+        "indoor"
+      ],
       "indoor": true,
       "evidence": [
         "https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich",
         "https://www.visitnorwich.co.uk/event/father-christmas-at-museum-of-norwich/"
       ],
       "image": {
-        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Bridewell_Alley_-_the_Bridewell_Museum_-_geograph.org.uk_-_5864066.jpg/250px-Bridewell_Alley_-_the_Bridewell_Museum_-_geograph.org.uk_-_5864066.jpg",
-        "alt": "Bridewell Alley in Norwich, home of the Museum of Norwich (venue photo)",
+        "src": "/event-images/bridewell-museum-norwich.webp",
+        "width": 800,
+        "height": 585,
+        "alt": "Bridewell Alley in Norwich, home of the Museum of Norwich",
+        "credit": "Photo: Evelyn Simak / CC BY-SA 2.0",
         "author": "Evelyn Simak",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
@@ -227,7 +301,15 @@
       "accent": "#3B2A4A",
       "name": "Luminate light trail, Sandringham",
       "when_label": "Every evening this week, entry 4.30–8.30pm",
-      "dates": ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"],
+      "dates": [
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06"
+      ],
       "times": "Timed entry 4.30–8.30pm",
       "place": "Sandringham Estate",
       "price": "Child (3–15) from £15.95 this week. Mon 30 Nov–Thu 3 Dec: adult £22.75, child £15.95. Fri 4 and Sun 6 Dec: adult £26.95, child £17.95. Sat 5 Dec: adult £29.75, child £19.95. Under-3s free.",
@@ -238,10 +320,26 @@
       "blurb": "An evening light trail. Entry is 4.30–8.30pm, with child tickets (3–15) from £15.95 this week and under-3s free.",
       "caveat": "A £2.75 booking fee is added per order. Under-3s are free.",
       "url": "https://luminate.live/sandringham-estate",
-      "tags": ["festive", "outdoor"],
+      "tags": [
+        "festive",
+        "outdoor"
+      ],
       "indoor": false,
-      "evidence": ["https://luminate.live/sandringham-estate"],
-      "verified_on": "2026-11-29"
+      "evidence": [
+        "https://luminate.live/sandringham-estate"
+      ],
+      "verified_on": "2026-11-29",
+      "image": {
+        "src": "/event-images/sandringham-house.webp",
+        "width": 640,
+        "height": 424,
+        "alt": "Sandringham House, a red-brick country house with lawns in front",
+        "credit": "Photo: Christine Matthews / CC BY-SA 2.0",
+        "author": "Christine Matthews",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Sandringham_House,_Norfolk_-_geograph.org.uk_-_668433.jpg"
+      }
     },
     {
       "id": "sealife-santa",
@@ -252,7 +350,10 @@
       "accent": "#1F6B52",
       "name": "Santa’s Grotto Under the Sea, SEA LIFE Great Yarmouth",
       "when_label": "Sat 5 & Sun 6 Dec",
-      "dates": ["2026-12-05", "2026-12-06"],
+      "dates": [
+        "2026-12-05",
+        "2026-12-06"
+      ],
       "times": "",
       "place": "SEA LIFE Great Yarmouth",
       "price": "Check when you book",
@@ -263,10 +364,26 @@
       "blurb": "Santa’s grotto at SEA LIFE Great Yarmouth, on Saturday 5 and Sunday 6 Dec. Pre-book.",
       "caveat": "The organiser’s price line is ambiguous, so the price is not quoted here. Check the ticket when you book.",
       "url": "https://www.visitsealife.com/great-yarmouth/explore/events/christmas-at-sea-life/",
-      "tags": ["festive", "indoor"],
+      "tags": [
+        "festive",
+        "indoor"
+      ],
       "indoor": true,
-      "evidence": ["https://www.visitsealife.com/great-yarmouth/explore/events/christmas-at-sea-life/"],
-      "verified_on": "2026-11-29"
+      "evidence": [
+        "https://www.visitsealife.com/great-yarmouth/explore/events/christmas-at-sea-life/"
+      ],
+      "verified_on": "2026-11-29",
+      "image": {
+        "src": "/event-images/sealife-great-yarmouth-penguins.webp",
+        "width": 800,
+        "height": 600,
+        "alt": "A keeper feeding Humboldt penguins on the rocks at SEA LIFE Great Yarmouth",
+        "credit": "Photo: Alan Murray-Rust / CC BY-SA 2.0",
+        "author": "Alan Murray-Rust",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Feeding_the_penguins,_Sea_Life,_Great_Yarmouth_-_geograph.org.uk_-_7841441.jpg"
+      }
     }
   ],
   "excluded": [

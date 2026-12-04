@@ -1,6 +1,5 @@
 ---
 import ImageCredit from './ImageCredit.astro';
-import { resolveEventImage } from '../lib/eventImage';
 import { brandSurface, formatEventDates, priceBadge, type NewsletterEvent } from '../lib/weeks';
 
 interface Props {
@@ -10,7 +9,10 @@ interface Props {
 }
 
 const { event, priority = false } = Astro.props;
-const photo = event.image ? await resolveEventImage(event.image.url) : null;
+const photo = event.image;
+if (!photo?.src || !photo.alt) {
+  throw new Error(`Event “${event.name}” is missing a local image with alt text.`);
+}
 const when = formatEventDates(event);
 const price = priceBadge(event);
 const priceClass = price === 'Free' ? 'badge--free' : price === 'Under £5' ? 'badge--deal' : 'badge--paid';
@@ -37,23 +39,15 @@ const surface = brandSurface(event.tags);
 >
   <a class="d-card__link" href={`/events/${event.id}`}>
     <div class="d-card__media">
-      {
-        photo && event.image ? (
-          <img
-            src={photo.src}
-            alt={event.image.alt}
-            width={photo.width}
-            height={photo.height}
-            loading={priority ? 'eager' : 'lazy'}
-            decoding="async"
-            fetchpriority={priority ? 'high' : undefined}
-          />
-        ) : (
-          <span class="d-card__emoji" aria-hidden="true">
-            {event.emoji || 'LW'}
-          </span>
-        )
-      }
+      <img
+        src={photo.src}
+        alt={photo.alt}
+        width={photo.width}
+        height={photo.height}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchpriority={priority ? 'high' : undefined}
+      />
     </div>
     <div class="d-card__body">
       <p class="d-card__meta">
@@ -68,5 +62,5 @@ const surface = brandSurface(event.tags);
       {blurb && <p class="d-card__blurb">{blurb}</p>}
     </div>
   </a>
-  {photo && event.image?.author && <ImageCredit image={event.image} class="d-card__credit" />}
+  <ImageCredit image={photo} class="d-card__credit" />
 </article>

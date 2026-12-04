@@ -6,7 +6,12 @@
  * The written file is the schema src/lib/weeks.ts already reads. No edit
  * to that loader is required for a normal week.
  *
- *   node scripts/import-week.mjs <events.json> [--out file] [--dry-run] [--allow-name]
+ *   node scripts/import-week.mjs <events.json> [--out file] [--dry-run] [--allow-name] [--allow-missing-images]
+ *
+ * Every event needs an image. image_url is downloaded, converted to WebP,
+ * and saved under public/event-images/. The week file stores that local
+ * path, never the remote URL. image_alt and image_credit are read too.
+ * An existing image or img object (url, alt, author, licence) still works.
  */
 
 import fs from 'node:fs';
@@ -99,13 +104,20 @@ const EVENT_KEYS = [
   'verified_on',
 ];
 
-const IMAGE_KEYS = ['url', 'alt', 'author', 'licence', 'licence_url', 'source_page'];
+const IMAGE_KEYS = ['src', 'width', 'height', 'alt', 'credit', 'author', 'licence', 'licence_url', 'source_page'];
+const TARGET_WIDTH = 800;
+const WEBP_QUALITY = 75;
+const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+const IMAGE_USER_AGENT = 'LittleWeekender/1.0 (https://littleweekender.co.uk; event image import)';
+const LOCAL_IMAGE = /^\/event-images\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/;
 
-const USAGE = `Usage: npm run import-week -- <events.json> [--out file] [--dry-run] [--allow-name]
+const USAGE = `Usage: npm run import-week -- <events.json> [--out file] [--dry-run] [--allow-name] [--allow-missing-images]
 
 Write src/data/weeks/<week_start>.json from Newsletter Bot's events.json.
+Each event image is saved as WebP under public/event-images/.
 --dry-run validates and prints a summary without writing.
---allow-name permits the founder name james / james palmer in the output.`;
+--allow-name permits the founder name james / james palmer in the output.
+--allow-missing-images keeps going when an event has no image_url, and prints a loud warning.`;
 
 export class ImportWeekError extends Error {
   constructor(message) {
@@ -532,27 +544,105 @@ function locationOf(raw) {
   return { area, place };
 }
 
-function normaliseImage(raw, name) {
+function composeCredit(credit, author, licence) {
+  const given = asString(credit);
+  if (given) return /^photo:/i.test(given) ? given : `Photo: ${given}`;
+  if (author && licence) return `Photo: ${author} / ${licence}`;
+  if (author) return `Photo: ${author}`;
+  return '';
+}
+
+function imageFilename(id) {
+  return `${slugify(id)}.webp`;
+}
+
+/** Remote image_url / image.url / img.url, or an image that is already local. */
+function readImageRequest(raw) {
   const img = asRecord(raw.image || raw.img);
-  const url = publishableUrl(img.url);
-  const emoji = firstString(raw.emoji, img.emoji);
-  const bg = safeHex(img.bg);
-  if (!url) {
-    return { image: null, emoji, bg, droppedPhoto: Boolean(asString(img.url)) };
-  }
-  const image = {
-    url,
-    alt: firstString(img.alt, raw.alt, name),
-  };
+  const remoteRaw = firstString(raw.image_url, img.url);
+  const remote = publishableUrl(remoteRaw);
+  const localRaw = asString(img.src);
+  const local = LOCAL_IMAGE.test(localRaw) ? localRaw : '';
   const author = firstString(img.author, img.artist);
-  if (author) image.author = author;
   const licence = firstString(img.licence, img.lic);
-  if (licence) image.licence = licence;
-  const licenceUrl = publishableUrl(img.licence_url || img.licurl);
-  if (licenceUrl) image.licence_url = licenceUrl;
-  const sourcePage = firstString(img.source_page, img.page);
-  if (sourcePage) image.source_page = sourcePage;
-  return { image: pickKeys(image, IMAGE_KEYS), emoji, bg, droppedPhoto: false };
+  return {
+    remote,
+    local,
+    alt: firstString(raw.image_alt, img.alt, raw.alt),
+    credit: composeCredit(firstString(raw.image_credit, img.credit), author, licence),
+    author,
+    licence,
+    licenceUrl: publishableUrl(firstString(img.licence_url, img.licurl)),
+    sourcePage: publishableUrl(firstString(img.source_page, img.page)),
+    width: asNumber(img.width),
+    height: asNumber(img.height),
+    emoji: firstString(raw.emoji, img.emoji),
+    bg: safeHex(img.bg),
+    droppedPhoto: Boolean(remoteRaw) && !remote,
+  };
+}
+
+function imageRecord(picture, src, width, height) {
+  const image = {
+    src,
+    width,
+    height,
+    alt: picture.alt,
+    credit: picture.credit,
+  };
+  if (picture.author) image.author = picture.author;
+  if (picture.licence) image.licence = picture.licence;
+  if (picture.licenceUrl) image.licence_url = picture.licenceUrl;
+  if (picture.sourcePage) image.source_page = picture.sourcePage;
+  return pickKeys(image, IMAGE_KEYS);
+}
+
+async function defaultFetchImage(url) {
+  const response = await fetch(url, {
+    headers: {
+      'User-Agent': IMAGE_USER_AGENT,
+      Accept: 'image/avif,image/webp,image/jpeg,image/png,image/*;q=0.8',
+    },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(20_000),
+  });
+  return {
+    ok: response.ok,
+    status: response.status,
+    contentType: response.headers.get('content-type') || '',
+    bytes: Buffer.from(await response.arrayBuffer()),
+  };
+}
+
+async function toWebp(bytes) {
+  const sharp = (await import('sharp')).default;
+  const rendered = await sharp(bytes, { failOn: 'none' })
+    .rotate()
+    .resize({ width: TARGET_WIDTH, withoutEnlargement: true })
+    .webp({ quality: WEBP_QUALITY, effort: 4 })
+    .toBuffer({ resolveWithObject: true });
+  const width = rendered.info.width || 0;
+  const height = rendered.info.height || 0;
+  if (!width || !height) throw new Error('could not read the image size');
+  return { bytes: rendered.data, width, height };
+}
+
+async function downloadEventImage(url, fetchImage) {
+  let result;
+  try {
+    result = await (fetchImage || defaultFetchImage)(url);
+  } catch (error) {
+    throw new Error(error instanceof Error ? error.message : String(error));
+  }
+  if (!result || result.ok === false) {
+    throw new Error(`${result?.status || 'request failed'} for ${url}`);
+  }
+  const type = asString(result.contentType).split(';')[0].trim().toLowerCase();
+  if (type && !type.startsWith('image/')) throw new Error(`${type || 'not an image'} for ${url}`);
+  const bytes = result.bytes;
+  if (!bytes || bytes.length < 32) throw new Error(`empty image for ${url}`);
+  if (bytes.length > MAX_IMAGE_BYTES) throw new Error(`image is too large (${bytes.length} bytes) for ${url}`);
+  return toWebp(bytes);
 }
 
 function applyTags(raw, parts) {
@@ -637,7 +727,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   const rawUrl = firstString(raw.url, raw.link);
   const url = publishableUrl(rawUrl);
   const resolved = resolveDates(raw, weekStart, weekEnd);
-  const picture = normaliseImage(raw, name);
+  const picture = readImageRequest(raw);
   const palette = PALETTE[index % PALETTE.length];
   const colour = safeHex(raw.colour ?? raw.color) || picture.bg || palette.colour;
   const accent = safeHex(raw.accent) || palette.accent;
@@ -691,13 +781,12 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
     caveat,
     url,
     tags: tags.tags,
-    image: picture.image,
   };
   if (raw.pick === true) event.pick = true;
   if (typeof tags.indoor === 'boolean') event.indoor = tags.indoor;
   const verified = asString(raw.verified_on);
   if (verified) event.verified_on = verified;
-  return pickKeys(event, EVENT_KEYS);
+  return { event: pickKeys(event, EVENT_KEYS), picture };
 }
 
 function dedupeIds(events, also, warnings) {
@@ -784,12 +873,94 @@ export function serialiseWeek(week) {
   return `${JSON.stringify(week, null, 2)}\n`;
 }
 
+function imageGap(label, picture, allowMissingImages) {
+  if (picture.local && !picture.remote) {
+    if (!picture.alt) return { error: `${label} is missing image_alt.` };
+    if (!picture.width || !picture.height) return { error: `${label} is missing image width and height.` };
+    return { reuse: true };
+  }
+  if (!picture.remote) {
+    if (allowMissingImages) return { skip: true };
+    return { error: `${label} is missing image_url.` };
+  }
+  if (!picture.alt) return { error: `${label} is missing image_alt.` };
+  return { download: true };
+}
+
+async function attachImages(items, listName, warnings, options) {
+  const allowMissingImages = Boolean(options.allowMissingImages);
+  const plan = [];
+  const gaps = [];
+  const errors = [];
+
+  items.forEach((item, index) => {
+    const label = `${listName}[${index}] (${item.event.name}${item.event.id ? `, ${item.event.id}` : ''})`;
+    const gap = imageGap(label, item.picture, allowMissingImages);
+    if (gap.error) {
+      errors.push(gap.error);
+      plan.push({ skip: true, event: item.event });
+    } else if (gap.skip) {
+      gaps.push(label);
+      plan.push({ skip: true, event: item.event });
+    } else {
+      plan.push({ ...item, label, reuse: Boolean(gap.reuse) });
+    }
+  });
+
+  if (gaps.length > 0) {
+    warnings.push('WARNING: --allow-missing-images is set. These events have no image, so a blank card would be published:');
+    for (const label of gaps) warnings.push(`WARNING: - ${label}`);
+    warnings.push('WARNING: do not publish until each event has a photo. The site build fails on a missing image.');
+  }
+  if (errors.length > 0) return { events: [], images: [], errors };
+
+  const images = [];
+  const events = [];
+  const settled = await Promise.all(
+    plan.map(async (item) => {
+      if (item.skip) return { event: item.event };
+      if (item.reuse) {
+        return {
+          event: {
+            ...item.event,
+            image: imageRecord(item.picture, item.picture.local, item.picture.width, item.picture.height),
+          },
+        };
+      }
+      try {
+        const webp = await downloadEventImage(item.picture.remote, options.fetchImage);
+        const filename = imageFilename(item.event.id);
+        return {
+          event: {
+            ...item.event,
+            image: imageRecord(item.picture, `/event-images/${filename}`, webp.width, webp.height),
+          },
+          file: { filename, bytes: webp.bytes },
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { error: `${item.label} image could not be downloaded (${message}).` };
+      }
+    }),
+  );
+
+  for (const item of settled) {
+    if (item.error) errors.push(item.error);
+    else {
+      events.push(item.event);
+      if (item.file) images.push(item.file);
+    }
+  }
+  if (errors.length > 0) return { events: [], images: [], errors };
+  return { events, images, errors };
+}
+
 /**
  * @param {unknown} input Parsed events.json or an existing week file.
- * @param {{ allowName?: boolean }} [options]
- * @returns {{ week: { meta: object, events: object[], also_this_week: object[] }, warnings: string[] }}
+ * @param {{ allowName?: boolean, allowMissingImages?: boolean, fetchImage?: (url: string) => Promise<{ ok?: boolean, status?: number, contentType?: string, bytes?: Buffer }> }} [options]
+ * @returns {Promise<{ week: { meta: object, events: object[], also_this_week: object[] }, warnings: string[], images: { filename: string, bytes: Buffer }[] }>}
  */
-export function importWeek(input, options = {}) {
+export async function importWeek(input, options = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new ImportWeekError('Input must be a JSON object.');
   }
@@ -810,23 +981,31 @@ export function importWeek(input, options = {}) {
 
   const events = [];
   input.events.forEach((raw, index) => {
-    const event = normaliseEvent(raw, index, 'events', weekStart, weekEnd, warnings, errors, true);
-    if (event) events.push(event);
+    const result = normaliseEvent(raw, index, 'events', weekStart, weekEnd, warnings, errors, true);
+    if (result) events.push(result);
   });
 
   const also = [];
   const alsoIn = Array.isArray(input.also_this_week) ? input.also_this_week : [];
   alsoIn.forEach((raw, index) => {
-    const event = normaliseEvent(raw, index, 'also_this_week', weekStart, weekEnd, warnings, errors, false);
-    if (event) also.push(event);
+    const result = normaliseEvent(raw, index, 'also_this_week', weekStart, weekEnd, warnings, errors, false);
+    if (result) also.push(result);
   });
 
   if (errors.length > 0) throw new ImportWeekError(formatErrors(errors));
   if (events.length === 0) throw new ImportWeekError('Need at least 1 event.');
 
-  const deduped = dedupeIds(events, also, warnings);
-  const week = { meta, events: deduped.events, also_this_week: deduped.also_this_week };
-  if (FOUNDER_NAME.test(serialiseWeek(week))) {
+  const deduped = dedupeIds(
+    events.map((item) => item.event),
+    also.map((item) => item.event),
+    warnings,
+  );
+  const founderBlob = JSON.stringify({
+    meta,
+    events: events.map((item) => ({ ...item.event, picture: item.picture })),
+    also_this_week: also.map((item) => ({ ...item.event, picture: item.picture })),
+  });
+  if (FOUNDER_NAME.test(founderBlob)) {
     if (!options.allowName) {
       throw new ImportWeekError(
         'Refusing to write: output contains a founder name (james / james palmer). Rephrase that mention, or pass --allow-name if it is intentional.',
@@ -834,7 +1013,17 @@ export function importWeek(input, options = {}) {
     }
     warnings.push('Output contains the founder name; kept because --allow-name was set.');
   }
-  return { week, warnings };
+  const featured = deduped.events.map((event, index) => ({ event, picture: events[index].picture }));
+  const extras = deduped.also_this_week.map((event, index) => ({ event, picture: also[index].picture }));
+  const featuredImages = await attachImages(featured, 'events', warnings, options);
+  const extraImages = await attachImages(extras, 'also_this_week', warnings, options);
+  const imageErrors = [...featuredImages.errors, ...extraImages.errors];
+  if (imageErrors.length > 0) {
+    throw new ImportWeekError(imageErrors.length === 1 ? imageErrors[0] : `Invalid week file:\n${imageErrors.map((error) => `- ${error}`).join('\n')}`);
+  }
+
+  const week = { meta, events: featuredImages.events, also_this_week: extraImages.events };
+  return { week, warnings, images: [...featuredImages.images, ...extraImages.images] };
 }
 
 export function formatSummary({ week, warnings, outputPath, dryRun }) {
@@ -856,12 +1045,13 @@ export function formatSummary({ week, warnings, outputPath, dryRun }) {
 }
 
 export function parseArgs(argv) {
-  const args = { input: '', out: '', dryRun: false, allowName: false, help: false };
+  const args = { input: '', out: '', dryRun: false, allowName: false, allowMissingImages: false, help: false };
   const positionals = [];
   for (let index = 0; index < argv.length; index += 1) {
     const token = argv[index];
     if (token === '--dry-run') args.dryRun = true;
     else if (token === '--allow-name') args.allowName = true;
+    else if (token === '--allow-missing-images') args.allowMissingImages = true;
     else if (token === '--help' || token === '-h') args.help = true;
     else if (token === '--out') {
       const value = argv[index + 1];
@@ -899,19 +1089,29 @@ function defaultOutput(weekStart) {
   return path.join('src', 'data', 'weeks', `${weekStart}.json`);
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help || !args.input) {
     console.error(USAGE);
     process.exit(args.help ? 0 : 1);
   }
   const input = readJson(args.input);
-  const { week, warnings } = importWeek(input, { allowName: args.allowName });
+  const { week, warnings, images } = await importWeek(input, {
+    allowName: args.allowName,
+    allowMissingImages: args.allowMissingImages,
+  });
   const outputPath = args.out || defaultOutput(week.meta.week_start);
   if (!args.dryRun) {
+    const imageRoot = path.resolve('public/event-images');
+    fs.mkdirSync(imageRoot, { recursive: true });
+    for (const image of images) {
+      fs.writeFileSync(path.join(imageRoot, image.filename), image.bytes);
+    }
     fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
     fs.writeFileSync(outputPath, serialiseWeek(week));
   }
+  const loud = warnings.filter((warning) => warning.startsWith('WARNING:'));
+  if (loud.length > 0) console.error(loud.join('\n'));
   console.log(formatSummary({ week, warnings, outputPath, dryRun: args.dryRun }));
 }
 
@@ -923,7 +1123,7 @@ function invokedDirectly() {
 
 if (invokedDirectly()) {
   try {
-    main();
+    await main();
   } catch (error) {
     if (error instanceof ImportWeekError) console.error(`import-week: ${error.message}`);
     else console.error(error);

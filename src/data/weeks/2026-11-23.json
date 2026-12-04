@@ -39,16 +39,16 @@
         "https://www.broadlandradio.co.uk/love-local-articles/christmas-light-switch-ons-2026/"
       ],
       "image": {
-        "url": "https://upload.wikimedia.org/wikipedia/commons/9/94/Sheringham_-_Christmas_decorations_-_geograph.org.uk_-_2728808.jpg",
-        "source_page": "https://commons.wikimedia.org/wiki/File:Sheringham_-_Christmas_decorations_-_geograph.org.uk_-_2728808.jpg",
+        "src": "/event-images/sheringham-christmas-decorations.webp",
+        "width": 800,
+        "height": 550,
+        "alt": "Sheringham's clock tower topped with a white star, with Christmas decorations along the high street",
+        "credit": "Photo: John Salmon / CC BY-SA 2.0",
         "author": "John Salmon",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-        "taken": "2011-12-12",
-        "host": "Wikimedia Commons (geograph.org.uk upload)"
-      },
-      "image_type": "real photo of location (Sheringham clock tower with Christmas decorations, Dec 2011) – CC BY-SA 2.0; NOT this year's parade",
-      "alt": "Sheringham's little clock tower topped with a white star, with Christmas decorations along the high street under a blue sky"
+        "source_page": "https://commons.wikimedia.org/wiki/File:Sheringham_-_Christmas_decorations_-_geograph.org.uk_-_2728808.jpg"
+      }
     },
     {
       "id": "norwich-castle-family-saturday",
@@ -77,16 +77,16 @@
         "https://norwich.mumbler.co.uk/norwich-castle-family-saturday/"
       ],
       "image": {
-        "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Norwich_Castle_Keep_-_geograph.org.uk_-_8319737.jpg",
-        "source_page": "https://commons.wikimedia.org/wiki/File:Norwich_Castle_Keep_-_geograph.org.uk_-_8319737.jpg",
+        "src": "/event-images/norwich-castle-keep.webp",
+        "width": 800,
+        "height": 533,
+        "alt": "Norwich Castle's pale stone keep on its grassy mound under a cloudy sky",
+        "credit": "Photo: Richard Croft / CC BY-SA 2.0",
         "author": "Richard Croft",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-        "taken": "2026-04-28",
-        "host": "Wikimedia Commons (geograph.org.uk upload)"
-      },
-      "image_type": "real photo of venue (Norwich Castle keep exterior, April 2026) – CC BY-SA 2.0; not the Family Saturday event",
-      "alt": "Norwich Castle's pale stone Norman keep on its grassy mound under a cloudy sky"
+        "source_page": "https://commons.wikimedia.org/wiki/File:Norwich_Castle_Keep_-_geograph.org.uk_-_8319737.jpg"
+      }
     },
     {
       "id": "fairhaven-lights-walk",
@@ -115,16 +115,16 @@
         "https://broadsnews.co.uk/fairhaven-christmas-lights-walk/"
       ],
       "image": {
-        "url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/Bridge_over_water_channel%2C_Fairhaven_Water_Garden_-_geograph.org.uk_-_2545125.jpg",
-        "source_page": "https://commons.wikimedia.org/wiki/File:Bridge_over_water_channel,_Fairhaven_Water_Garden_-_geograph.org.uk_-_2545125.jpg",
+        "src": "/event-images/fairhaven-water-garden.webp",
+        "width": 640,
+        "height": 480,
+        "alt": "A wooden footbridge crossing a water channel at Fairhaven Water Garden",
+        "credit": "Photo: Evelyn Simak / CC BY-SA 2.0",
         "author": "Evelyn Simak",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-        "taken": "2011-08-09",
-        "host": "Wikimedia Commons (geograph.org.uk upload)"
-      },
-      "image_type": "real photo of venue (Fairhaven gardens by day, Aug 2011) – CC BY-SA 2.0; NOT the lights trail",
-      "alt": "A little wooden footbridge crossing a water channel between leafy green plants at Fairhaven Water Garden"
+        "source_page": "https://commons.wikimedia.org/wiki/File:Bridge_over_water_channel,_Fairhaven_Water_Garden_-_geograph.org.uk_-_2545125.jpg"
+      }
     },
     {
       "id": "sealife-elf-on-the-shelf",
@@ -155,16 +155,16 @@
         "https://greatyarmouth-support.visitsealife.com/hc/en-us/articles/22895655353501-When-is-SEA-LIFE-Great-Yarmouth-open"
       ],
       "image": {
-        "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/Feeding_the_penguins%2C_Sea_Life%2C_Great_Yarmouth_-_geograph.org.uk_-_7841441.jpg",
-        "source_page": "https://commons.wikimedia.org/wiki/File:Feeding_the_penguins,_Sea_Life,_Great_Yarmouth_-_geograph.org.uk_-_7841441.jpg",
+        "src": "/event-images/sealife-great-yarmouth-penguins.webp",
+        "width": 800,
+        "height": 600,
+        "alt": "A keeper feeding Humboldt penguins on the rocks at SEA LIFE Great Yarmouth",
+        "credit": "Photo: Alan Murray-Rust / CC BY-SA 2.0",
         "author": "Alan Murray-Rust",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-        "taken": "2024-07-27",
-        "host": "Wikimedia Commons (geograph.org.uk upload)"
-      },
-      "image_type": "real photo of venue (penguin feeding at SEA LIFE Great Yarmouth, July 2024) – CC BY-SA 2.0; not the Christmas event",
-      "alt": "A keeper feeding Humboldt penguins on the rocky penguin enclosure at SEA LIFE Great Yarmouth"
+        "source_page": "https://commons.wikimedia.org/wiki/File:Feeding_the_penguins,_Sea_Life,_Great_Yarmouth_-_geograph.org.uk_-_7841441.jpg"
+      }
     },
     {
       "id": "hunstanton-switch-on",
@@ -196,16 +196,16 @@
       ],
       "note": "Elf Passport detail from Hunstanton Town Carnival organiser posts (Facebook mirror ngos1.com); council page confirms date/venue only.",
       "image": {
-        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/The_Green%2C_Hunstanton_-_geograph.org.uk_-_6318567.jpg/1280px-The_Green%2C_Hunstanton_-_geograph.org.uk_-_6318567.jpg",
-        "source_page": "https://commons.wikimedia.org/wiki/File:The_Green,_Hunstanton_-_geograph.org.uk_-_6318567.jpg",
+        "src": "/event-images/hunstanton-green-bandstand.webp",
+        "width": 800,
+        "height": 440,
+        "alt": "The bandstand on Hunstanton's green, with seaside houses behind",
+        "credit": "Photo: habiloid / CC BY-SA 2.0",
         "author": "habiloid",
         "licence": "CC BY-SA 2.0",
         "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
-        "taken": "2019-10-28",
-        "host": "Wikimedia Commons (geograph.org.uk upload)"
-      },
-      "image_type": "real photo of location (bandstand on The Green, Hunstanton, Oct 2019) – CC BY-SA 2.0; not the switch-on",
-      "alt": "The bandstand on Hunstanton's wide green lawn, with seaside houses behind under a soft blue sky"
+        "source_page": "https://commons.wikimedia.org/wiki/File:The_Green,_Hunstanton_-_geograph.org.uk_-_6318567.jpg"
+      }
     }
   ],
   "also_this_week": [
@@ -218,7 +218,18 @@
       "evidence": [
         "https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/christmas-blickling-estate"
       ],
-      "verified": "organiser page"
+      "verified": "organiser page",
+      "image": {
+        "src": "/event-images/blickling-hall-christmas.webp",
+        "width": 800,
+        "height": 418,
+        "alt": "Blickling Hall in winter, with small Christmas trees lining the drive up to the red-brick front",
+        "credit": "Photo: Northmetpit / CC BY-SA 4.0",
+        "author": "Northmetpit",
+        "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Blickling_Hall_at_Christmas_2017.jpg"
+      }
     },
     {
       "name": "More town switch-ons",
@@ -230,7 +241,18 @@
         "https://www.edp24.co.uk/news/26717247.christmas-light-switch-ons-across-norfolk-2026/",
         "https://www.visitnorthnorfolk.com/blog/read/2026/11/christmas-2026-whats-on-and-santas-grottos-in-north-norfolk-b128"
       ],
-      "verified": "press/tourism listings only – not organiser-verified"
+      "verified": "press/tourism listings only – not organiser-verified",
+      "image": {
+        "src": "/event-images/aylsham-market-place.webp",
+        "width": 800,
+        "height": 600,
+        "alt": "Shops and the open market place in the centre of Aylsham",
+        "credit": "Photo: Colin Park / CC BY-SA 2.0",
+        "author": "Colin Park",
+        "licence": "CC BY-SA 2.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source_page": "https://commons.wikimedia.org/wiki/File:Aylsham_Market_Place_-_geograph.org.uk_-_3286393.jpg"
+      }
     }
   ],
   "excluded": [
@@ -278,7 +300,7 @@
   "blockers": [
     "Footer needs Little Weekender's legal business postal address (red placeholder) – required before any send.",
     "Unsubscribe uses Brevo's {{ unsubscribe }} tag; confirm in Brevo preview and that list 3 contacts have documented opt-in consent.",
-    "Images are Wikimedia Commons CC BY-SA 2.0 photos hot-linked from upload.wikimedia.org with credits; none show this year's events. Consider uploading to Brevo gallery before send.",
+    "Images are local WebP copies of openly licensed photos, with credits. None show this year's events.",
     "Fairhaven 28 Nov slot availability and SEA LIFE grotto availability/closing times not readable (JS booking) – recheck Sunday.",
     "Hunstanton start time differs between listings (10am vs 1pm); lights 5pm consistent.",
     "Sunday 22 Nov recheck: cancellations/weather, Fairhaven sell-out, Norwich Castle theme."

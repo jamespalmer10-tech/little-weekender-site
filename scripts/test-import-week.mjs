@@ -1,11 +1,25 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ImportWeekError, importWeek } from './import-week.mjs';
+import sharp from 'sharp';
+import { ImportWeekError, importWeek as importWeekRaw } from './import-week.mjs';
+
+const tinyPng = await sharp({
+  create: { width: 24, height: 16, channels: 3, background: '#336699' },
+}).png().toBuffer();
+
+async function fakeFetch() {
+  return { ok: true, status: 200, contentType: 'image/png', bytes: tinyPng };
+}
+
+function importWeek(input, options = {}) {
+  return importWeekRaw(input, { fetchImage: fakeFetch, ...options });
+}
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixturePath = path.join(root, 'scripts/fixtures/2026-11-30-events.json');
@@ -52,6 +66,9 @@ function botEvent(overrides = {}) {
     price: 'Free',
     age: 'All ages',
     url: 'https://example.com/event',
+    image_url: 'https://example.com/photo.png',
+    image_alt: 'A test photo of the event',
+    image_credit: 'Photo: Tester / CC BY 4.0',
     ...overrides,
   };
 }
@@ -73,10 +90,26 @@ function runCli(args) {
   });
 }
 
-test('maps the 30 Nov 2026 newsletter export and strips internal fields', () => {
+function runCliAsync(args) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [scriptPath, ...args], { cwd: root });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
+    });
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+test('maps the 30 Nov 2026 newsletter export and strips internal fields', async () => {
   const raw = readJson(fixturePath);
-  const { week, warnings } = importWeek(raw);
-  const again = importWeek(week);
+  await assert.rejects(importWeek(raw), /missing image_url/);
+  const { week, warnings } = await importWeek(raw, { allowMissingImages: true });
+  const again = await importWeek(week, { allowMissingImages: true });
 
   assert.equal(week.meta.week_start, '2026-11-30');
   assert.equal(week.meta.week_end, '2026-12-06');
@@ -107,8 +140,12 @@ test('maps the 30 Nov 2026 newsletter export and strips internal fields', () => 
   assert.equal(woolly.booking, 'No booking needed');
   assert.equal(woolly.url, raw.events[0].url);
   assert.deepEqual(woolly.dates, WEEK);
-  assert.equal(woolly.image.url, raw.events[0].img.url);
+  assert.equal(woolly.image.src, '/event-images/blickling-woolly.webp');
+  assert.equal(Object.hasOwn(woolly.image, 'url'), false);
   assert.equal(woolly.image.alt, raw.events[0].img.alt);
+  assert.equal(woolly.image.credit, 'Photo: Philip Halling / CC BY-SA 2.0');
+  assert.equal(woolly.image.width, 24);
+  assert.equal(woolly.image.height, 16);
   assert.equal(woolly.image.author, 'Philip Halling');
   assert.equal(woolly.image.licence, 'CC BY-SA 2.0');
   assert.equal(woolly.image.licence_url, 'https://creativecommons.org/licenses/by-sa/2.0');
@@ -174,6 +211,11 @@ test('maps the 30 Nov 2026 newsletter export and strips internal fields', () => 
     warnings.some((warning) => warning.includes('Check when you book')),
     true,
   );
+  assert.match(warnings.join('\n'), /WARNING: --allow-missing-images/);
+  assert.match(warnings.join('\n'), /highlodge-elf/);
+  assert.match(warnings.join('\n'), /luminate-sandringham/);
+  assert.match(warnings.join('\n'), /sealife-santa/);
+  assert.equal(JSON.stringify(week).includes('upload.wikimedia.org'), false);
 
   for (const event of [...week.events, ...week.also_this_week]) {
     for (const date of event.dates) {
@@ -184,10 +226,10 @@ test('maps the 30 Nov 2026 newsletter export and strips internal fields', () => 
   assert.deepEqual(again.week, week);
 });
 
-test('keeps an explicit dates array and strips fields the loader must not publish', () => {
+test('keeps an explicit dates array and strips fields the loader must not publish', async () => {
   const normalised = readJson(path.join(root, 'src/data/weeks/2026-11-30.json'));
-  const { week } = importWeek(normalised);
-  const again = importWeek(week);
+  const { week } = await importWeek(normalised);
+  const again = await importWeek(week);
 
   assert.equal(week.events.length, normalised.events.length);
   assert.deepEqual(week.events[0].dates, normalised.events[0].dates);
@@ -201,17 +243,18 @@ test('keeps an explicit dates array and strips fields the loader must not publis
   assert.deepEqual(again.week, week);
 
   const earlier = readJson(path.join(root, 'src/data/weeks/2026-11-23.json'));
-  const imported = importWeek(earlier);
-  assert.equal(imported.week.events[0].image.alt, earlier.events[0].alt);
+  const imported = await importWeek(earlier);
+  assert.equal(imported.week.events[0].image.alt, earlier.events[0].image.alt);
+  assert.equal(imported.week.events[0].image.src, earlier.events[0].image.src);
   assert.equal(imported.week.events[0].image.author, 'John Salmon');
   assert.equal(JSON.stringify(imported.week).includes('founder approval'), false);
   assert.equal(JSON.stringify(imported.week).includes('unsubscribe'), false);
   assertNoForbiddenKeys(imported.week);
-  assert.deepEqual(importWeek(imported.week).week, imported.week);
+  assert.deepEqual((await importWeek(imported.week)).week, imported.week);
 });
 
-test('expands daily and weekend windows inside the issue week', () => {
-  const daily = importWeek(
+test('expands daily and weekend windows inside the issue week', async () => {
+  const daily = await importWeek(
     botWeek([
       botEvent({
         id: 'daily',
@@ -222,7 +265,7 @@ test('expands daily and weekend windows inside the issue week', () => {
   );
   assert.deepEqual(daily.week.events[0].dates, WEEK);
 
-  const weekends = importWeek(
+  const weekends = await importWeek(
     botWeek([
       botEvent({
         id: 'weekends',
@@ -237,12 +280,12 @@ test('expands daily and weekend windows inside the issue week', () => {
   assert.deepEqual(weekends.week.events[0].dates, ['2026-12-05', '2026-12-06']);
   assert.equal(weekends.week.events[0].caveat, 'Bring a coat.');
 
-  const span = importWeek(
+  const span = await importWeek(
     botWeek([botEvent({ id: 'span', day: '2026-12-01', when: 'Open 5-6 Dec' })]),
   );
   assert.deepEqual(span.week.events[0].dates, ['2026-12-05', '2026-12-06']);
 
-  const clipped = importWeek(
+  const clipped = await importWeek(
     botWeek([
       botEvent({
         id: 'clipped',
@@ -257,12 +300,12 @@ test('expands daily and weekend windows inside the issue week', () => {
     true,
   );
 
-  const priced = importWeek(botWeek([botEvent({ price: '£4 entry', age: 'Ages 3–5' })]));
+  const priced = await importWeek(botWeek([botEvent({ price: '£4 entry', age: 'Ages 3–5' })]));
   assert.equal(priced.week.events[0].price_tier, 'under5');
   assert.equal(priced.week.events[0].age_min, 3);
   assert.equal(priced.week.events[0].age_max, 5);
 
-  const renamed = importWeek(
+  const renamed = await importWeek(
     botWeek([
       botEvent({ id: 'same', title: 'First' }),
       botEvent({ id: 'same', title: 'Second', day: '2026-12-04' }),
@@ -274,29 +317,29 @@ test('expands daily and weekend windows inside the issue week', () => {
   );
 });
 
-test('rejects invalid weeks and a founder name', () => {
-  assert.throws(() => importWeek(botWeek([])), /at least 1 event/);
-  assert.throws(() => importWeek({ window: '2026-13-01..2026-13-07', subject: 'Test', events: [botEvent()] }), /not a real calendar date/);
-  assert.throws(() => importWeek(botWeek([botEvent()], { window: '2026-12-06..2026-11-30' })), /before week_start/);
-  assert.throws(() => importWeek(botWeek([botEvent({ title: '  ' })])), /missing a title/);
-  assert.throws(() => importWeek(botWeek([botEvent({ town: '' })])), /missing a town/);
-  assert.throws(() => importWeek(botWeek([botEvent({ price: '' })])), /missing a price/);
-  assert.throws(() => importWeek(botWeek([botEvent({ age: '' })])), /missing an age/);
-  assert.throws(() => importWeek(botWeek([botEvent({ url: 'javascript:alert(1)' })])), /invalid url/);
-  assert.throws(() => importWeek(botWeek([botEvent({ title: 'A walk with James' })])), /founder name/);
-  assert.throws(
-    () => importWeek(botWeek([botEvent({ img: { url: 'https://example.com/a.jpg', alt: 'Hall', author: 'James Palmer' } })])),
+test('rejects invalid weeks and a founder name', async () => {
+  await assert.rejects(importWeek(botWeek([])), /at least 1 event/);
+  await assert.rejects(importWeek({ window: '2026-13-01..2026-13-07', subject: 'Test', events: [botEvent()] }), /not a real calendar date/);
+  await assert.rejects(importWeek(botWeek([botEvent()], { window: '2026-12-06..2026-11-30' })), /before week_start/);
+  await assert.rejects(importWeek(botWeek([botEvent({ title: '  ' })])), /missing a title/);
+  await assert.rejects(importWeek(botWeek([botEvent({ town: '' })])), /missing a town/);
+  await assert.rejects(importWeek(botWeek([botEvent({ price: '' })])), /missing a price/);
+  await assert.rejects(importWeek(botWeek([botEvent({ age: '' })])), /missing an age/);
+  await assert.rejects(importWeek(botWeek([botEvent({ url: 'javascript:alert(1)' })])), /invalid url/);
+  await assert.rejects(importWeek(botWeek([botEvent({ title: 'A walk with James' })])), /founder name/);
+  await assert.rejects(
+    importWeek(botWeek([botEvent({ img: { url: 'https://example.com/a.jpg', alt: 'Hall', author: 'James Palmer' } })])),
     /founder name/,
   );
 
-  const allowed = importWeek(botWeek([botEvent({ title: 'A walk with James' })]), { allowName: true });
+  const allowed = await importWeek(botWeek([botEvent({ title: 'A walk with James' })]), { allowName: true });
   assert.equal(allowed.week.events[0].name, 'A walk with James');
   assert.equal(allowed.warnings.some((warning) => warning.includes('--allow-name')), true);
 
-  const jameson = importWeek(botWeek([botEvent({ title: 'Jameson Hall crafts', town: 'Norwich' })]));
+  const jameson = await importWeek(botWeek([botEvent({ title: 'Jameson Hall crafts', town: 'Norwich' })]));
   assert.equal(jameson.week.events[0].name, 'Jameson Hall crafts');
 
-  const stripped = importWeek(
+  const stripped = await importWeek(
     botWeek([
       botEvent({
         url: 'https://example.com/event?utm_content=secret&ok=1',
@@ -313,7 +356,7 @@ test('rejects invalid weeks and a founder name', () => {
 
   const errors = [];
   try {
-    importWeek(
+    await importWeek(
       botWeek([
         botEvent({ id: 'one', price: '' }),
         botEvent({ id: 'two', url: 'notaurl', title: 'Second event' }),
@@ -327,55 +370,189 @@ test('rejects invalid weeks and a founder name', () => {
   assert.equal(errors[0].includes('invalid url'), true);
 });
 
-test('dry-run prints a summary and does not write', () => {
+test('requires a local image: valid photo, missing url, missing alt, failed download', async () => {
+  const valid = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'picnic',
+        image_url: 'https://example.com/picnic.png',
+        image_alt: 'Children at a picnic on the green',
+        image_credit: 'Photo: Ada Lovelace / CC BY 4.0',
+      }),
+    ]),
+  );
+  assert.equal(valid.week.events[0].image.src, '/event-images/picnic.webp');
+  assert.equal(valid.week.events[0].image.alt, 'Children at a picnic on the green');
+  assert.equal(valid.week.events[0].image.credit, 'Photo: Ada Lovelace / CC BY 4.0');
+  assert.equal(valid.week.events[0].image.width, 24);
+  assert.equal(valid.week.events[0].image.height, 16);
+  assert.equal(Object.hasOwn(valid.week.events[0].image, 'url'), false);
+  assert.equal(valid.images[0].filename, 'picnic.webp');
+  assert.equal(valid.images[0].bytes.slice(0, 4).toString('ascii'), 'RIFF');
+  assert.equal(JSON.stringify(valid.week).includes('example.com/picnic'), false);
+
+  const kept = await importWeek(
+    botWeek([
+      botEvent({
+        image_url: '',
+        image_alt: '',
+        image_credit: '',
+        img: {
+          url: 'https://example.com/hall.jpg',
+          alt: 'The hall from the lawn',
+          author: 'Ada Lovelace',
+          licence: 'CC BY 4.0',
+          licence_url: 'https://creativecommons.org/licenses/by/4.0',
+          source_page: 'https://commons.wikimedia.org/wiki/File:Hall.jpg',
+        },
+      }),
+    ]),
+  );
+  assert.equal(kept.week.events[0].image.alt, 'The hall from the lawn');
+  assert.equal(kept.week.events[0].image.author, 'Ada Lovelace');
+  assert.equal(kept.week.events[0].image.credit, 'Photo: Ada Lovelace / CC BY 4.0');
+  assert.equal(Object.hasOwn(kept.week.events[0].image, 'url'), false);
+
+  await assert.rejects(
+    importWeek(botWeek([botEvent({ id: 'bare-trail', title: 'Bare trail', image_url: '', image_alt: '', image_credit: '' })])),
+    /bare-trail[\s\S]*missing image_url/,
+  );
+  await assert.rejects(
+    importWeek(botWeek([botEvent({ id: 'no-alt', title: 'No alt', image_alt: '' })])),
+    /no-alt[\s\S]*missing image_alt/,
+  );
+  await assert.rejects(
+    importWeek(botWeek([botEvent({ id: 'gone', title: 'Gone photo' })]), {
+      fetchImage: async () => ({ ok: false, status: 404, contentType: 'text/plain', bytes: Buffer.from('missing') }),
+    }),
+    /gone[\s\S]*could not be downloaded/,
+  );
+
+  const skipped = await importWeek(
+    botWeek([botEvent({ id: 'gap', title: 'Gap event', image_url: '', image_alt: '', image_credit: '' })]),
+    { allowMissingImages: true },
+  );
+  assert.equal(skipped.week.events[0].image, undefined);
+  assert.match(skipped.warnings.join('\n'), /WARNING: --allow-missing-images/);
+  assert.match(skipped.warnings.join('\n'), /gap/);
+});
+
+test('dry-run of a week with missing images fails and does not write', () => {
   const weekFile = path.join(root, 'src/data/weeks/2026-11-30.json');
   const before = fs.readFileSync(weekFile);
   const result = runCli([fixturePath, '--dry-run']);
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Week: 2026-11-30 \.\. 2026-12-06/);
-  assert.match(result.stdout, /Events: 6/);
-  assert.match(result.stdout, /Also this week: 2/);
-  assert.match(result.stdout, /Warnings:/);
-  assert.match(result.stdout, /Dry run: no file written/);
-  assert.match(result.stdout, /src\/data\/weeks\/2026-11-30\.json/);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /missing image_url/);
+  assert.match(result.stderr, /highlodge-elf/);
+  assert.match(result.stderr, /luminate-sandringham/);
+  assert.match(result.stderr, /sealife-santa/);
+  assert.equal(fs.existsSync(path.join(root, 'src/data/weeks/from-dry-run.json')), false);
   assert.equal(fs.readFileSync(weekFile).equals(before), true);
-  assert.equal(result.stdout.includes('james'), false);
 });
 
-test('the CLI writes pretty JSON and exits non-zero on bad input', () => {
+function listen(png) {
+  return new Promise((resolve) => {
+    const server = createServer((req, res) => {
+      if ((req.url || '').startsWith('/missing')) {
+        res.statusCode = 404;
+        res.end('missing');
+        return;
+      }
+      res.statusCode = 200;
+      res.setHeader('content-type', 'image/png');
+      res.end(png);
+    });
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+test('the CLI writes a local WebP and exits non-zero on bad input', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'import-week-'));
+  const server = await listen(tinyPng);
+  const port = server.address().port;
+  const photo = `http://127.0.0.1:${port}/photo.png`;
+  const imageFile = path.join(root, 'public/event-images/cli-picnic.webp');
   try {
     const out = path.join(dir, 'week.json');
-    const written = runCli([fixturePath, '--out', out]);
+    const payload = botWeek([
+      botEvent({
+        id: 'cli-picnic',
+        title: 'CLI picnic',
+        image_url: photo,
+        image_alt: 'A picnic on the green',
+        image_credit: 'Photo: Tester / CC BY 4.0',
+      }),
+    ]);
+    const input = path.join(dir, 'events.json');
+    fs.writeFileSync(input, JSON.stringify(payload));
+    const written = await runCliAsync([input, '--out', out]);
     assert.equal(written.status, 0, written.stderr);
     assert.match(written.stdout, /Wrote /);
     const text = fs.readFileSync(out, 'utf8');
     assert.equal(text.endsWith('\n'), true);
     assert.equal(text.includes('\n  "meta"'), true);
     const parsed = JSON.parse(text);
-    assert.deepEqual(parsed, importWeek(readJson(fixturePath)).week);
+    const imported = await importWeekRaw(payload);
+    assert.deepEqual(parsed, imported.week);
+    assert.equal(parsed.events[0].image.src, '/event-images/cli-picnic.webp');
+    assert.equal(parsed.events[0].image.alt, 'A picnic on the green');
+    assert.equal(Object.hasOwn(parsed.events[0].image, 'url'), false);
+    assert.equal(text.includes(photo), false);
+    const saved = fs.readFileSync(imageFile);
+    assert.equal(saved.slice(0, 4).toString('ascii'), 'RIFF');
 
-    const missing = runCli([path.join(dir, 'missing.json')]);
+    const missing = await runCliAsync([path.join(dir, 'missing.json')]);
     assert.notEqual(missing.status, 0);
     assert.match(missing.stderr, /File not found/);
 
     const bad = path.join(dir, 'bad.json');
     fs.writeFileSync(bad, '{');
-    const invalid = runCli([bad]);
+    const invalid = await runCliAsync([bad]);
     assert.notEqual(invalid.status, 0);
     assert.match(invalid.stderr, /Could not parse JSON/);
 
     const named = path.join(dir, 'named.json');
-    fs.writeFileSync(named, JSON.stringify(botWeek([botEvent({ title: 'Hello James' })])));
-    const refused = runCli([named, '--out', path.join(dir, 'nope.json')]);
+    fs.writeFileSync(named, JSON.stringify(botWeek([botEvent({ title: 'Hello James', image_url: photo })])));
+    const refused = await runCliAsync([named, '--out', path.join(dir, 'nope.json')]);
     assert.notEqual(refused.status, 0);
     assert.match(refused.stderr, /founder name/);
     assert.equal(fs.existsSync(path.join(dir, 'nope.json')), false);
 
-    const allowed = runCli([named, '--allow-name', '--out', path.join(dir, 'yes.json')]);
+    const allowed = await runCliAsync([named, '--allow-name', '--out', path.join(dir, 'yes.json')]);
     assert.equal(allowed.status, 0, allowed.stderr);
     assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'yes.json'), 'utf8')).events[0].name, 'Hello James');
+
+    const noAlt = path.join(dir, 'no-alt.json');
+    fs.writeFileSync(noAlt, JSON.stringify(botWeek([botEvent({ id: 'cli-no-alt', title: 'No alt', image_url: photo, image_alt: '' })])));
+    const altResult = await runCliAsync([noAlt, '--out', path.join(dir, 'no-alt-out.json')]);
+    assert.notEqual(altResult.status, 0);
+    assert.match(altResult.stderr, /cli-no-alt[\s\S]*missing image_alt/);
+    assert.equal(fs.existsSync(path.join(dir, 'no-alt-out.json')), false);
+
+    const noImage = path.join(dir, 'no-image.json');
+    fs.writeFileSync(
+      noImage,
+      JSON.stringify(botWeek([botEvent({ id: 'cli-no-image', title: 'No image', image_url: '', image_alt: '', image_credit: '' })])),
+    );
+    const imageResult = await runCliAsync([noImage, '--out', path.join(dir, 'no-image-out.json')]);
+    assert.notEqual(imageResult.status, 0);
+    assert.match(imageResult.stderr, /cli-no-image[\s\S]*missing image_url/);
+
+    const failed = path.join(dir, 'failed.json');
+    fs.writeFileSync(
+      failed,
+      JSON.stringify(botWeek([botEvent({ id: 'cli-failed', title: 'Failed download', image_url: `http://127.0.0.1:${port}/missing.png` })])),
+    );
+    const failedResult = await runCliAsync([failed, '--out', path.join(dir, 'failed-out.json')]);
+    assert.notEqual(failedResult.status, 0);
+    assert.match(failedResult.stderr, /cli-failed[\s\S]*could not be downloaded/);
+    assert.equal(fs.existsSync(path.join(dir, 'failed-out.json')), false);
+    assert.equal(fs.existsSync(path.join(root, 'public/event-images/cli-failed.webp')), false);
   } finally {
+    server.close();
+    fs.rmSync(imageFile, { force: true });
+    fs.rmSync(path.join(root, 'public/event-images/cli-picnic.webp'), { force: true });
+    fs.rmSync(path.join(root, 'public/event-images/test-event.webp'), { force: true });
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

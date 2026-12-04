@@ -370,6 +370,35 @@ test('rejects invalid weeks and a founder name', async () => {
   assert.equal(errors[0].includes('invalid url'), true);
 });
 
+test('resolves lat/lng from the venue lookup and flags an unknown venue', async () => {
+  const resolved = await importWeek(
+    botWeek([botEvent({ town: 'Blickling, nr Aylsham', title: 'A day at Blickling Hall' })]),
+  );
+  assert.equal(resolved.week.events[0].lat, 52.8117);
+  assert.equal(resolved.week.events[0].lng, 1.2318);
+  assert.equal(
+    resolved.warnings.some((warning) => warning.includes('venue is not in the lookup')),
+    false,
+  );
+
+  const explicit = await importWeek(botWeek([botEvent({ lat: 52.5, lng: 1.2, town: 'Atlantis' })]));
+  assert.equal(explicit.week.events[0].lat, 52.5);
+  assert.equal(explicit.week.events[0].lng, 1.2);
+
+  const unknown = await importWeek(botWeek([botEvent({ town: 'Atlantis' })]));
+  assert.equal(unknown.week.events[0].lat, undefined);
+  assert.equal(
+    unknown.warnings.some((warning) => warning.includes('venue is not in the lookup')),
+    true,
+  );
+
+  const fixture = await importWeek(readJson(fixturePath), { allowMissingImages: true });
+  for (const event of [...fixture.week.events, ...fixture.week.also_this_week]) {
+    assert.equal(typeof event.lat, 'number', event.name);
+    assert.equal(typeof event.lng, 'number', event.name);
+  }
+});
+
 test('requires a local image: valid photo, missing url, missing alt, failed download', async () => {
   const valid = await importWeek(
     botWeek([

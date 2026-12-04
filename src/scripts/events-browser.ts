@@ -1,3 +1,7 @@
+import { distanceMiles, hubLabel, matchTown } from '../data/areas.ts';
+import { eventsSearchEvent, formatMiles } from '../lib/location-search.ts';
+import { trackUmami } from './umami';
+
 const AGE_BANDS: Record<string, [number, number]> = {
   babies: [0, 1],
   toddlers: [1, 3],
@@ -161,7 +165,14 @@ function sortCards(cards: HTMLElement[], sort: string) {
   for (const card of ranked) parent.append(card);
 }
 
-export function bindEventsBrowser() {
+export interface EventPoint {
+  lat: number;
+  lng: number;
+  hub: string;
+  town: string;
+}
+
+export function bindEventsBrowser(points: Record<string, EventPoint> = {}) {
   const root = document.querySelector<HTMLElement>('[data-events]');
   const form = document.querySelector<HTMLFormElement>('#event-filters');
   if (!root || !form) return;
@@ -171,6 +182,7 @@ export function bindEventsBrowser() {
   const badge = document.querySelector<HTMLElement>('#filter-badge');
   const active = document.querySelector<HTMLElement>('#active-filters');
   const empty = document.querySelector<HTMLElement>('#no-results');
+  const nearbyNote = document.querySelector<HTMLElement>('#events-nearby');
   const sheet = document.querySelector<HTMLElement>('#filters');
   const openButton = document.querySelector<HTMLButtonElement>('#filters-open');
   const closeButton = document.querySelector<HTMLButtonElement>('#filters-close');
@@ -196,6 +208,23 @@ export function bindEventsBrowser() {
     return chips;
   };
 
+  let trackTimer = 0;
+  let lastTracked = '';
+  const scheduleTrack = (filters: ReturnType<typeof readParams>, shown: number) => {
+    const active = Boolean(
+      filters.q || filters.when || filters.date || filters.area || filters.age || filters.price || filters.tags.length > 0,
+    );
+    if (!active) return;
+    const payload = eventsSearchEvent(filters.q, shown);
+    const signature = JSON.stringify(payload);
+    if (!payload || signature === lastTracked) return;
+    window.clearTimeout(trackTimer);
+    trackTimer = window.setTimeout(() => {
+      lastTracked = signature;
+      trackUmami('location_search', payload);
+    }, 400);
+  };
+
   const render = (params: URLSearchParams, updateUrl: boolean) => {
     const filters = readParams(params);
     let shown = 0;
@@ -204,11 +233,63 @@ export function bindEventsBrowser() {
       card.hidden = !match;
       if (match) shown += 1;
     }
-    sortCards(cards.filter((card) => !card.hidden), filters.sort);
+    const place = filters.q ? matchTown(filters.q) : null;
+    const directShown = shown;
+    if (place && shown === 0) {
+      const relaxed = { ...filters, q: '' };
+      shown = 0;
+      for (const card of cards) {
+        const point = points[card.dataset.id ?? ''];
+        const match = point?.hub === place.hub && cardMatches(card, relaxed, today);
+        card.hidden = !match;
+        if (match) shown += 1;
+      }
+    }
+    const nearby = Boolean(place && directShown === 0);
+    if (place) {
+      const origin = { lat: place.lat, lng: place.lng };
+      const visible = cards.filter((card) => !card.hidden);
+      visible.sort((a, b) => {
+        const aPoint = points[a.dataset.id ?? ''];
+        const bPoint = points[b.dataset.id ?? ''];
+        const aMiles = aPoint ? distanceMiles(origin, aPoint) : Number.POSITIVE_INFINITY;
+        const bMiles = bPoint ? distanceMiles(origin, bPoint) : Number.POSITIVE_INFINITY;
+        return aMiles - bMiles || (a.dataset.sortName ?? '').localeCompare(b.dataset.sortName ?? '', 'en-GB');
+      });
+      const parent = cards[0]?.parentElement;
+      if (parent) {
+        for (const card of visible) parent.append(card);
+      }
+      for (const card of cards) {
+        const existing = card.querySelector<HTMLElement>('.d-card__miles');
+        const point = points[card.dataset.id ?? ''];
+        if (card.hidden || !point) {
+          existing?.remove();
+          continue;
+        }
+        const note = existing ?? document.createElement('p');
+        note.className = 'd-card__miles';
+        note.textContent = formatMiles(distanceMiles(origin, point));
+        if (!existing) card.append(note);
+      }
+    } else {
+      sortCards(cards.filter((card) => !card.hidden), filters.sort);
+      for (const card of cards) card.querySelector('.d-card__miles')?.remove();
+    }
     const noun = shown === 1 ? 'event' : 'events';
     if (count) count.textContent = `${shown} ${noun}`;
     if (applyButton) applyButton.textContent = `Show ${shown} ${noun}`;
     if (empty) empty.hidden = shown !== 0;
+    if (nearbyNote) {
+      if (nearby && place) {
+        nearbyNote.hidden = false;
+        nearbyNote.textContent = `Nothing in ${place.town} this week — here's what's on nearby in ${hubLabel(place.hub)}`;
+      } else {
+        nearbyNote.hidden = true;
+        nearbyNote.textContent = '';
+      }
+    }
+    scheduleTrack(filters, shown);
     if (dateField) dateField.hidden = filters.when !== 'date';
     const chips = chipButtons(filters);
     const filterCount = chips.filter((chip) => chip.key !== 'q').length;

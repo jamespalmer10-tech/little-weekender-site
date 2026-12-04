@@ -1,0 +1,60 @@
+---
+import type { DayOut } from '../lib/location-search.ts';
+
+interface Props {
+  items: DayOut[];
+}
+
+const { items } = Astro.props;
+const indexJson = JSON.stringify(items).replace(/</g, '\\u003c');
+---
+
+<form class="where" id="where-form" action="/events" method="get" role="search">
+  <label class="where__label" for="where-norfolk">Where in Norfolk?</label>
+  <div class="where__row">
+    <div class="where__field">
+      <input
+        id="where-norfolk"
+        type="search"
+        name="q"
+        placeholder="Town, village or postcode"
+        autocomplete="off"
+        spellcheck="false"
+        enterkeyhint="search"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="where-suggestions"
+        aria-describedby="where-status"
+      />
+      <ul id="where-suggestions" class="where__suggestions" role="listbox" hidden></ul>
+    </div>
+    <button class="button button--ghost where__locate" id="use-my-location" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="12" cy="12" r="3.15" fill="currentColor"></circle>
+        <circle cx="12" cy="12" r="7.25" fill="none" stroke="currentColor" stroke-width="2"></circle>
+        <path
+          d="M12 2.25v2.6M12 19.15v2.6M2.25 12h2.6M19.15 12h2.6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"></path>
+      </svg>
+      Use my location
+    </button>
+    <button class="button" type="submit">Find days out</button>
+  </div>
+  <p id="where-status" class="where__status" role="status" aria-live="polite"></p>
+</form>
+<div id="where-results" class="where-results" aria-live="polite" hidden>
+  <h2 id="where-results-title">Days out</h2>
+  <p id="where-results-note" class="where-results__note" hidden></p>
+  <ol id="where-results-list"></ol>
+</div>
+<script type="application/json" id="day-out-index" set:html={indexJson}></script>
+<script>
+  import { bindLocationSearch } from '../scripts/location-search';
+  const node = document.getElementById('day-out-index');
+  const items = JSON.parse(node?.textContent || '[]');
+  bindLocationSearch(items);
+</script>

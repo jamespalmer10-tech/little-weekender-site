@@ -1,11 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 import DiscoveryCard from '../components/DiscoveryCard.astro';
+import LocationSearch from '../components/LocationSearch.astro';
 import SignupSection from '../components/SignupSection.astro';
-import { formatWeekRange, getCurrentWeek, getHomepageEvents } from '../lib/weeks';
+import { eventsToDayOuts, guidesToDayOuts } from '../lib/day-outs';
+import { formatWeekRange, getCurrentWeek, getHomepageEvents, getUpcomingEvents } from '../lib/weeks';
 
 const week = getCurrentWeek();
 const events = getHomepageEvents();
+const dayOuts = [...eventsToDayOuts(getUpcomingEvents()), ...guidesToDayOuts()];
 const description =
   'The best family days out and events in Norfolk for children aged 0–10, picked every week. Free weekly email.';
 const chips = [
@@ -22,11 +25,7 @@ const chips = [
     <p class="eyebrow">Norfolk · ages 0–10</p>
     <h1>Find a family day out in Norfolk</h1>
     <p class="lede">From free trails to rainy-day ideas, find something to do with the kids this weekend.</p>
-    <form class="search" action="/events" method="get" role="search">
-      <label class="visually-hidden" for="home-q">Search events</label>
-      <input id="home-q" type="search" name="q" placeholder="Search events, places, towns…" autocomplete="off" />
-      <button class="button" type="submit">Search</button>
-    </form>
+    <LocationSearch items={dayOuts} />
     <ul class="chips">
       {
         chips.map((chip) => (

@@ -1,9 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import DiscoveryCard from '../../components/DiscoveryCard.astro';
+import { eventPoints } from '../../lib/day-outs';
 import { getUpcomingEvents } from '../../lib/weeks';
 
 const events = getUpcomingEvents();
+const pointsJson = JSON.stringify(eventPoints(events)).replace(/</g, '\\u003c');
 const areas = [...new Map(events.filter((event) => event.area_slug).map((event) => [event.area_slug, event.area_label])).entries()].sort(
   (a, b) => a[1].localeCompare(b[1], 'en-GB'),
 );
@@ -176,6 +178,7 @@ const types = [
 
     <div class="events-results">
       <div id="active-filters" class="active-filters" hidden></div>
+      <p id="events-nearby" class="events-nearby" role="status" hidden></p>
       <div class="card-grid" data-events>
         {events.map((event) => <DiscoveryCard event={event} />)}
       </div>
@@ -188,8 +191,10 @@ const types = [
     </div>
   </div>
 
+  <script type="application/json" id="event-points" set:html={pointsJson}></script>
   <script>
     import { bindEventsBrowser } from '../../scripts/events-browser';
-    bindEventsBrowser();
+    const raw = document.getElementById('event-points')?.textContent ?? '{}';
+    bindEventsBrowser(JSON.parse(raw));
   </script>
 </Base>

@@ -8,8 +8,11 @@
  */
 
 export interface EventImage {
-  url: string;
+  src: string;
+  width: number;
+  height: number;
   alt: string;
+  credit: string;
   author: string;
   licence: string;
   licence_url: string;
@@ -230,13 +233,21 @@ export function inferDiscoveryTags(parts: string[]): { tags: string[]; indoor: b
   return { tags, indoor };
 }
 
-function normalizeImage(raw: unknown, fallbackAlt: string): EventImage | null {
+const LOCAL_IMAGE = /^\/event-images\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/;
+
+function normalizeImage(raw: unknown): EventImage | null {
   const row = asRecord(raw);
-  const url = safeUrl(row.url);
-  if (!url) return null;
+  const src = asString(row.src);
+  const alt = asString(row.alt);
+  const width = asNumber(row.width);
+  const height = asNumber(row.height);
+  if (!LOCAL_IMAGE.test(src) || !alt || !width || !height) return null;
   return {
-    url,
-    alt: asString(row.alt) || fallbackAlt,
+    src,
+    width,
+    height,
+    alt,
+    credit: asString(row.credit),
     author: asString(row.author),
     licence: asString(row.licence),
     licence_url: safeUrl(row.licence_url),
@@ -275,7 +286,7 @@ function applyDiscovery(
     age_label,
     tags,
     indoor,
-    image: normalizeImage(row.image, asString(row.alt) || event.name),
+    image: normalizeImage(row.image),
   };
 }
 

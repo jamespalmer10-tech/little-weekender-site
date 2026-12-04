@@ -20,6 +20,8 @@ The importer accepts Newsletter Bot's export (`issue`, `window`, `subject`, `pre
 
 It exits with an error when the week dates are not real ISO dates, there is no event, an event is missing a title, town, price, or age, or a link is not `http` or `https`. It strips `evidence`, `considered_not_used`, `excluded`, `blockers`, and `utm_content` (including a `utm_content` query parameter on a URL). It also exits with an error when the output contains the founder name (`james` or `james palmer`). `--allow-name` publishes that mention anyway.
 
+Every event, including each `also_this_week` line, needs a photo. The importer reads `image_url`, `image_alt`, and `image_credit`, and still accepts an `image` or `img` object with `url`, `alt`, `author`, `licence`, `licence_url`, and `source_page`. It downloads `image_url`, resizes it to at most 800 pixels wide, saves a WebP file at `public/event-images/<id>.webp`, and writes that local path into the week file. The remote URL is not stored. The import exits with a non-zero status and a list of the offending events when any event has no `image_url`, `image_alt` is missing, or a download fails. Nothing is written in that case. `--allow-missing-images` is the only way past a missing `image_url`, and it still prints a loud warning: the site build refuses a week file that has no local image. `--dry-run` checks the same rules and does not write the week file or the images.
+
 `npm run test:import-week` runs the importer checks against `scripts/fixtures/2026-11-30-events.json`.
 
 The homepage shows the week whose Monday–Sunday window contains today (UK time) at **build** time. If none does, it shows the most recent file. `/events` lists every event that is still to come, from every week file, with the same id kept once. Dates before today are left out at build time. Search and filters on `/events` run in the browser and are stored in the URL. Past issues stay on `/archive`.
@@ -63,11 +65,13 @@ Each event, and each `also_this_week` entry, is written in the same shape:
 - `booking` and `availability`.
 - `caveat` — `caveat`, or `facts` when caveat is empty. A warning is printed when those research notes still read like internal copy.
 - `url` — `http` or `https` only.
-- `image` — `{ url, alt, author, licence, licence_url, source_page }` from `image` or `img`. A colour tile's emoji and background become `emoji` and `colour`.
+- `image` — `{ src, width, height, alt, credit, author, licence, licence_url, source_page }`. `src` is a local path such as `/event-images/blickling-woolly.webp`. It is filled from `image_url` (or `image.url` / `img.url`), `image_alt` (or `image.alt` / `img.alt` / `alt`), and `image_credit` (or author and licence, written as `Photo: Author / CC BY-SA 2.0`). A colour tile's emoji and background become `emoji` and `colour`, but a tile is not a photo: the event still needs `image_url` and `image_alt`.
 - `tags` and `indoor` — taken from the export when present. Otherwise they are guessed the same way `src/lib/weeks.ts` guesses them (`indoor`, `outdoor`, `rainy-day`, `festive`). `indoor` is true or false, and omitted when unknown.
 - `pick` — kept when the export sets it.
 
-`colour` and `accent` are hex colours on the event card. The loader still fills `area_slug` and any omitted age, tag, or image alt when a hand-written file leaves them out. If `meta` omits the window, the Monday in the filename is used and the Sunday is assumed six days later. `subject` can also be called `title` or `headline`.
+`colour` and `accent` are hex colours on the event card. The loader still fills `area_slug` and any omitted age or tag when a hand-written file leaves them out. It does not invent image alt text. `npm run build` fails if any event in a week file lacks a local `/event-images/*.webp` file, alt text, or width and height. If `meta` omits the window, the Monday in the filename is used and the Sunday is assumed six days later. `subject` can also be called `title` or `headline`.
+
+Commit the WebP files in `public/event-images/` with the week file. The site does not hotlink image hosts.
 
 `src/data/weeks/2026-11-23.json` and `src/data/weeks/2026-11-30.json` are the weeks already on the site. Import the next `events.json` beside them.
 

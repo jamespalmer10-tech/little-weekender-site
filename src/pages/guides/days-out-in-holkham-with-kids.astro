@@ -1,5 +1,6 @@
 ---
 import ExternalLink from '../../components/ExternalLink.astro';
+import ListingPhoto from '../../components/ListingPhoto.astro';
 import Guide from '../../layouts/Guide.astro';
 import SignupSection from '../../components/SignupSection.astro';
 
@@ -110,12 +111,15 @@ const jsonLd = {
     <p>Holkham is two miles west of Wells-next-the-Sea on the A149. Most visitors mix and match three areas:</p>
     <ul>
       <li>
+        <ListingPhoto id="holkham-hall" />
         <strong>Holkham Park and Hall</strong> (sat nav NR23 1RH, north gates in Holkham village). Free to walk round, with the Hall, café, shop and play area. Parking is £6.50 for the day.
       </li>
       <li>
+        <ListingPhoto id="holkham-beach" />
         <strong>Holkham Beach</strong> (Lady Anne's Drive, NR23 1RG). The wide, wild beach and nature reserve, with the Lookout café at the top of the drive.
       </li>
       <li>
+        <ListingPhoto id="wells-beach-huts" />
         <strong>Wells Beach</strong> (Beach Road, NR23 1DR). The beach huts, a café and a playground, and the easiest beach with little ones.
       </li>
     </ul>
@@ -149,11 +153,13 @@ const jsonLd = {
     </ul>
 
     <h2>Holkham Park with kids</h2>
+    <ListingPhoto id="holkham-lake" />
     <p>
       The Park is the easiest, driest option with children. You can walk round for free, and the nature trail around Holkham Lake has 28 stops with things to spot, which keeps curious 4 to 8-year-olds busy. There are seven waymarked routes from just over a mile to six miles, and Holkham says some paths suit pushchairs while others are more challenging. Look out for the free-roaming fallow deer and the 37-metre Monument.
       <ExternalLink href="https://www.holkham.co.uk/visit/the-park/">Holkham Park</ExternalLink> ·
       <ExternalLink href="https://www.holkham.co.uk/visit/activities/walking/">Walking routes</ExternalLink>
     </p>
+    <ListingPhoto id="holkham-park-deer" />
     <p>
       <strong>Woodland Play Area</strong><br />
       Treehouses, high-level walkways, swings and a zip wire, with a separate toddler area that has a sandpit. Parents can grab a drink from the neighbouring mini Woodland Café while they watch.<br />
@@ -177,6 +183,7 @@ const jsonLd = {
 
   <div class="prose">
     <h2>Holkham Beach with kids</h2>
+    <ListingPhoto id="holkham-beach" />
     <p>This is the big, empty, windswept beach, and it's brilliant for older children who like space and shells. It's less convenient with a toddler.</p>
     <ul>
       <li>
@@ -202,6 +209,7 @@ const jsonLd = {
     <p>If you only have a morning, or a toddler, start here.</p>
     <ul>
       <li>
+        <ListingPhoto id="wells-beach-huts" />
         <strong>Wells Beach</strong> has a café next to the car park, a short walk over the dunes or through the pines to the sand, and the colourful beach huts. Loos, including accessible and baby changing, are next to the café. The Beach Café has a log fire on cold days and the famously good sausage rolls (there are veggie ones too). It's open 10am to 4pm daily until 2 January, and hours shorten after that.
         <ExternalLink href="https://www.holkham.co.uk/visit/wells-next-the-sea-beach/">Wells Beach</ExternalLink> ·
         <ExternalLink href="https://www.holkham.co.uk/visit/things-to-do/eat-stay-shop/places-to-eat/wells-beach-cafe/">Beach Café</ExternalLink>
@@ -268,18 +276,22 @@ const jsonLd = {
     <h2>Rainy-day backups nearby</h2>
     <ul>
       <li>
+        <ListingPhoto id="wells-maltings" />
         <strong>Wells Maltings</strong> (Wells): the town's arts centre has a café, the visitor centre and a heritage centre, open daily 10am to 4pm, plus family films and shows on selected dates.
         <ExternalLink href="https://www.wellsmaltings.org.uk/">wellsmaltings.org.uk</ExternalLink>
       </li>
       <li>
+        <ListingPhoto id="pensthorpe-flamingos" />
         <strong>Hootz House at Pensthorpe</strong> (Fakenham): an indoor, nature-themed play barn with an Owlet Zone soft play just for under-3s. It's included in a Pensthorpe ticket, and you pick a time slot when booking. Winter prices until 25 December: children aged 3 and over £10.95 on the day or £9.95 online, and ages 0 to 3 £3 on the day or £2 online. Everyone, including under-3s, needs a ticket.
         <ExternalLink href="https://pensthorpe.com/things-to-do/family-fun/hootz-house/">pensthorpe.com</ExternalLink>
       </li>
       <li>
+        <ListingPhoto id="sealife-hunstanton" />
         <strong>SEA LIFE Hunstanton:</strong> penguins, seals and a seal hospital, with standard tickets from £16 per adult online and under-2s free. Opening hours vary by day, so check before you go.
         <ExternalLink href="https://www.visitsealife.com/hunstanton/">visitsealife.com</ExternalLink>
       </li>
       <li>
+        <ListingPhoto id="creake-abbey" />
         <strong>Creake Abbey</strong> (North Creake): free abbey ruins, open in daylight hours, with a courtyard café and shops nearby that aren't open every day. It's uneven underfoot, so it's better in dry weather.
         <ExternalLink href="https://www.english-heritage.org.uk/visit/places/creake-abbey/">English Heritage</ExternalLink>
       </li>

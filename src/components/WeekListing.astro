@@ -1,6 +1,7 @@
 ---
 import EventCard from './EventCard.astro';
 import ExternalLink from './ExternalLink.astro';
+import ImageCredit from './ImageCredit.astro';
 import { formatWeekRange, groupEventsByDay, type NewsletterWeek } from '../lib/weeks';
 
 interface Props {
@@ -13,11 +14,18 @@ const { week, headingId = 'this-week', showPermalink = false } = Astro.props;
 const { allWeek, days } = groupEventsByDay(week);
 const range = formatWeekRange(week.meta.week_start, week.meta.week_end);
 const seen = new Set<string>();
+let leadImage = true;
 
 function repeated(id: string) {
   const again = seen.has(id);
   seen.add(id);
   return again;
+}
+
+function useLead() {
+  if (!leadImage) return false;
+  leadImage = false;
+  return true;
 }
 ---
 
@@ -33,7 +41,7 @@ function repeated(id: string) {
         <h3>All week</h3>
         <div class="cards">
           {allWeek.map((event) => (
-            <EventCard event={event} compact={repeated(event.id)} />
+            <EventCard event={event} compact={repeated(event.id)} priority={useLead()} />
           ))}
         </div>
       </div>
@@ -46,7 +54,7 @@ function repeated(id: string) {
         <h3>{day.label}</h3>
         <div class="cards">
           {day.events.map((event) => (
-            <EventCard event={event} compact={repeated(event.id)} />
+            <EventCard event={event} compact={repeated(event.id)} priority={useLead()} />
           ))}
         </div>
       </div>
@@ -60,13 +68,21 @@ function repeated(id: string) {
         <ul>
           {week.also_this_week.map((item) => {
             const bits = [item.when_label, item.place, item.price].filter(Boolean);
+            const photo = item.image;
+            if (!photo?.src || !photo.alt) {
+              throw new Error(`Event “${item.name}” is missing a local image with alt text.`);
+            }
             return (
-              <li class:list={[{ 'also-item--plain': !item.emoji }]}>
-                {item.emoji && (
-                  <span class="emoji" aria-hidden="true">
-                    {item.emoji}
-                  </span>
-                )}
+              <li>
+                <img
+                  class="also-photo"
+                  src={photo.src}
+                  alt={photo.alt}
+                  width={photo.width}
+                  height={photo.height}
+                  loading="lazy"
+                  decoding="async"
+                />
                 <div>
                   <h4>
                     {item.url ? (
@@ -80,6 +96,7 @@ function repeated(id: string) {
                   </h4>
                   {bits.length > 0 && <p class="also-meta">{bits.join(' · ')}</p>}
                   {item.blurb && <p class="also-meta">{item.blurb}</p>}
+                  <ImageCredit image={photo} class="also-credit" />
                 </div>
               </li>
             );

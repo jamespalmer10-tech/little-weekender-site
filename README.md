@@ -263,11 +263,11 @@ Preview the site before it goes live. Try two inboxes you control: signup, confi
 
 ## Find a place
 
-The homepage hero asks “Where in Norfolk?”. Typing a town, village or postcode (NR1–NR35, PE30–PE38, IP20–IP27, and a full postcode such as NR25 6AB) matches `src/data/areas.ts` in the browser. “Find days out” sorts current events and guides by distance and shows “about X miles”. “Use my location” calls the browser’s geolocation only after the click. If permission is denied, the location is unavailable, or it times out, the page stays usable: an inline note explains what happened and the cursor moves to the text field. Distance is calculated locally. Coordinates are not put in the URL, and they are not sent to Umami or any other request.
+The homepage hero asks “Where in Norfolk?”. Typing a town, village or postcode (NR1–NR35, PE30–PE38, IP20–IP27, and a full postcode such as NR25 6AB) matches `src/data/areas.ts` in the browser. “Find days out” sorts current events and guides by distance and shows “about X miles”. “Use my location” calls the browser’s geolocation only after the click. If permission is denied, the location is unavailable, or it times out, the page stays usable: an inline note explains what happened and the cursor moves to the text field. Distance is calculated locally.
 
 A known town never ends on an empty list. If nothing is in Holt, the page says “Nothing in Holt this week — here's what's on nearby in North Norfolk” and lists other days out in that hub, nearest first. The same fallback runs on `/events` when a place search would otherwise match nothing. Guides are pinned in `src/data/guides.ts`. There are no `/areas/` pages. The seven hubs (`norwich`, `north-norfolk`, `broads`, `great-yarmouth-east-coast`, `west-norfolk`, `breckland`, `south-norfolk`) are only used to group nearby results.
 
-`Permissions-Policy` allows geolocation for this site (`geolocation=(self)`) and still blocks the camera and microphone. The content security policy is unchanged. Geolocation does not need another host.
+`Permissions-Policy` allows geolocation for this site (`geolocation=(self)`) and still blocks the camera and microphone. The content security policy already allows a same-origin POST (`connect-src 'self'`). Geolocation does not need another host. Coordinates are not put in the URL, and they are not sent to Umami or the first-party search log.
 
 ## Analytics
 
@@ -300,6 +300,37 @@ Location search sends two more custom events, from the homepage and from `/event
 Read them in Umami Cloud → littleweekender website → Events. The event names are `location_search` and `location_near_me`. Open an event to see the properties under event data.
 
 The same rows are available from the Umami API at `/websites/{id}/event-data/*` with a read-only API key. `{id}` is `PUBLIC_UMAMI_WEBSITE_ID`. On Umami Cloud the base is `https://api.umami.is/v1`, for example `GET /websites/{id}/event-data/events`. Do not put coordinates in those calls. The key is not stored in this repo.
+
+### First-party search log
+
+Each `location_search` and `location_near_me` event is also posted to this site, including when the Umami script is absent. The Umami call itself is unchanged. The browser sends `navigator.sendBeacon` to `POST /api/search-log`, and falls back to `fetch` with `keepalive` if the beacon is not queued. A failure is ignored. The page does not wait on it.
+
+The body is the event name, a client timestamp (`client_ts`), and the same properties as the Umami event. `query` is trimmed and cut at 100 characters (Umami still cuts it at 60 before that). Coordinates and any other field are stripped before the request is sent. `navigator.webdriver` skips the post. This site does not read Do Not Track or Global Privacy Control, so those signals are not consulted.
+
+The write function accepts POST JSON from `littleweekender.co.uk`, `www.littleweekender.co.uk`, `littleweekender.netlify.app`, or a deploy-preview or branch host such as `deploy-preview-12--littleweekender.netlify.app`. It checks the event name and property types again, adds `received_at` (UTC ISO), and drops common bots and headless browsers. It does not store the IP or the user agent. A visitor can send at most 60 events an hour. The counter is in memory on that function instance, keyed by a SHA-256 of `SEARCH_LOG_IP_SALT`, the UTC date, and the IP. The hash is not written down. If `SEARCH_LOG_IP_SALT` is unset, a built-in fallback salt is used and the function logs that once, without the salt. An accepted event is one blob in the Netlify Blobs store `search-log`, at `YYYY-MM-DD/<received_at>-<random>`, so two writes cannot overwrite each other. The response is 204.
+
+Production writes to the site-wide store. A deploy preview or branch deploy writes to a deploy-scoped store of the same name, so a preview cannot read or seed the live log. A scheduled function deletes blobs older than 180 days at 03:15 UTC. It runs on the published production deploy only.
+
+`GET /api/search-log?from=YYYY-MM-DD&to=YYYY-MM-DD` returns `{ from, to, count, events }`, sorted by `received_at`. The range is inclusive and at most 31 days. With no dates, it is the last 14 UTC days. The request needs `Authorization: Bearer <SEARCH_LOG_READ_TOKEN>`. If that variable is unset, or the token does not match, the response is 401. The comparison is constant-time. The response sets `Cache-Control: no-store` and does not send CORS headers.
+
+Set these in Netlify under Site configuration → Environment variables, with Functions scope, then redeploy. Do not commit them.
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `SEARCH_LOG_READ_TOKEN` | Yes, to read | Bearer token for `GET /api/search-log`. Unset means every read is 401. |
+| `SEARCH_LOG_IP_SALT` | Recommended | Secret mixed into the daily rate-limit hash. Unset uses a built-in fallback. |
+| `LW_BASE_URL` | No | Base URL for the read script. Default `https://littleweekender.co.uk`. |
+
+Authorised reads do not work until `SEARCH_LOG_READ_TOKEN` is set in Netlify.
+
+From the repo root, with the token already in the environment:
+
+```bash
+node scripts/read-search-log.mjs --days 14
+node scripts/read-search-log.mjs --from 2026-11-22 --to 2026-12-05 --summary
+```
+
+The script prints the JSON. `--summary` adds the top queries, the zero-result queries, and the hub counts. `--days` defaults to 14 and cannot be more than 31. Point `LW_BASE_URL` at a deploy preview to read that preview’s own store. The script does not print the token, and it does not follow a redirect with the token attached.
 
 ## External links
 

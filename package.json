@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --experimental-strip-types --test src/lib/referral.test.ts src/lib/referral-functions.test.ts src/lib/location-search.test.ts src/lib/event-jsonld.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/referral.test.ts src/lib/referral-functions.test.ts src/lib/location-search.test.ts src/lib/event-jsonld.test.ts src/lib/search-log.test.ts",
     "astro": "astro",
     "import-week": "node --experimental-strip-types scripts/import-week.mjs",
     "test:import-week": "node --experimental-strip-types --test scripts/test-import-week.mjs"
@@ -21,6 +21,8 @@
     "@astrojs/sitemap": "^3.7.6",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/dm-sans": "^5.3.0",
+    "@netlify/blobs": "^11.1.12",
+    "@netlify/functions": "^6.1.2",
     "astro": "^7.4.13",
     "sharp": "^0.35.5"
   }

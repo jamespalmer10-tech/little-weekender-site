@@ -2,6 +2,7 @@
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const links = [
   { href: '/events', label: 'Events' },
+  { href: '/areas', label: 'Areas' },
   { href: '/events?when=weekend', label: 'This weekend' },
   { href: '/subscribe', label: 'Newsletter' },
   { href: '/about', label: 'About' },
@@ -9,6 +10,7 @@ const links = [
 
 function isCurrent(href: string) {
   if (href === '/events') return path === '/events' || path.startsWith('/events/');
+  if (href === '/areas') return path === '/areas' || path.startsWith('/areas/');
   return path === href;
 }
 ---

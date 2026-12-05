@@ -1,5 +1,6 @@
-import { distanceMiles, hubLabel, matchTown } from '../data/areas.ts';
-import { eventsSearchEvent, formatMiles } from '../lib/location-search.ts';
+import { distanceMiles, matchTown } from '../data/areas.ts';
+import { eventsSearchEvent, formatMiles, nearbyFallback } from '../lib/location-search.ts';
+import { fillNearbyNote } from './nearby-note';
 import { trackUmami } from './umami';
 
 const AGE_BANDS: Record<string, [number, number]> = {
@@ -81,7 +82,7 @@ function readParams(params: URLSearchParams) {
 
 function cardMatches(card: HTMLElement, params: ReturnType<typeof readParams>, today: string): boolean {
   if (params.q && !(card.dataset.search ?? '').includes(params.q)) return false;
-  if (params.area && card.dataset.area !== params.area) return false;
+  if (params.area && card.dataset.hub !== params.area && card.dataset.area !== params.area) return false;
   const dates = (card.dataset.dates ?? '').split(',').filter(Boolean);
   if (!matchesWhen(dates, params.when, params.date, today)) return false;
   const tier = card.dataset.price ?? 'paid';
@@ -282,11 +283,12 @@ export function bindEventsBrowser(points: Record<string, EventPoint> = {}) {
     if (empty) empty.hidden = shown !== 0;
     if (nearbyNote) {
       if (nearby && place) {
+        const fallback = nearbyFallback(place.town, place.hub);
         nearbyNote.hidden = false;
-        nearbyNote.textContent = `Nothing in ${place.town} this week — here's what's on nearby in ${hubLabel(place.hub)}`;
+        fillNearbyNote(nearbyNote, fallback.message, fallback.href, fallback.hubName);
       } else {
         nearbyNote.hidden = true;
-        nearbyNote.textContent = '';
+        fillNearbyNote(nearbyNote, '', null, '');
       }
     }
     scheduleTrack(filters, shown);

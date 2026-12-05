@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import DiscoveryCard from '../../components/DiscoveryCard.astro';
+import { areaIndex } from '../../data/area-hubs';
 import { eventPoints } from '../../lib/day-outs';
 import { getUpcomingEvents } from '../../lib/weeks';
 
@@ -109,6 +110,14 @@ const types = [
                 <input type="radio" name="area" value="" checked />
                 Anywhere
               </label>
+              {
+                areaIndex().map((hub) => (
+                  <label class="pill-choice">
+                    <input type="radio" name="area" value={hub.slug} />
+                    {hub.title}
+                  </label>
+                ))
+              }
               {
                 areas.map(([slug, label]) => (
                   <label class="pill-choice">

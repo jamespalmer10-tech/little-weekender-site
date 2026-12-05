@@ -7,8 +7,8 @@
  * must not be rendered.
  */
 
-import { nearestTown } from '../data/areas.ts';
 import { resolveEventCoords } from './coords.ts';
+import { assertMappedHubs } from './hub-guard.ts';
 
 export interface EventImage {
   src: string;
@@ -267,14 +267,12 @@ function attachLocation(
   row: Record<string, unknown>,
 ): { lat: number | null; lng: number | null; town: string; hub: string } {
   const resolved = resolveEventCoords({ lat: row.lat, lng: row.lng }, [event.name, event.place, event.area]);
-  let town = resolved.place?.town ?? '';
-  let hub = resolved.place?.hub ?? '';
-  if (resolved.lat != null && resolved.lng != null && (!town || !hub)) {
-    const near = nearestTown({ lat: resolved.lat, lng: resolved.lng });
-    town = town || near.town;
-    hub = hub || near.hub;
-  }
-  return { lat: resolved.lat, lng: resolved.lng, town, hub };
+  return {
+    lat: resolved.lat,
+    lng: resolved.lng,
+    town: resolved.place?.town ?? '',
+    hub: resolved.place?.hub ?? '',
+  };
 }
 
 function applyDiscovery(
@@ -597,6 +595,7 @@ export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
   const today = londonISODate(now);
   const events = week.events.filter((event) => event.dates.length === 0 || event.dates.some((date) => date >= today));
   assertCoordinates(events, 'Current events');
+  assertMappedHubs(events, 'Current events');
   return events;
 }
 
@@ -628,6 +627,7 @@ export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
     (a, b) => (a.dates[0] ?? '9999').localeCompare(b.dates[0] ?? '9999') || a.name.localeCompare(b.name),
   );
   assertCoordinates(upcoming, 'Current events');
+  assertMappedHubs(upcoming, 'Current events');
   return upcoming;
 }
 

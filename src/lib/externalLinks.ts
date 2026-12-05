@@ -42,6 +42,7 @@ export function campaignFromPathname(pathname: string): string {
   const head = parts[0] ?? '';
   if (head === 'events' || head === 'archive') return head;
   if (head === 'guides' && parts.length >= 2) return slugify(parts.slice(1).join('-'));
+  if (head === 'areas') return parts[1] ? `area-${slugify(parts[1])}` : 'areas';
   return slugify(parts.join('-'));
 }
 

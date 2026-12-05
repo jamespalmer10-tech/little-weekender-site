@@ -1,0 +1,37 @@
+---
+import ExternalLink from './ExternalLink.astro';
+import ImageCredit from './ImageCredit.astro';
+import photos from '../data/listing-photos.json';
+import type { EventImage } from '../lib/weeks';
+
+interface Props {
+  id: string;
+  /** Internal path, or an https URL opened with the site-wide external-link rules. */
+  href?: string;
+}
+
+const catalog = photos as Record<string, EventImage>;
+const photo = catalog[Astro.props.id];
+if (!photo?.src || !photo.alt) {
+  throw new Error(`Missing listing photo "${Astro.props.id}".`);
+}
+const href = Astro.props.href;
+const external = Boolean(href && /^https?:/i.test(href));
+---
+
+<figure class="catalog-photo">
+  {
+    external && href ? (
+      <ExternalLink href={href} class="catalog-photo__media">
+        <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
+      </ExternalLink>
+    ) : href ? (
+      <a class="catalog-photo__media" href={href}>
+        <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
+      </a>
+    ) : (
+      <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
+    )
+  }
+  <ImageCredit image={photo} class="catalog-photo__credit" />
+</figure>

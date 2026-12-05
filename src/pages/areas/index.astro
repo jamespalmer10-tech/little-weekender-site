@@ -1,0 +1,39 @@
+---
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CatalogPhoto from '../../components/CatalogPhoto.astro';
+import Base from '../../layouts/Base.astro';
+import { areaIndex } from '../../data/area-hubs';
+
+const tiles = areaIndex();
+const description = 'Family days out in Norfolk by area, for children aged 0–10. North Norfolk is ready to browse. The other areas are on the way.';
+const crumbs = [
+  { label: 'Home', href: '/' },
+  { label: 'Areas' },
+];
+---
+
+<Base title="Areas · Little Weekender" description={description} wide>
+  <Breadcrumbs items={crumbs} />
+  <header class="page-intro">
+    <p class="eyebrow">Norfolk · ages 0–10</p>
+    <h1>Family days out by area</h1>
+    <p class="lede">Seven parts of Norfolk. North Norfolk is open. The others are on the way, so they are not links yet.</p>
+  </header>
+  <ul class="area-grid">
+    {
+      tiles.map((tile) => (
+        <li>
+          <article class="area-tile">
+            <CatalogPhoto id={tile.photo} href={tile.href ?? undefined} />
+            <div class="area-tile__body">
+              <h2>
+                {tile.href ? <a href={tile.href}>{tile.title}</a> : tile.title}
+              </h2>
+              {tile.href && tile.summary ? <p>{tile.summary}</p> : <p class="coming-soon">Coming soon</p>}
+            </div>
+          </article>
+        </li>
+      ))
+    }
+  </ul>
+</Base>

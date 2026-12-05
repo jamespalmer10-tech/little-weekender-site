@@ -1,0 +1,204 @@
+---
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CatalogPhoto from '../../components/CatalogPhoto.astro';
+import DiscoveryCard from '../../components/DiscoveryCard.astro';
+import TextRun from '../../components/TextRun.astro';
+import VenueCard from '../../components/VenueCard.astro';
+import Base from '../../layouts/Base.astro';
+import { countLabel, evergreenVenues, faqPlainText, publishedHubs, type HubContent } from '../../data/area-hubs';
+import { getUpcomingEvents } from '../../lib/weeks';
+
+export function getStaticPaths() {
+  return publishedHubs().map((hub) => ({
+    params: { slug: hub.slug },
+    props: { hub },
+  }));
+}
+
+interface Props {
+  hub: HubContent;
+}
+
+const { hub } = Astro.props;
+const events = getUpcomingEvents().filter((event) => event.hub === hub.slug);
+const evergreen = evergreenVenues(hub);
+const site = Astro.site ?? new URL('https://littleweekender.co.uk');
+const pageUrl = new URL(`/areas/${hub.slug}/`, site).href;
+const crumbs = [
+  { label: 'Home', href: '/' },
+  { label: 'Areas', href: '/areas/' },
+  { label: hub.title },
+];
+const chips = [
+  { id: 'weekend', label: 'This weekend' },
+  { id: 'free', label: 'Free' },
+  { id: 'under5', label: 'Under 5s' },
+  { id: 'fives', label: 'Ages 5–10' },
+  { id: 'rainy', label: 'Rainy day' },
+  { id: 'outdoor', label: 'Outdoor' },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', site).href },
+        { '@type': 'ListItem', position: 2, name: 'Areas', item: new URL('/areas/', site).href },
+        { '@type': 'ListItem', position: 3, name: hub.title, item: pageUrl },
+      ],
+    },
+    {
+      '@type': 'ItemList',
+      name: `Family venues in ${hub.title}`,
+      itemListElement: hub.venues.map((venue, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: venue.name,
+        url: venue.href,
+      })),
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: hub.faq.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: faqPlainText(item.a) },
+      })),
+    },
+  ],
+};
+---
+
+<Base title={`${hub.h1} · Little Weekender`} description={hub.description} wide jsonLd={jsonLd}>
+  <Breadcrumbs items={crumbs} />
+  <header class="page-intro">
+    <p class="eyebrow">Norfolk · ages 0–10</p>
+    <h1>{hub.h1}</h1>
+    <p class="lede">{hub.intro}</p>
+    <p class="checked">Last checked {hub.checked}</p>
+  </header>
+
+  <CatalogPhoto id={hub.photo} />
+
+  <section class="hub-section" aria-labelledby="whats-on-heading">
+    <div class="section-head">
+      <h2 id="whats-on-heading">What's on</h2>
+      <a href={`/events?area=${hub.slug}`}>See {hub.title} in the events list</a>
+    </div>
+    <p id="hub-count" class="hub-count" aria-live="polite">{countLabel(events.length, hub.title)}</p>
+    {
+      events.length > 0 && (
+        <ul class="chips">
+          {chips.map((chip) => (
+            <li>
+              <button class="chip" type="button" data-hub-chip={chip.id} aria-pressed="false">
+                {chip.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    {
+      events.length === 0 ? (
+        <div class="empty">
+          <h3>Nothing dated is listed in {hub.title} right now</h3>
+          <p>These places are here through the year. The weekly list fills this space when something is on.</p>
+          <div class="venue-grid">
+            {evergreen.map((venue) => (
+              <VenueCard venue={venue} />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div data-hub-results data-place-name={hub.title}>
+          <div class="empty empty--results" id="hub-filter-empty" hidden>
+            <h3>Nothing in {hub.title} matches those filters</h3>
+            <p>
+              <button class="button" id="hub-filter-clear" type="button">
+                Clear filters
+              </button>
+            </p>
+          </div>
+          <div class="card-grid">
+            {events.map((event) => (
+              <DiscoveryCard event={event} />
+            ))}
+          </div>
+        </div>
+      )
+    }
+  </section>
+
+  <section class="hub-section" aria-labelledby="towns-heading">
+    <h2 id="towns-heading">Towns and places</h2>
+    <ul class="area-grid">
+      {
+        hub.towns.map((town) => (
+          <li>
+            <article class="area-tile">
+              <CatalogPhoto id={town.photo} href={town.href} />
+              <div class="area-tile__body">
+                <h3>{town.href ? <a href={town.href}>{town.name}</a> : town.name}</h3>
+                {town.note && <p>{town.note}</p>}
+              </div>
+            </article>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="hub-section" aria-labelledby="venues-heading">
+    <h2 id="venues-heading">Venues and best days out</h2>
+    <p>A short list of family places in this area. Each line is taken from the venue’s own site, checked {hub.checked}.</p>
+    <div class="venue-grid">
+      {hub.venues.map((venue) => (
+        <VenueCard venue={venue} />
+      ))}
+    </div>
+  </section>
+
+  {
+    hub.features.map((feature) => (
+      <section class="hub-section" id={feature.id} aria-labelledby={`${feature.id}-heading`}>
+        <h2 id={`${feature.id}-heading`}>{feature.title}</h2>
+        {feature.paragraphs.map((paragraph) => (
+          <p>
+            {paragraph.map((run) => (
+              <TextRun run={run} />
+            ))}
+          </p>
+        ))}
+        <div class="venue-grid">
+          {feature.places.map((place) => (
+            <VenueCard venue={place} />
+          ))}
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Questions</h2>
+    {
+      hub.faq.map((item) => (
+        <div>
+          <h3>{item.q}</h3>
+          <p>
+            {item.a.map((run) => (
+              <TextRun run={run} />
+            ))}
+          </p>
+        </div>
+      ))
+    }
+  </section>
+
+  <script>
+    import { bindHubFilters } from '../../scripts/hub-browser';
+    bindHubFilters();
+  </script>
+</Base>

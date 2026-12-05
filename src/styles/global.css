@@ -1937,3 +1937,194 @@ html.events-wait .d-card {
   font-size: 0.95rem;
   font-weight: 700;
 }
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.45rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  color: var(--muted-strong);
+  font-size: 0.95rem;
+}
+
+.breadcrumbs li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.breadcrumbs li:not(:last-child)::after {
+  content: ">";
+  color: var(--muted);
+}
+
+.breadcrumbs a {
+  font-weight: 700;
+}
+
+.checked {
+  color: var(--muted-strong);
+  font-size: 0.95rem;
+}
+
+.hub-count {
+  margin: 0 0 0.75rem;
+  font-weight: 700;
+}
+
+.hub-section {
+  margin-top: 2.2rem;
+}
+
+.hub-section h2 {
+  scroll-margin-top: 1rem;
+}
+
+.area-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.area-tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.area-tile .catalog-photo {
+  margin: 0;
+}
+
+.area-tile img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: var(--sea);
+}
+
+.area-tile__body {
+  padding: 0.85rem 1rem 1rem;
+}
+
+.area-tile__body h2,
+.area-tile__body h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+}
+
+.area-tile__body p:last-child {
+  margin-bottom: 0;
+}
+
+.coming-soon {
+  display: inline-block;
+  margin: 0;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--sea);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.catalog-photo {
+  margin: 0 0 0.85rem;
+}
+
+.catalog-photo__media {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.catalog-photo img {
+  display: block;
+  width: 100%;
+  border-radius: 0.85rem;
+  background: var(--sea);
+}
+
+.area-tile .catalog-photo img {
+  border-radius: 0;
+}
+
+.catalog-photo__credit {
+  margin: 0.35rem 0 0;
+  padding: 0 0.15rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.area-tile .catalog-photo__credit {
+  padding: 0.45rem 1rem 0;
+}
+
+.venue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  gap: 1rem;
+}
+
+.venue-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.venue-card .catalog-photo {
+  margin: 0;
+}
+
+.venue-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 0;
+  background: var(--sea);
+}
+
+.venue-card__body {
+  padding: 0.85rem 1rem 1rem;
+}
+
+.venue-card__body h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.2rem;
+}
+
+.venue-card__body p:last-child {
+  margin-bottom: 0;
+}
+
+.venue-card .catalog-photo__credit {
+  padding: 0.45rem 1rem 0;
+}
+
+button.chip {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.chip[aria-pressed='true'] {
+  background: var(--sun);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+#holt {
+  scroll-margin-top: 1rem;
+}

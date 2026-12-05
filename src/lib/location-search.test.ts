@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { matchTown } from '../data/areas.ts';
+import { HUB_CONTENT } from '../data/area-hubs.ts';
+import { HOLT_ANCHOR, hubPageHref } from '../data/hub-pages.ts';
 import { resolveEventCoords } from './coords.ts';
+import { assertMappedHubs } from './hub-guard.ts';
 import {
   eventsSearchEvent,
   formatMiles,
@@ -124,6 +127,16 @@ test('a known town with no local events still returns nearby days out in that hu
   assert.equal(result.nearby, true);
   assert.ok(result.items.length > 0);
   assert.equal(result.message, "Nothing in Holt this week — here's what's on nearby in North Norfolk");
+  assert.equal(result.hubHref, '/areas/north-norfolk/#holt');
+  assert.equal(result.hubName, 'North Norfolk');
+  const cromer = searchDaysOut({ rawQuery: 'cromer', source: 'homepage', items: catalogue });
+  assert.equal(cromer.nearby, true);
+  assert.equal(cromer.hubHref, '/areas/north-norfolk/');
+  const wymondham = searchDaysOut({ rawQuery: 'wymondham', source: 'homepage', items: catalogue });
+  assert.equal(wymondham.nearby, true);
+  assert.equal(wymondham.hubHref, null);
+  assert.equal(hubPageHref('north-norfolk', 'Holt'), `/areas/north-norfolk/#${HOLT_ANCHOR}`);
+  assert.ok(HUB_CONTENT['north-norfolk']?.features.some((feature) => feature.id === HOLT_ANCHOR));
   assert.ok(result.items.every((item) => item.hub === 'north-norfolk'));
   assert.ok(result.items[0].miles <= (result.items[1]?.miles ?? result.items[0].miles));
   const tracked = locationSearchData(result.event);
@@ -189,6 +202,13 @@ test('events search tracking uses the same place contract', () => {
   assert.equal(miss?.matched_hub, 'none');
   assert.equal(miss?.zero_results, true);
   assert.equal(JSON.stringify(hit).includes('lat'), false);
+});
+
+test('an unmapped town fails the hub guard', () => {
+  assert.throws(
+    () => assertMappedHubs([{ name: 'Atlantis day', place: 'Atlantis', hub: '' }], 'Test'),
+    /not mapped to a hub/,
+  );
 });
 
 test('venue lookup pins known venues and flags unknown ones', () => {

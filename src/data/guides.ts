@@ -11,7 +11,7 @@ export interface GuidePlace {
   lng: number;
 }
 
-/** Map pins for guide pages. There is no /areas/ route. */
+/** Map pins for guide pages. Live hub pages are listed in src/data/hub-pages.ts. */
 export const GUIDES: readonly GuidePlace[] = [
   {
     id: 'christmas-with-kids-norfolk-2026',

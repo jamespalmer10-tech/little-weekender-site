@@ -317,6 +317,55 @@ test('expands daily and weekend windows inside the issue week', async () => {
   );
 });
 
+test('optional price, on-sale date, performer and organiser are not required', async () => {
+  const imported = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'choir',
+        title: 'Carols with a choir',
+        price: 'From £20',
+        price_from: '£12.50',
+        on_sale_date: '2026-11-01',
+        publish_date: '2026-11-02T09:00:00',
+        performer: ['YourChoir', 'Town band'],
+        organizer: 'Holkham',
+      }),
+      botEvent({ id: 'plain', title: 'Plain event', day: '2026-12-04' }),
+    ]),
+  );
+  const choir = imported.week.events[0];
+  assert.equal(choir.price_from, 12.5);
+  assert.equal(choir.on_sale_date, '2026-11-01');
+  assert.equal(choir.publish_date, '2026-11-02T09:00:00');
+  assert.deepEqual(choir.performer, ['YourChoir', 'Town band']);
+  assert.equal(choir.organiser, 'Holkham');
+  const plain = imported.week.events[1];
+  assert.equal(Object.hasOwn(plain, 'price_from'), false);
+  assert.equal(Object.hasOwn(plain, 'on_sale_date'), false);
+  assert.equal(Object.hasOwn(plain, 'publish_date'), false);
+  assert.equal(Object.hasOwn(plain, 'performer'), false);
+  assert.equal(Object.hasOwn(plain, 'organiser'), false);
+
+  const warned = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'bad',
+        title: 'Bad optional fields',
+        price_from: 'about a tenner',
+        on_sale_date: 'next week',
+        performer: [1],
+      }),
+    ]),
+  );
+  const bad = warned.week.events[0];
+  assert.equal(Object.hasOwn(bad, 'price_from'), false);
+  assert.equal(Object.hasOwn(bad, 'on_sale_date'), false);
+  assert.equal(Object.hasOwn(bad, 'performer'), false);
+  assert.equal(warned.warnings.some((warning) => warning.includes('price_from')), true);
+  assert.equal(warned.warnings.some((warning) => warning.includes('on_sale_date')), true);
+  assert.equal(warned.warnings.some((warning) => warning.includes('performer')), true);
+});
+
 test('rejects invalid weeks and a founder name', async () => {
   await assert.rejects(importWeek(botWeek([])), /at least 1 event/);
   await assert.rejects(importWeek({ window: '2026-13-01..2026-13-07', subject: 'Test', events: [botEvent()] }), /not a real calendar date/);

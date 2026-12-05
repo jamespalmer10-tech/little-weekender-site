@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveEventCoords } from '../src/lib/coords.ts';
+import { readOptionalEventFields } from '../src/lib/event-jsonld.ts';
 
 const PALETTE = [
   { colour: '#FFE7A3', accent: '#E2557A' },
@@ -93,6 +94,11 @@ const EVENT_KEYS = [
   'price',
   'price_band',
   'price_tier',
+  'price_from',
+  'on_sale_date',
+  'publish_date',
+  'performer',
+  'organiser',
   'ages',
   'age_min',
   'age_max',
@@ -795,6 +801,14 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
     event.lat = coords.lat;
     event.lng = coords.lng;
   }
+  const optional = readOptionalEventFields(raw, label);
+  for (const warning of optional.warnings) warnings.push(warning);
+  if (optional.fields.price_from != null) event.price_from = optional.fields.price_from;
+  if (optional.fields.on_sale_date) event.on_sale_date = optional.fields.on_sale_date;
+  if (optional.fields.publish_date) event.publish_date = optional.fields.publish_date;
+  if (optional.fields.performer.length === 1) event.performer = optional.fields.performer[0];
+  else if (optional.fields.performer.length > 1) event.performer = optional.fields.performer;
+  if (optional.fields.organiser) event.organiser = optional.fields.organiser;
   return { event: pickKeys(event, EVENT_KEYS), picture };
 }
 

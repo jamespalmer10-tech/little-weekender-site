@@ -3,6 +3,9 @@ import ExternalLink from '../../components/ExternalLink.astro';
 import ListingPhoto from '../../components/ListingPhoto.astro';
 import Guide from '../../layouts/Guide.astro';
 import SignupSection from '../../components/SignupSection.astro';
+import { campaignFromPathname } from '../../lib/externalLinks';
+import { guideJsonLd } from '../../lib/guide-events';
+import { getUpcomingEvents } from '../../lib/weeks';
 
 const title = 'Christmas things to do with kids in Norfolk 2026';
 const description =
@@ -120,18 +123,26 @@ const faq: { q: string; parts: FaqPart[]; a: string }[] = [
   a: item.parts.map((part) => (typeof part === 'string' ? part : part.t)).join(''),
 }));
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: faq.map((item) => ({
-    '@type': 'Question',
-    name: item.q,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: item.a,
-    },
-  })),
-};
+const jsonLd = guideJsonLd(
+  'src/pages/guides/christmas-with-kids-norfolk-2026.astro',
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
+  getUpcomingEvents(),
+  {
+    site: Astro.site ?? 'https://littleweekender.co.uk',
+    campaign: campaignFromPathname('/guides/christmas-with-kids-norfolk-2026'),
+  },
+);
 ---
 
 <Guide

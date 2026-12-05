@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
 import { eventImagesIntegration } from './src/lib/eventImage.ts';
+import { eventJsonLdIntegration } from './src/lib/eventJsonLdCheck.ts';
 import { externalLinksIntegration } from './src/lib/externalLinksIntegration.ts';
 import { rehypeExternalLinks } from './src/lib/rehypeExternalLinks.ts';
 
@@ -28,5 +29,6 @@ export default defineConfig({
     }),
     eventImagesIntegration(),
     externalLinksIntegration(),
+    eventJsonLdIntegration(),
   ],
 });

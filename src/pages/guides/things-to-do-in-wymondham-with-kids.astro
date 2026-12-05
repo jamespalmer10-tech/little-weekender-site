@@ -3,6 +3,9 @@ import ExternalLink from '../../components/ExternalLink.astro';
 import ListingPhoto from '../../components/ListingPhoto.astro';
 import Guide from '../../layouts/Guide.astro';
 import SignupSection from '../../components/SignupSection.astro';
+import { campaignFromPathname } from '../../lib/externalLinks';
+import { guideJsonLd } from '../../lib/guide-events';
+import { getUpcomingEvents } from '../../lib/weeks';
 
 const title = "Things to do in Wymondham with kids: a parent's guide (2026)";
 const description =
@@ -35,18 +38,26 @@ const faq = [
   },
 ];
 
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: faq.map((item) => ({
-    '@type': 'Question',
-    name: item.q,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: item.a,
-    },
-  })),
-};
+const jsonLd = guideJsonLd(
+  'src/pages/guides/things-to-do-in-wymondham-with-kids.astro',
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
+  getUpcomingEvents(),
+  {
+    site: Astro.site ?? 'https://littleweekender.co.uk',
+    campaign: campaignFromPathname('/guides/things-to-do-in-wymondham-with-kids'),
+  },
+);
 ---
 
 <Guide

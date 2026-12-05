@@ -1,4 +1,5 @@
 ---
+import EventJsonLd from './EventJsonLd.astro';
 import ImageCredit from './ImageCredit.astro';
 import { brandSurface, formatEventDates, priceBadge, type NewsletterEvent } from '../lib/weeks';
 
@@ -64,4 +65,5 @@ const surface = brandSurface(event.tags);
     </div>
   </a>
   <ImageCredit image={photo} class="d-card__credit" />
+  <EventJsonLd event={event} />
 </article>

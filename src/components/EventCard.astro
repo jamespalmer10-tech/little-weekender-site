@@ -1,4 +1,5 @@
 ---
+import EventJsonLd from './EventJsonLd.astro';
 import ExternalLink from './ExternalLink.astro';
 import ImageCredit from './ImageCredit.astro';
 import { brandSurface, type NewsletterEvent } from '../lib/weeks';
@@ -70,6 +71,7 @@ const surface = brandSurface(event.tags);
   {!compact && event.caveat && <p class="caveat">{event.caveat}</p>}
   {compact && <p class="event-note">Also on today. The full note is on the first day it appears.</p>}
   {!compact && note && <p class="event-note">{note}</p>}
+  {!compact && <EventJsonLd event={event} />}
   {
     event.url && (
       <p class="event-action">

@@ -3,9 +3,10 @@ import Base from '../../layouts/Base.astro';
 import ExternalLink from '../../components/ExternalLink.astro';
 import ImageCredit from '../../components/ImageCredit.astro';
 import SignupSection from '../../components/SignupSection.astro';
+import { buildEventJsonLd } from '../../lib/event-jsonld';
+import { campaignFromPathname } from '../../lib/externalLinks';
 import {
   brandSurface,
-  clockRange,
   formatEventDates,
   formatShortDate,
   getUpcomingEvents,
@@ -30,47 +31,13 @@ const photo = event.image;
 if (!photo?.src || !photo.alt) {
   throw new Error(`Event “${event.name}” is missing a local image with alt text.`);
 }
-const siteOrigin = Astro.site ?? new URL('https://littleweekender.co.uk');
 const when = formatEventDates(event);
 const price = priceBadge(event);
-const clocks = clockRange(`${event.when_label}\n${event.times}`);
-const firstDate = event.dates[0];
-const startDate = firstDate ? (clocks.start ? `${firstDate}T${clocks.start}:00` : firstDate) : undefined;
-const endDate = firstDate && clocks.end ? `${firstDate}T${clocks.end}:00` : undefined;
-const amount = event.price.match(/£\s*(\d+(?:\.\d{1,2})?)/);
-const pageUrl = new URL(`/events/${event.id}/`, Astro.site ?? 'https://littleweekender.co.uk').href;
-const jsonLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Event',
-  name: event.name,
-  description: [event.blurb, event.caveat].filter(Boolean).join(' '),
-  startDate,
-  endDate,
-  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-  eventStatus: 'https://schema.org/EventScheduled',
-  url: pageUrl,
-  image: photo ? [new URL(photo.src, siteOrigin).href] : undefined,
-  location: {
-    '@type': 'Place',
-    name: event.place || event.area_label || 'Norfolk',
-    address: event.place || event.area,
-  },
-  offers: {
-    '@type': 'Offer',
-    price: event.price_tier === 'free' ? 0 : amount ? Number(amount[1]) : undefined,
-    priceCurrency: 'GBP',
-    url: event.url || pageUrl,
-    availability: 'https://schema.org/InStock',
-  },
-  isAccessibleForFree: event.price_tier === 'free',
-  organizer: event.url
-    ? {
-        '@type': 'Organization',
-        name: event.area_label || 'Organiser',
-        url: event.url,
-      }
-    : undefined,
-};
+const node = buildEventJsonLd(event, {
+  site: Astro.site ?? 'https://littleweekender.co.uk',
+  campaign: campaignFromPathname(Astro.url.pathname),
+});
+const jsonLd = node ? { '@context': 'https://schema.org', ...node } : undefined;
 
 const surface = brandSurface(event.tags);
 const facts = [

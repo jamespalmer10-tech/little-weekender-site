@@ -8,6 +8,7 @@
  */
 
 import { resolveEventCoords } from './coords.ts';
+import { readOptionalEventFields } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
 
 export interface EventImage {
@@ -44,6 +45,16 @@ export interface NewsletterEvent {
   price: string;
   price_band: string;
   price_tier: PriceTier;
+  /** Lowest ticket price, when the newsletter stored one. Null when it did not. */
+  price_from: number | null;
+  /** Ticket on-sale date, when the newsletter stored one. */
+  on_sale_date: string;
+  /** Publish date, when the newsletter stored one. Not the date we checked the listing. */
+  publish_date: string;
+  /** Named performers. Empty when the listing does not name one. */
+  performer: string[];
+  /** Organiser name, when the newsletter stored one. */
+  organiser: string;
   ages: string;
   age_min: number | null;
   age_max: number | null;
@@ -349,6 +360,11 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
         place: '',
         price: '',
         price_band: '',
+        price_from: null,
+        on_sale_date: '',
+        publish_date: '',
+        performer: [],
+        organiser: '',
         ages: '',
         booking: '',
         availability: '',
@@ -364,6 +380,7 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
   const name = asString(row.name) || asString(row.title);
   if (!name) return null;
   const palette = PALETTE[index % PALETTE.length];
+  const optional = readOptionalEventFields(row);
 
   return applyDiscovery(
     {
@@ -379,6 +396,11 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
       place: asString(row.place) || asString(row.venue),
       price: asString(row.price),
       price_band: asString(row.price_band).toLowerCase(),
+      price_from: optional.fields.price_from,
+      on_sale_date: optional.fields.on_sale_date,
+      publish_date: optional.fields.publish_date,
+      performer: optional.fields.performer,
+      organiser: optional.fields.organiser,
       ages: asString(row.ages) || asString(row.age_range) || asString(row.age),
       booking: asString(row.booking),
       availability: asString(row.availability),

@@ -1,0 +1,18 @@
+---
+import { campaignFromPathname } from '../lib/externalLinks';
+import { eventIsCurrent, eventJsonLdDocument } from '../lib/event-jsonld';
+import { londonISODate, type NewsletterEvent } from '../lib/weeks';
+
+interface Props {
+  event: NewsletterEvent;
+}
+
+const { event } = Astro.props;
+const site = Astro.site ?? 'https://littleweekender.co.uk';
+const jsonLd = eventIsCurrent(event, londonISODate())
+  ? eventJsonLdDocument(event, { site, campaign: campaignFromPathname(Astro.url.pathname) })
+  : null;
+const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
+---
+
+{jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}

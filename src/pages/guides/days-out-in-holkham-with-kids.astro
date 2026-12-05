@@ -4,6 +4,9 @@ import ExternalLink from '../../components/ExternalLink.astro';
 import ListingPhoto from '../../components/ListingPhoto.astro';
 import Guide from '../../layouts/Guide.astro';
 import SignupSection from '../../components/SignupSection.astro';
+import { campaignFromPathname } from '../../lib/externalLinks';
+import { guideJsonLd } from '../../lib/guide-events';
+import { getUpcomingEvents } from '../../lib/weeks';
 
 const title = "Days out in Holkham with kids: a parent's guide (2026)";
 const description =
@@ -37,7 +40,9 @@ const faq = [
 ];
 
 const site = 'https://littleweekender.co.uk';
-const jsonLd = {
+const jsonLd = guideJsonLd(
+  'src/pages/guides/days-out-in-holkham-with-kids.astro',
+  {
   '@context': 'https://schema.org',
   '@graph': [
     {
@@ -61,7 +66,13 @@ const jsonLd = {
       })),
     },
   ],
-};
+  },
+  getUpcomingEvents(),
+  {
+    site: Astro.site ?? 'https://littleweekender.co.uk',
+    campaign: campaignFromPathname('/guides/days-out-in-holkham-with-kids'),
+  },
+);
 ---
 
 <Guide

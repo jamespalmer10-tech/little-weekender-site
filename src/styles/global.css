@@ -728,9 +728,28 @@ main.column {
 }
 
 .form {
+  position: relative;
   display: grid;
   gap: 0.95rem;
   margin-top: 0.4rem;
+}
+
+.form-error {
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.8rem;
+  background: var(--white);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 .form__fields {

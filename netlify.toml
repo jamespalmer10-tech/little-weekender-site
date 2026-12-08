@@ -68,7 +68,19 @@
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
-    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev; form-action 'self' https://sibforms.com https://*.sibforms.com"
+    Content-Security-Policy = "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'unsafe-inline' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev; form-action 'self'"
+
+[[redirects]]
+  from = "/check-your-inbox"
+  to = "/thank-you/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/check-your-inbox/"
+  to = "/thank-you/"
+  status = 301
+  force = true
 
 [[headers]]
   for = "/thank-you"

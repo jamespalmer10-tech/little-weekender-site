@@ -1,6 +1,7 @@
 import { codeFromInput, personalShare } from '../lib/referral';
 
-const code = codeFromInput(new URLSearchParams(window.location.search).get('code') ?? '');
+const params = new URLSearchParams(window.location.search);
+const code = codeFromInput(params.get('code') ?? params.get('ref') ?? '');
 if (code) personalise(code);
 
 function personalise(referralCode: string): void {
@@ -11,7 +12,7 @@ function personalise(referralCode: string): void {
   const intro = document.getElementById('share-intro');
   if (intro) {
     intro.textContent =
-      'Little Weekender is a free weekly email of things to do with children aged 0–10 in Norfolk. If someone you know would find it useful, send them your personal link.';
+      'Little Weekender is a free email of things to do with children aged 0–10 in Norfolk, every Thursday evening. If someone you know would find it useful, send them your personal link.';
   }
 
   const line = document.getElementById('personal-link-line');

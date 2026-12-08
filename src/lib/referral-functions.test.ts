@@ -4,6 +4,7 @@ import { resetBrevoRuntime } from '../../netlify/functions/_shared/brevo.ts';
 import { resetRates } from '../../netlify/functions/_shared/http.ts';
 import leaderboard, { clearLeaderboardCache } from '../../netlify/functions/referral-leaderboard.ts';
 import status from '../../netlify/functions/referral-status.ts';
+import subscribe, { subscribeRateKey } from '../../netlify/functions/subscribe.ts';
 import webhook from '../../netlify/functions/referral-webhook.ts';
 import { isValidReferralCode } from './referral.ts';
 
@@ -22,6 +23,7 @@ const ENV_KEYS = [
   'BREVO_DOUBLE_OPT_IN',
   'BREVO_DOI_TEMPLATE_ID',
   'LEADERBOARD_MIN_COUNT',
+  'SUBSCRIBE_IP_SALT',
 ] as const;
 
 let restoreEnv: () => void = () => {};
@@ -201,7 +203,7 @@ test('query secret is accepted with a warning when the fallback flag is on', asy
   assert.equal(warning.includes('littleweekender'), false);
 });
 
-test('the subscribe proxy stores the code and credits only when double opt-in is off', async () => {
+test('a single opt-in signup credits the referrer once', async () => {
   seed('owner@example.com', { REFERRAL_CODE: 'ABCD2345', REFERRAL_COUNT: 0 });
   const pending = await postForm({
     EMAIL: 'new@example.com',
@@ -212,11 +214,22 @@ test('the subscribe proxy stores the code and credits only when double opt-in is
   assert.equal(pending.status, 303);
   const location = pending.headers.get('location') ?? '';
   assert.match(location, /^https:\/\/preview\.example\.com\/thank-you\/\?code=[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
-  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 0);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
   assert.equal(store.get('new@example.com')?.attributes.REFERRED_BY, 'ABCD2345');
+  assert.equal(store.get('new@example.com')?.attributes.REFERRAL_CREDITED, true);
   assert.equal(store.get('new@example.com')?.attributes.FIRSTNAME, 'Ned');
 
-  process.env.BREVO_DOUBLE_OPT_IN = 'false';
+  const echoed = await postWebhook({ event: 'list_addition', email: 'new@example.com', list_id: [2] });
+  const echoedBody = (await echoed.json()) as { credited?: boolean; reason?: string };
+  assert.equal(echoedBody.credited, false);
+  assert.equal(echoedBody.reason, 'already-processed');
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
+
+  const createdEvent = await postWebhook({ event: 'contact_created', email: 'new@example.com', list_id: [2] });
+  const createdBody = (await createdEvent.json()) as { credited?: boolean };
+  assert.equal(createdBody.credited, false);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
+
   const instant = await webhook(
     new Request('https://preview.example.com/.netlify/functions/referral-webhook', {
       method: 'POST',
@@ -227,7 +240,7 @@ test('the subscribe proxy stores the code and credits only when double opt-in is
   assert.equal(instant.status, 200);
   const body = (await instant.json()) as { credited?: boolean; code?: string; referralUrl?: string };
   assert.equal(body.credited, true);
-  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 2);
   assert.equal(body.referralUrl, `https://littleweekender.co.uk/subscribe?ref=${body.code}`);
   assert.equal(JSON.stringify(body).includes('instant@example.com'), false);
 });
@@ -303,6 +316,84 @@ test('leaderboard prefs and the public list omit email addresses', async () => {
     highBody.referrers?.map((entry) => entry.name),
     ['A Norfolk family'],
   );
+});
+
+test('signup honeypot and repeat posts do not credit, and the rate limit hides the IP', async () => {
+  seed('owner@example.com', { REFERRAL_CODE: 'ABCD2345', REFERRAL_COUNT: 0 });
+  process.env.SUBSCRIBE_IP_SALT = 'test-salt';
+  const honeypot = await subscribe(
+    new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        EMAIL: 'bot@example.com',
+        consent: 'yes',
+        email_address_check: 'filled',
+        REFERRED_BY: 'ABCD2345',
+      }),
+    }),
+    { ip: '203.0.113.20' },
+  );
+  assert.equal(honeypot.status, 200);
+  const honeypotBody = (await honeypot.json()) as { ok?: boolean; code?: string };
+  assert.equal(honeypotBody.ok, true);
+  assert.equal(honeypotBody.code, undefined);
+  assert.equal(store.has('bot@example.com'), false);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 0);
+
+  const created = await subscribe(
+    new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ EMAIL: 'friend@example.com', FIRSTNAME: 'Ned', consent: true, ref: 'abcd2345' }),
+    }),
+    { ip: '203.0.113.21' },
+  );
+  const createdBody = (await created.json()) as { code?: string; referralUrl?: string };
+  assert.equal(created.status, 200);
+  assert.match(createdBody.code ?? '', /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+  assert.equal(createdBody.referralUrl, `https://littleweekender.co.uk/subscribe?ref=${createdBody.code}`);
+  assert.equal(JSON.stringify(createdBody).includes('friend@example.com'), false);
+  assert.equal(store.get('friend@example.com')?.listIds.includes(2), true);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
+
+  const repeat = await subscribe(
+    new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ EMAIL: 'friend@example.com', consent: 'yes', REFERRED_BY: 'ABCD2345' }),
+    }),
+    { ip: '203.0.113.22' },
+  );
+  const repeatBody = (await repeat.json()) as { code?: string };
+  assert.equal(repeat.status, 200);
+  assert.equal(repeatBody.code, undefined);
+  assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
+
+  const ip = '198.51.100.8';
+  for (let i = 0; i < 10; i += 1) {
+    const res = await subscribe(
+      new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ EMAIL: `limit${i}@example.com`, consent: 'yes' }),
+      }),
+      { ip },
+    );
+    assert.equal(res.status, 200);
+  }
+  const blocked = await subscribe(
+    new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ EMAIL: 'limit-last@example.com', consent: 'yes' }),
+    }),
+    { ip },
+  );
+  assert.equal(blocked.status, 429);
+  const key = subscribeRateKey(ip);
+  assert.equal(key.includes(ip), false);
+  assert.equal(key.length, 64);
 });
 
 function seed(

@@ -43,6 +43,7 @@ test('share messages keep the programme wording and add UTMs', () => {
   assert.equal(whatsapp, whatsappMessage(whatsapp.slice(whatsapp.lastIndexOf('https://'))));
   assert.match(whatsapp, /I thought you might like this — Little Weekender/);
   assert.match(whatsapp, /kids \(0–10\) in Norfolk/);
+  assert.match(whatsapp, /every Thursday evening/);
   assert.match(whatsapp, /utm_source=whatsapp/);
   assert.match(whatsapp, /utm_medium=share/);
   assert.match(whatsapp, /utm_campaign=referral/);
@@ -50,11 +51,13 @@ test('share messages keep the programme wording and add UTMs', () => {
   assert.match(whatsapp, /ref=ABCD2345/);
 
   const body = decodeURIComponent(share.email.split('body=')[1] ?? '');
-  assert.match(body, /It’s a free weekly email/);
+  assert.match(body, /every Thursday evening/);
+  assert.doesNotMatch(body, /Sunday/i);
+  assert.doesNotMatch(whatsapp, /Sunday/i);
   assert.match(body, /children aged 0–10/);
   assert.match(body, /\(I use it myself\.\)/);
   assert.match(body, /utm_source=email/);
-  assert.match(share.email, /^mailto:\?subject=A%20free%20weekly%20list%20of%20Norfolk%20days%20out%20for%20kids/);
+  assert.match(share.email, /^mailto:\?subject=A%20free%20Norfolk%20family%20email%2C%20every%20Thursday%20evening/);
 });
 
 test('nudge copy follows the ladder', () => {

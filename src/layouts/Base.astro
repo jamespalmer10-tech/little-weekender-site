@@ -152,5 +152,88 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
         );
       })();
     </script>
+    <script is:inline>
+      (function () {
+        var THANKS = '/thank-you/';
+        var GENERIC = 'We couldn’t subscribe that email just now. Please try again.';
+        document.documentElement.setAttribute('data-signup-ready', '1');
+        document.addEventListener(
+          'submit',
+          function (event) {
+            var form = event.target;
+            if (!form || !form.getAttribute || !form.getAttribute('data-signup-location')) return;
+            var action = form.getAttribute('action');
+            if (!action) return;
+            event.preventDefault();
+            if (form.getAttribute('aria-busy') === 'true') return;
+            var error = form.querySelector('[data-signup-error]');
+            var button = form.querySelector('[type="submit"]');
+            if (error) {
+              error.hidden = true;
+              error.textContent = '';
+            }
+            form.setAttribute('aria-busy', 'true');
+            if (button) button.disabled = true;
+            var params = new URLSearchParams();
+            try {
+              new FormData(form).forEach(function (value, key) {
+                if (typeof value === 'string') params.append(key, value);
+              });
+            } catch (formError) {
+              fail(GENERIC);
+              return;
+            }
+            fetch(action, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Accept: 'application/json',
+              },
+              body: params.toString(),
+              credentials: 'omit',
+              mode: 'cors',
+            })
+              .then(function (res) {
+                return res.text().then(function (text) {
+                  var data = null;
+                  try {
+                    data = text && text.trim() ? JSON.parse(text) : null;
+                  } catch (parseError) {
+                    data = null;
+                  }
+                  if (res.ok && data && (data.ok === true || data.success === true)) {
+                    window.location.assign(thanksFor(data.code));
+                    return;
+                  }
+                  fail(safeMessage(data && (data.message || data.error)));
+                });
+              })
+              .catch(function () {
+                fail('We couldn’t reach the signup service. Check your connection and try again.');
+              });
+            function fail(message) {
+              form.removeAttribute('aria-busy');
+              if (button) button.disabled = false;
+              if (!error) return;
+              error.hidden = false;
+              error.textContent = message;
+            }
+          },
+          true,
+        );
+        function thanksFor(code) {
+          var value = String(code || '').trim().toUpperCase();
+          if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{7,8}$/.test(value)) return THANKS;
+          return THANKS + '?code=' + encodeURIComponent(value);
+        }
+        function safeMessage(value) {
+          if (typeof value !== 'string') return GENERIC;
+          var cleaned = value.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+          if (!cleaned || cleaned.length > 180) return GENERIC;
+          if (/https?:|sibforms|<|>|\{|\}/i.test(cleaned)) return GENERIC;
+          return cleaned;
+        }
+      })();
+    </script>
   </body>
 </html>

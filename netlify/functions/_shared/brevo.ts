@@ -248,12 +248,12 @@ export async function subscribeContact(input: {
   firstName: string;
   referredBy: string;
   origin: string;
-}): Promise<{ code: string; credited: boolean }> {
+}): Promise<{ code: string; credited: boolean; created: boolean }> {
   const email = input.email.trim().toLowerCase();
   const existing = await getContact(email);
   if (existing) {
     const code = await ensureCode(existing);
-    return { code, credited: false };
+    return { code, credited: false, created: false };
   }
 
   const code = await uniqueCode();
@@ -267,42 +267,18 @@ export async function subscribeContact(input: {
   if (referredBy && referredBy !== code) attributes.REFERRED_BY = referredBy;
 
   const listId = readListId();
-  const doubleOptIn = readEnv('BREVO_DOUBLE_OPT_IN').toLowerCase() !== 'false';
-  const template = Number(readEnv('BREVO_DOI_TEMPLATE_ID'));
-  if (doubleOptIn && listId && Number.isInteger(template) && template > 0) {
-    const res = await brevoFetch('/contacts/doubleOptinConfirmation', {
-      method: 'POST',
-      body: JSON.stringify({
-        email,
-        attributes,
-        includeListIds: [listId],
-        templateId: template,
-        redirectionUrl: `${input.origin}/thank-you/?code=${encodeURIComponent(code)}`,
-      }),
-    });
-    if (res.ok) {
-      await persistCodeIfMissing(email, attributes);
-      return { code, credited: false };
-    }
-    const text = await res.text();
-    if (!(res.status === 400 && /duplicate/i.test(text))) throw new BrevoError(res.status);
-  }
-
   const created = await createContact(email, attributes, listId ? [listId] : undefined);
   if (created === 'duplicate') {
     const again = await getContact(email);
     const saved = again ? await ensureCode(again) : code;
-    return { code: saved || code, credited: false };
+    return { code: saved || code, credited: false, created: false };
   }
 
-  if (!doubleOptIn) {
-    const result = await processConfirmedContact(email, {
-      eventName: 'listaddition',
-      eventListIds: listId ? [listId] : [],
-    });
-    return { code: result.code || code, credited: result.credited };
-  }
-  return { code, credited: false };
+  const result = await processConfirmedContact(email, {
+    eventName: 'listaddition',
+    eventListIds: listId ? [listId] : [],
+  });
+  return { code: result.code || code, credited: result.credited, created: true };
 }
 
 async function settleContact(contact: BrevoContact, confirmed: boolean): Promise<CreditResult> {

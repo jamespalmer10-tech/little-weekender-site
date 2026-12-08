@@ -10,6 +10,9 @@
 import { resolveEventCoords } from './coords.ts';
 import { readOptionalEventFields } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
+import { addDays, formatWeekRange, placeEventDates, selectCurrentWeek } from './week-range.ts';
+
+export { addDays, formatWeekRange };
 
 export interface EventImage {
   src: string;
@@ -72,6 +75,8 @@ export interface NewsletterEvent {
 export interface WeekMeta {
   week_start: string;
   week_end: string;
+  /** Set when events.json names the issue. Empty uses the computed range. */
+  label: string;
   subject: string;
   intro: string;
   preview: string;
@@ -467,13 +472,6 @@ function parseLooseDates(text: string, year: number, fallbackMonth: number): str
   return [...found].sort();
 }
 
-export function addDays(iso: string, days: number): string {
-  const [year, month, day] = iso.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
 export function londonISODate(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/London',
@@ -492,23 +490,6 @@ export function formatDay(iso: string): string {
     month: 'long',
     timeZone: 'UTC',
   }).format(date);
-}
-
-export function formatWeekRange(start: string, end: string): string {
-  const [startYear, startMonth, startDay] = start.split('-').map(Number);
-  const [endYear, endMonth, endDay] = end.split('-').map(Number);
-  const startDate = new Date(Date.UTC(startYear, startMonth - 1, startDay));
-  const endDate = new Date(Date.UTC(endYear, endMonth - 1, endDay));
-  const month = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
-  const sameMonth = startYear === endYear && startMonth === endMonth;
-
-  if (sameMonth) {
-    return `${startDay}–${endDay} ${month.format(endDate)} ${endYear}`;
-  }
-  if (startYear === endYear) {
-    return `${startDay} ${month.format(startDate)} – ${endDay} ${month.format(endDate)} ${endYear}`;
-  }
-  return `${formatDay(start)} ${startYear} – ${formatDay(end)} ${endYear}`;
 }
 
 function slugFromPath(path: string): string {
@@ -544,6 +525,7 @@ function readMeta(raw: unknown, slug: string): WeekMeta | null {
   return {
     week_start: weekStart,
     week_end: weekEnd,
+    label: asString(meta.label) || asString(meta.range_label) || asString(meta.week_label),
     subject: asString(meta.subject) || asString(meta.title) || asString(meta.headline) || 'This week in Norfolk',
     intro:
       asString(meta.intro) ||
@@ -594,15 +576,12 @@ export function getWeeks(): NewsletterWeek[] {
 }
 
 /**
- * The week whose Monday–Sunday window contains today in Europe/London.
- * If none does, the most recent week (latest Monday).
+ * The issue whose window contains today in Europe/London.
+ * A gap before the next file, with no week in between, shows that next issue.
+ * If every issue is in the past, the latest file stays up.
  */
 export function getCurrentWeek(now = new Date()): NewsletterWeek | null {
-  const weeks = getWeeks();
-  if (weeks.length === 0) return null;
-  const today = londonISODate(now);
-  const containing = weeks.find((week) => week.meta.week_start <= today && today <= week.meta.week_end);
-  return containing ?? weeks[weeks.length - 1];
+  return selectCurrentWeek(getWeeks(), londonISODate(now));
 }
 
 /** Events for the current week. Same list the homepage renders. */
@@ -610,12 +589,18 @@ export function getEvents(now = new Date()): NewsletterEvent[] {
   return getHomepageEvents(now);
 }
 
-/** Current week's featured events that have not already finished. */
+/** Current week's featured events that have not already finished, Friday first when the issue starts on Friday. */
 export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
   const week = getCurrentWeek(now);
   if (!week) return [];
   const today = londonISODate(now);
-  const events = week.events.filter((event) => event.dates.length === 0 || event.dates.some((date) => date >= today));
+  const sortKey = (event: NewsletterEvent) =>
+    event.dates.find((date) => date >= today) ?? event.dates[0] ?? week.meta.week_start;
+  const events = week.events
+    .filter((event) => event.dates.length === 0 || event.dates.some((date) => date >= today))
+    .map((event, index) => ({ event, index }))
+    .sort((a, b) => sortKey(a.event).localeCompare(sortKey(b.event)) || a.index - b.index)
+    .map((item) => item.event);
   assertCoordinates(events, 'Current events');
   assertMappedHubs(events, 'Current events');
   return events;
@@ -709,7 +694,7 @@ export function getWeek(slug: string): NewsletterWeek | undefined {
 
 export function weekDescription(week: NewsletterWeek): string {
   if (week.meta.preview) return week.meta.preview;
-  return `${week.meta.subject} Family events in Norfolk for children aged 0–10, ${formatWeekRange(week.meta.week_start, week.meta.week_end)}.`;
+  return `${week.meta.subject} Family events in Norfolk for children aged 0–10, ${formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label)}.`;
 }
 
 function datesInWeek(event: NewsletterEvent, week: NewsletterWeek): string[] {
@@ -717,20 +702,22 @@ function datesInWeek(event: NewsletterEvent, week: NewsletterWeek): string[] {
 }
 
 /**
- * Day sections for the homepage. Events on four or more days in the
- * week are returned once, under allWeek, so a daily opening is not repeated.
+ * Day sections for an issue. Days stay in date order.
+ * A Friday-start issue lists Friday, Saturday and Sunday before "All week",
+ * then Monday to Thursday. An event that runs only on those weekdays is
+ * placed on its first day, not in All week.
  */
 export function groupEventsByDay(week: NewsletterWeek): { allWeek: NewsletterEvent[]; days: DayGroup[] } {
   const allWeek: NewsletterEvent[] = [];
   const byDay = new Map<string, NewsletterEvent[]>();
 
   for (const event of week.events) {
-    const dates = datesInWeek(event, week);
-    if (dates.length === 0 || dates.length >= 4) {
+    const placed = placeEventDates(datesInWeek(event, week));
+    if (placed.kind === 'all-week') {
       allWeek.push(event);
       continue;
     }
-    for (const date of dates) {
+    for (const date of placed.dates) {
       const list = byDay.get(date) ?? [];
       list.push(event);
       byDay.set(date, list);

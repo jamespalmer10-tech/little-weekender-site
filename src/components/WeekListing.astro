@@ -3,6 +3,7 @@ import EventCard from './EventCard.astro';
 import EventJsonLd from './EventJsonLd.astro';
 import ExternalLink from './ExternalLink.astro';
 import ImageCredit from './ImageCredit.astro';
+import { openingWeekendDates } from '../lib/week-range';
 import { formatWeekRange, groupEventsByDay, type NewsletterWeek } from '../lib/weeks';
 
 interface Props {
@@ -13,7 +14,16 @@ interface Props {
 
 const { week, headingId = 'this-week', showPermalink = false } = Astro.props;
 const { allWeek, days } = groupEventsByDay(week);
-const range = formatWeekRange(week.meta.week_start, week.meta.week_end);
+const opening = new Set(openingWeekendDates(week.meta.week_start));
+const leadDays = days.filter((day) => opening.has(day.date));
+const laterDays = days.filter((day) => !opening.has(day.date));
+const range = formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label);
+type DayBlock = { kind: 'day'; day: (typeof days)[number] } | { kind: 'all' };
+const sections: DayBlock[] = [
+  ...leadDays.map((day) => ({ kind: 'day' as const, day })),
+  ...(allWeek.length > 0 ? [{ kind: 'all' as const }] : []),
+  ...laterDays.map((day) => ({ kind: 'day' as const, day })),
+];
 const seen = new Set<string>();
 let leadImage = true;
 
@@ -37,29 +47,27 @@ function useLead() {
   {week.meta.intro && <p class="intro">{week.meta.intro}</p>}
 
   {
-    allWeek.length > 0 && (
-      <div class="day">
-        <h3>All week</h3>
-        <div class="cards">
-          {allWeek.map((event) => (
-            <EventCard event={event} compact={repeated(event.id)} priority={useLead()} />
-          ))}
+    sections.map((section) =>
+      section.kind === 'all' ? (
+        <div class="day">
+          <h3>All week</h3>
+          <div class="cards">
+            {allWeek.map((event) => (
+              <EventCard event={event} compact={repeated(event.id)} priority={useLead()} />
+            ))}
+          </div>
         </div>
-      </div>
+      ) : (
+        <div class="day" id={section.day.date}>
+          <h3>{section.day.label}</h3>
+          <div class="cards">
+            {section.day.events.map((event) => (
+              <EventCard event={event} compact={repeated(event.id)} priority={useLead()} />
+            ))}
+          </div>
+        </div>
+      ),
     )
-  }
-
-  {
-    days.map((day) => (
-      <div class="day" id={day.date}>
-        <h3>{day.label}</h3>
-        <div class="cards">
-          {day.events.map((event) => (
-            <EventCard event={event} compact={repeated(event.id)} priority={useLead()} />
-          ))}
-        </div>
-      </div>
-    ))
   }
 
   {

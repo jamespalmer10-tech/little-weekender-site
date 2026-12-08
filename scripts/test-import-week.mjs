@@ -430,15 +430,49 @@ test('resolves lat/lng from the venue lookup and flags an unknown venue', async 
     false,
   );
 
-  const explicit = await importWeek(botWeek([botEvent({ lat: 52.5, lng: 1.2, town: 'Atlantis' })]));
+  const explicit = await importWeek(botWeek([botEvent({ lat: 52.5, lng: 1.2, town: 'Norwich' })]));
   assert.equal(explicit.week.events[0].lat, 52.5);
   assert.equal(explicit.week.events[0].lng, 1.2);
 
-  const unknown = await importWeek(botWeek([botEvent({ town: 'Atlantis' })]));
+  const unknown = await importWeek(botWeek([botEvent({ id: 'lost', title: 'Lost trail', town: 'Atlantis' })]));
   assert.equal(unknown.week.events[0].lat, undefined);
-  assert.equal(
-    unknown.warnings.some((warning) => warning.includes('venue is not in the lookup')),
-    true,
+  assert.match(
+    unknown.warnings.join('\n'),
+    /Lost trail[\s\S]*Atlantis[\s\S]*no coordinates and no area-hub mapping[\s\S]*src\/data\/areas\.ts/,
+  );
+  const pinned = await importWeek(
+    botWeek([botEvent({ id: 'pinned', title: 'Pinned trail', town: 'Atlantis', lat: 52.5, lng: 1.2 })]),
+  );
+  assert.equal(pinned.week.events[0].lat, 52.5);
+  assert.match(pinned.warnings.join('\n'), /Pinned trail[\s\S]*no area-hub mapping/);
+
+  const bressingham = await importWeek(
+    botWeek(
+      [botEvent({ id: 'anchor', day: '2026-12-12', title: 'Anchor event', town: 'Norwich' })],
+      {
+        also_this_week: [
+          botEvent({
+            id: 'steam',
+            title: 'Steam day at Bressingham',
+            town: 'Bressingham',
+            day: '2026-12-12',
+            price: '',
+            age: '',
+          }),
+        ],
+      },
+    ),
+  );
+  assert.equal(bressingham.week.also_this_week[0].lat, 52.3833);
+  assert.equal(bressingham.week.also_this_week[0].lng, 1.05);
+
+  await assert.rejects(
+    importWeek(
+      botWeek([botEvent({ id: 'anchor', title: 'Anchor event', town: 'Norwich' })], {
+        also_this_week: [botEvent({ id: 'blank', title: 'A day out', town: '', area: '', place: '', venue: '' })],
+      }),
+    ),
+    /also_this_week\[0\] \(A day out\) has no town/,
   );
 
   const fixture = await importWeek(readJson(fixturePath), { allowMissingImages: true });
@@ -633,4 +667,88 @@ test('the CLI writes a local WebP and exits non-zero on bad input', async () => 
     fs.rmSync(path.join(root, 'public/event-images/test-event.webp'), { force: true });
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('keys a Friday–Thursday issue by the Friday and keeps dates chronological', async () => {
+  const imported = await importWeek({
+    subject: 'First Thursday issue',
+    preheader: 'Weekend first',
+    events: [
+      botEvent({ id: 'thu-club', day: '2026-12-17', title: 'Thursday club', when: 'Thu 17 Dec' }),
+      botEvent({ id: 'sat-market', day: '2026-12-12', title: 'Saturday market', when: 'Sat 12 Dec' }),
+      botEvent({ id: 'fri-lights', day: '2026-12-11', title: 'Friday lights', when: 'Fri 11 Dec' }),
+    ],
+  });
+  assert.equal(imported.week.meta.week_start, '2026-12-11');
+  assert.equal(imported.week.meta.week_end, '2026-12-17');
+  assert.equal(Object.hasOwn(imported.week.meta, 'label'), false);
+  assert.match(imported.warnings.join('\n'), /No window given; using Fri–Thu 2026-12-11 \.\. 2026-12-17/);
+  assert.deepEqual(
+    imported.week.events.map((event) => event.id),
+    ['fri-lights', 'sat-market', 'thu-club'],
+  );
+  assert.deepEqual(imported.week.events[0].dates, ['2026-12-11']);
+  assert.deepEqual(imported.week.events[1].dates, ['2026-12-12']);
+  assert.deepEqual(imported.week.events[2].dates, ['2026-12-17']);
+
+  const explicit = await importWeek(
+    botWeek(
+      [
+        botEvent({
+          id: 'mix',
+          day: '2026-12-13',
+          title: 'Weekend mix',
+          when: 'Sun 13, Fri 11 and Sat 12 Dec',
+        }),
+      ],
+      { window: '2026-12-11..2026-12-17', subject: 'Fri 11 to Thu 17' },
+    ),
+  );
+  assert.equal(explicit.week.meta.week_start, '2026-12-11');
+  assert.equal(explicit.week.meta.week_end, '2026-12-17');
+  assert.deepEqual(explicit.week.events[0].dates, ['2026-12-11', '2026-12-12', '2026-12-13']);
+  assert.equal(explicit.warnings.some((warning) => warning.includes('No window given')), false);
+
+  const again = await importWeek(imported.week);
+  assert.deepEqual(again.week, imported.week);
+  assert.equal(again.warnings.some((warning) => warning.includes('No window given')), false);
+});
+
+test('keeps an explicit irregular window and label, and still accepts a Monday week', async () => {
+  const festive = await importWeek(
+    botWeek([botEvent({ id: 'festive', day: '2026-12-22', title: 'Festive trails', when: 'Tue 22 Dec' })], {
+      window: '2026-12-22..2026-12-24',
+      label: 'Festive issue',
+      subject: 'Festive issue',
+    }),
+  );
+  assert.equal(festive.week.meta.week_start, '2026-12-22');
+  assert.equal(festive.week.meta.week_end, '2026-12-24');
+  assert.equal(festive.week.meta.label, 'Festive issue');
+  assert.deepEqual(festive.week.events[0].dates, ['2026-12-22']);
+  assert.equal((await importWeek(festive.week)).week.meta.label, 'Festive issue');
+
+  const fridayOnly = await importWeek({
+    subject: 'Friday start only',
+    meta: { week_start: '2026-12-11' },
+    events: [botEvent({ id: 'fri', day: '2026-12-11', title: 'Friday start', when: 'Fri 11 Dec' })],
+  });
+  assert.equal(fridayOnly.week.meta.week_end, '2026-12-17');
+  assert.match(fridayOnly.warnings.join('\n'), /Friday, so the week runs to Thursday 2026-12-17/);
+
+  const mondayOnly = await importWeek({
+    subject: 'Monday archive',
+    meta: { week_start: '2026-11-30' },
+    events: [botEvent({ id: 'mon', day: '2026-12-05', title: 'Saturday slot', when: 'Sat 5 Dec' })],
+  });
+  assert.equal(mondayOnly.week.meta.week_start, '2026-11-30');
+  assert.equal(mondayOnly.week.meta.week_end, '2026-12-06');
+  assert.match(mondayOnly.warnings.join('\n'), /Monday, so the week runs to Sunday 2026-12-06/);
+
+  const archived = readJson(path.join(root, 'src/data/weeks/2026-11-30.json'));
+  const kept = await importWeek(archived);
+  assert.equal(kept.week.meta.week_start, '2026-11-30');
+  assert.equal(kept.week.meta.week_end, '2026-12-06');
+  assert.equal(Object.hasOwn(kept.week.meta, 'label'), false);
+  assert.deepEqual(kept.week.events.map((event) => event.id), archived.events.map((event) => event.id));
 });

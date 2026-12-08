@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveEventCoords } from '../src/lib/coords.ts';
 import { readOptionalEventFields } from '../src/lib/event-jsonld.ts';
+import { formatWeekRange, fridayThursdayContaining } from '../src/lib/week-range.ts';
 
 const PALETTE = [
   { colour: '#FFE7A3', accent: '#E2557A' },
@@ -69,6 +70,7 @@ const META_KEYS = [
   'site',
   'week_start',
   'week_end',
+  'label',
   'timezone',
   'verified_on',
   'subject',
@@ -745,7 +747,13 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
 
   const before = errors.length;
   if (!name) errors.push(`${label} is missing a title.`);
-  if (!area && !place) errors.push(`${label} is missing a town.`);
+  if (!area && !place) {
+    errors.push(
+      listName === 'also_this_week'
+        ? `${label} has no town. Also-this-week entries need a town so they can be mapped to an area.`
+        : `${label} is missing a town.`,
+    );
+  }
   if (strict && !price) errors.push(`${label} is missing a price.`);
   if (strict && !ages) errors.push(`${label} is missing an age.`);
   if (!url) errors.push(rawUrl ? `${label} has an invalid url "${rawUrl}".` : `${label} is missing an http(s) url.`);
@@ -796,7 +804,15 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   const verified = asString(raw.verified_on);
   if (verified) event.verified_on = verified;
   const coords = resolveEventCoords(raw, [name, place, area, asString(raw.town), asString(raw.venue)]);
-  if (coords.warning) warnings.push(`${label} ${coords.warning}`);
+  const unpinned = coords.lat == null || coords.lng == null;
+  const unmapped = !coords.place?.hub;
+  if (unpinned || unmapped) {
+    const where = firstString(asString(raw.town), place, area) || 'this place';
+    const problem = [unpinned ? 'no coordinates' : '', unmapped ? 'no area-hub mapping' : ''].filter(Boolean).join(' and ');
+    warnings.push(
+      `${label} ("${where}") has ${problem}. Add the town to src/data/areas.ts with a latitude, longitude, and hub.`,
+    );
+  } else if (coords.warning) warnings.push(`${label} ${coords.warning}`);
   if (coords.lat != null && coords.lng != null) {
     event.lat = coords.lat;
     event.lng = coords.lng;
@@ -833,6 +849,26 @@ function dedupeIds(events, also, warnings) {
   };
 }
 
+function earliestEventDay(input) {
+  const days = [];
+  for (const list of [input.events, input.also_this_week]) {
+    if (!Array.isArray(list)) continue;
+    for (const raw of list) {
+      const record = asRecord(raw);
+      const day = asIsoDate(record.day);
+      if (day) days.push(day);
+      if (Array.isArray(record.dates)) {
+        for (const date of record.dates) {
+          const iso = asIsoDate(date);
+          if (iso) days.push(iso);
+        }
+      }
+    }
+  }
+  days.sort();
+  return days[0] || '';
+}
+
 function readWindow(input, warnings, errors) {
   const meta = asRecord(input.meta);
   const windowText = asString(input.window);
@@ -854,9 +890,26 @@ function readWindow(input, warnings, errors) {
       }
     }
   } else {
-    start = firstString(meta.week_start, meta.start, meta.monday, meta.from);
-    end = firstString(meta.week_end, meta.end, meta.sunday, meta.to);
-    if (!isIsoDate(start)) errors.push('week_start must be a real ISO date (YYYY-MM-DD).');
+    start = firstString(meta.week_start, input.week_start, meta.start, input.start, meta.monday, meta.from, input.from);
+    end = firstString(meta.week_end, input.week_end, meta.end, input.end, meta.sunday, meta.to, input.to);
+    if (isIsoDate(start) && !isIsoDate(end)) {
+      end = addDays(start, 6);
+      const day = weekdayOf(start);
+      if (day === 1) warnings.push(`week_end omitted; ${start} is a Monday, so the week runs to Sunday ${end}.`);
+      else if (day === 5) warnings.push(`week_end omitted; ${start} is a Friday, so the week runs to Thursday ${end}.`);
+      else warnings.push(`week_end omitted; using ${end}, six days after ${start}.`);
+    } else if (!isIsoDate(start) && !isIsoDate(end)) {
+      const anchor = earliestEventDay(input);
+      if (anchor) {
+        const inferred = fridayThursdayContaining(anchor);
+        start = inferred.start;
+        end = inferred.end;
+        warnings.push(`No window given; using Fri–Thu ${start} .. ${end} from the earliest event day ${anchor}.`);
+      }
+    }
+    if (!isIsoDate(start)) {
+      errors.push('week_start must be a real ISO date (YYYY-MM-DD), or set window, or include an event day so a Fri–Thu week can be used.');
+    }
     if (!isIsoDate(end)) errors.push('week_end must be a real ISO date (YYYY-MM-DD).');
   }
 
@@ -866,17 +919,30 @@ function readWindow(input, warnings, errors) {
   return { weekStart: start, weekEnd: end };
 }
 
+function sortByFirstDate(events, weekStart) {
+  return events
+    .map((event, index) => ({ event, index }))
+    .sort((a, b) => {
+      const aKey = a.event.dates?.[0] || weekStart;
+      const bKey = b.event.dates?.[0] || weekStart;
+      return aKey.localeCompare(bKey) || a.index - b.index;
+    })
+    .map((item) => item.event);
+}
+
 function buildMeta(input, weekStart, weekEnd) {
   const meta = asRecord(input.meta);
   const subject = firstString(meta.subject, input.subject, meta.title, meta.headline, input.title);
   const preheader = firstString(meta.preheader, input.preheader, meta.preview_text);
   const intro = firstString(meta.intro, meta.introduction, meta.standfirst, preheader);
   const preview = firstString(meta.preview, meta.preview_text, preheader, intro);
+  const label = firstString(meta.label, input.label, meta.range_label, input.range_label, meta.week_label, input.week_label);
   const built = {
     newsletter: firstString(meta.newsletter, 'Little Weekender'),
     site: firstString(meta.site, 'https://littleweekender.co.uk'),
     week_start: weekStart,
     week_end: weekEnd,
+    label,
     timezone: firstString(meta.timezone, 'Europe/London'),
     verified_on: firstString(meta.verified_on, input.verified_on),
     subject,
@@ -1045,13 +1111,17 @@ export async function importWeek(input, options = {}) {
     throw new ImportWeekError(imageErrors.length === 1 ? imageErrors[0] : `Invalid week file:\n${imageErrors.map((error) => `- ${error}`).join('\n')}`);
   }
 
-  const week = { meta, events: featuredImages.events, also_this_week: extraImages.events };
+  const week = {
+    meta,
+    events: sortByFirstDate(featuredImages.events, meta.week_start),
+    also_this_week: sortByFirstDate(extraImages.events, meta.week_start),
+  };
   return { week, warnings, images: [...featuredImages.images, ...extraImages.images] };
 }
 
 export function formatSummary({ week, warnings, outputPath, dryRun }) {
   const lines = [
-    `Week: ${week.meta.week_start} .. ${week.meta.week_end}`,
+    `Week: ${week.meta.week_start} .. ${week.meta.week_end} (${formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label || '')})`,
     `Subject: ${week.meta.subject}`,
     `Events: ${week.events.length}`,
     `Also this week: ${week.also_this_week.length}`,

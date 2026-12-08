@@ -1,5 +1,6 @@
 import { distanceMiles, matchTown } from '../data/areas.ts';
 import { eventsSearchEvent, formatMiles, nearbyFallback } from '../lib/location-search.ts';
+import { eventsThisWeek } from '../lib/week-range.ts';
 import { fillNearbyNote } from './nearby-note';
 import { trackUmami } from './umami';
 
@@ -33,9 +34,8 @@ function weekday(iso: string): number {
 }
 
 function thisWeek(today: string): [string, string] {
-  const wd = weekday(today);
-  const monday = addDays(today, wd === 0 ? -6 : 1 - wd);
-  return [monday, addDays(monday, 6)];
+  const { start, end } = eventsThisWeek(today);
+  return [start, end];
 }
 
 function thisWeekend(today: string): [string, string] {

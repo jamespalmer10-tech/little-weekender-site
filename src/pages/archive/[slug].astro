@@ -16,7 +16,7 @@ interface Props {
 }
 
 const { week } = Astro.props;
-const range = formatWeekRange(week.meta.week_start, week.meta.week_end);
+const range = formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label);
 const description = weekDescription(week);
 ---
 

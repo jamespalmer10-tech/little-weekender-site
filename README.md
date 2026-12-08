@@ -100,13 +100,15 @@ The live site is the Netlify project `littleweekender`, on the domain `littlewee
 
 ## Newsletter signup
 
-The form posts straight to Brevo. There is no signup server in this repo. The same form is on the homepage, each event page, the archive, About, and `/subscribe`.
+The form posts to `/.netlify/functions/subscribe`. That function checks a honeypot, rate-limits by a salted hash of the IP (the address is not stored), and creates the contact on `BREVO_LIST_ID` with the Brevo API. A new subscriber is sent to `/thank-you/`. `/check-your-inbox` redirects there. The same form is on the homepage, each event page, the archive, guides, and `/subscribe`.
 
 Set `PUBLIC_BREVO_FORM_ACTION` to the action URL from Brevo’s embedded form (it looks like a `https://…` address Brevo gives you). Do not invent one, and do not commit a real URL.
 
 The fields are `EMAIL` and optional `FIRSTNAME`, which is what a standard Brevo form expects, plus a required consent checkbox. If your Brevo snippet uses different names or hidden inputs, change `src/components/SubscribeForm.astro` to match that snippet. Until the variable is set, the form is disabled and says signup isn’t available just now.
 
-In Brevo, set the form’s success redirect URL to `https://littleweekender.co.uk/thank-you/`. That page asks people to confirm from their inbox, and it is left out of the sitemap. If the address includes `?code=`, the page shows that person’s own share link. Without a code it keeps the generic share links.
+`/thank-you/` says you’re in. If the address includes `?code=`, it shows that person’s link. Without a code it says the personal link is on its way by email. The page is left out of the sitemap.
+
+Signups are single opt-in. The function does not call Brevo’s double opt-in endpoint, so a new address is on the list straight away. See the cutover checklist at the end of this file before merging.
 
 Every signup form sends a hidden `REFERRED_BY` field when the visitor arrived through a personal `?ref=` link. The field stays out of the post when there is no code, so an empty value is not written over an existing one. Create the `REFERRED_BY` contact attribute in Brevo before relying on it. Brevo only stores a hidden field when an attribute with that name exists.
 
@@ -123,7 +125,7 @@ The form still posts to Brevo. The function is the webhook, and it can also acce
 | Page | What it is |
 | --- | --- |
 | `/refer/` | Personal progress page. `?code=` shows the count, the copy button, WhatsApp and email share, the five-step ladder, the opt-in, and the Top Norfolk Referrers list. `noindex`. |
-| `/thank-you/` | Confirmation page. `?code=` swaps the generic share buttons for that person’s link and points at `/refer/?code=`. |
+| `/thank-you/` | Page after signup. `?code=` shows that person’s link, WhatsApp and email share. Without a code, the link is on its way by email. |
 | `/rewards/norfolk-family-activity-pack.pdf` | Printable 8-page Norfolk Family Activity Pack, the 1-referral reward. |
 | `/rewards/activity-pack/` | Short `noindex` page that links to that PDF. |
 | `/rewards/secret-list/` | The Secret List, the 3-referral reward. `noindex, nofollow`, and left out of the sitemap. |
@@ -140,8 +142,9 @@ Set these in Netlify (Site configuration → Environment variables). Do not comm
 | `BREVO_LIST_ID` | Recommended | Numeric list id. Credits run when a contact joins this list. If it is empty, any list addition counts. |
 | `BREVO_WEBHOOK_SECRET` | Recommended | Shared secret. Send it as `Authorization: Bearer <secret>` or `X-Webhook-Secret`. `X-Brevo-Webhook-Secret` is still accepted. When this is set, a webhook call with a missing or wrong secret is rejected. Do not put the secret in the URL. |
 | `BREVO_WEBHOOK_ALLOW_QUERY_SECRET` | No | Temporary cutover flag. Set it to `true` only while Brevo still sends the secret as `?secret=` or `?token=`. Any other value, including leaving it unset, rejects those query secrets. Each use logs a warning that does not include the secret or the request URL. Turn it off after the header cutover and the secret rotation below. |
-| `BREVO_DOUBLE_OPT_IN` | No | Defaults to on. The subscribe proxy waits for the webhook before it credits anyone. Set it to `false` only if new API contacts should count immediately. |
-| `BREVO_DOI_TEMPLATE_ID` | No | With `BREVO_LIST_ID`, the subscribe proxy uses Brevo’s double opt-in call and this template. |
+| `BREVO_DOUBLE_OPT_IN` | No | Unused by the signup function. Leave it unset. Do not set it to `true`. |
+| `BREVO_DOI_TEMPLATE_ID` | No | Unused. The confirmation template is not sent. |
+| `SUBSCRIBE_IP_SALT` | Recommended | Mixed into the signup rate-limit hash. Unset uses a process-local salt. The hash is not stored. |
 | `LEADERBOARD_MIN_COUNT` | No | Minimum confirmed referrals for the public list. Default `3`. `?min=` or `?threshold=` on the leaderboard URL overrides it. |
 
 `PUBLIC_BREVO_FORM_ACTION` is unchanged and is still the embedded form action.
@@ -355,6 +358,18 @@ Markdown and MDX get the same treatment from the `rehypeExternalLinks` plugin in
 `@astrojs/sitemap` publishes `/sitemap-index.xml` for `https://littleweekender.co.uk`. `public/robots.txt` points at it. `/thank-you`, `/refer` and `/rewards/` are `noindex` and filtered out of the sitemap. Every page has a canonical URL on `littleweekender.co.uk`.
 
 Optional `PUBLIC_GOOGLE_SITE_VERIFICATION` and `PUBLIC_BING_SITE_VERIFICATION` add the verification meta tags when set. Paste the code only, not the whole tag. Bing uses `msvalidate.01`. Leave either one blank and that tag is left out.
+
+## Single opt-in cutover
+
+Do these in Brevo after this version is deployed. Do not do them before, or the live form still posts to the old embed and the new page is not what people see. This repo does not change the Brevo account.
+
+1. Deploy this version. New signups from the website call `/.netlify/functions/subscribe` and are added to `BREVO_LIST_ID` immediately.
+2. In Netlify, leave `BREVO_DOUBLE_OPT_IN` unset. If it is `true`, delete it. `BREVO_DOI_TEMPLATE_ID` is no longer used.
+3. In Brevo, open the embedded signup form → Settings → subscription confirmation. Turn off double confirmation. Choose simple confirmation, or no confirmation email from the form itself. The website no longer posts to that form.
+4. Welcome email: Marketing → Automations. If the welcome message starts on “double opt-in confirmed”, “subscription confirmed”, or the DOI template, change the trigger to **Contact added to a list** and choose the same list as `BREVO_LIST_ID`. Keep the referral link `https://littleweekender.co.uk/subscribe?ref={{ contact.REFERRAL_CODE }}` in that email. The site does not send this message itself.
+5. Activity pack and the other rewards: the automations that watch `REFERRAL_COUNT` (1, 3, 5, 10, 25) can stay. They fire when the count changes, which still happens on list addition. If any of them start on DOI confirmed instead of the count, point them at the `REFERRAL_COUNT` attribute.
+6. Webhook: keep **contact added to a list** (`listAddition`). `contactUpdated` and `contactCreated` are also accepted. One new contact is credited once.
+7. Optional: set `SUBSCRIBE_IP_SALT` in Netlify (Functions). Signup allows 10 posts an hour for one IP hash.
 
 ## Still to supply
 

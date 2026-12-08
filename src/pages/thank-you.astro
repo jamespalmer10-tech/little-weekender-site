@@ -2,8 +2,8 @@
 import Base from '../layouts/Base.astro';
 import { PRIVACY_LINE } from '../lib/referral';
 
-const description = 'Confirm your Little Weekender email to get the weekly Norfolk family events list.';
-const shareLead = 'I found a free weekly email of the best family things to do in Norfolk for ages 0–10. Sign up here: ';
+const description = 'You’re in. Little Weekender goes out every Thursday evening.';
+const shareLead = 'I found a free email of the best family things to do in Norfolk for ages 0–10, every Thursday evening. Sign up here: ';
 const whatsappUrl =
   'https://littleweekender.co.uk/subscribe/?ref=share&utm_source=whatsapp&utm_medium=share&utm_campaign=referral&utm_content=thank-you';
 const emailUrl =
@@ -13,14 +13,10 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(shareLead + whatsappU
 const mail = `mailto:?subject=${encodeURIComponent(shareSubject)}&body=${encodeURIComponent(shareLead + emailUrl)}`;
 ---
 
-<Base title="Check your inbox · Little Weekender" description={description} noindex>
-  <h1>Check your inbox</h1>
-  <p class="lede">
-    Thanks for signing up. There’s one more step: open the confirmation email and click the link. Then the weekly email can start.
-  </p>
-  <p>
-    If it hasn’t arrived in a few minutes, look in junk or promotions. The message comes from the newsletter.
-  </p>
+<Base title="You’re in · Little Weekender" description={description} noindex>
+  <h1>You’re in</h1>
+  <p class="lede">Thanks for subscribing. The email goes out every Thursday evening.</p>
+  <p>If the first one isn’t there yet, look in junk or promotions. It can take a few minutes.</p>
 
   <h2 id="share-heading">Pass it on</h2>
   <p id="share-intro">Know someone else who is always looking for something to do with the children? Send them the signup page.</p>
@@ -37,7 +33,7 @@ const mail = `mailto:?subject=${encodeURIComponent(shareSubject)}&body=${encodeU
     When a friend signs up through your link, you’ll get a printable activity pack (1 referral), The Secret List of local gems (3), stickers in the post (5), and entries into family-ticket draws at 10 and 25.
   </p>
   <p id="personal-self" hidden>They’ll sign up themselves — we never ask you for their email address.</p>
-  <p class="fine" id="share-pending">Your personal share link will arrive in your welcome email in the next few minutes.</p>
+  <p class="fine" id="share-pending">Your personal link is on its way by email.</p>
   <p><a id="refer-progress" href="/refer/">See how many referrals you have</a></p>
   <p class="fine privacy-line">{PRIVACY_LINE}</p>
   <p class="issue-link"><a href="/">Back to this week</a></p>

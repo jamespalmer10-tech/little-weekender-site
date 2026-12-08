@@ -13,7 +13,7 @@ interface Props {
 
 const { week, headingId = 'this-week', showPermalink = false } = Astro.props;
 const { allWeek, days } = groupEventsByDay(week);
-const range = formatWeekRange(week.meta.week_start, week.meta.week_end);
+const range = formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label);
 const seen = new Set<string>();
 let leadImage = true;
 

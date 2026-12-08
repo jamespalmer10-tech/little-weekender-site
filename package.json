@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --experimental-strip-types --test src/lib/referral.test.ts src/lib/referral-functions.test.ts src/lib/location-search.test.ts src/lib/event-jsonld.test.ts src/lib/search-log.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/referral.test.ts src/lib/referral-functions.test.ts src/lib/location-search.test.ts src/lib/event-jsonld.test.ts src/lib/search-log.test.ts src/lib/week-range.test.ts",
     "astro": "astro",
     "import-week": "node --experimental-strip-types scripts/import-week.mjs",
     "test:import-week": "node --experimental-strip-types --test scripts/test-import-week.mjs"

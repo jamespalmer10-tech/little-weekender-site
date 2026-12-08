@@ -1,0 +1,121 @@
+/**
+ * Issue windows. New issues run Friday to Thursday and are keyed by the Friday.
+ * Saved Monday–Sunday issues keep the long date label they already use.
+ */
+
+export interface DatedWeek {
+  slug: string;
+  meta: { week_start: string; week_end: string };
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function utcDate(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(Date.UTC(year, (month ?? 1) - 1, day ?? 1));
+}
+
+export function addDays(iso: string, days: number): string {
+  const date = utcDate(iso);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** 0 Sunday … 5 Friday … 6 Saturday, from the ISO date itself. */
+export function weekdayIndex(iso: string): number {
+  return utcDate(iso).getUTCDay();
+}
+
+/** Monday through the Sunday six days later. Older archived issues use this. */
+export function isMondaySundayWeek(start: string, end: string): boolean {
+  return ISO_DATE.test(start) && ISO_DATE.test(end) && weekdayIndex(start) === 1 && addDays(start, 6) === end;
+}
+
+/**
+ * Friday–Thursday window that contains `iso`.
+ * Friday is day 0, so Saturday and Sunday stay at the front of the week.
+ */
+export function fridayThursdayContaining(iso: string): { start: string; end: string } {
+  const sinceFriday = (weekdayIndex(iso) + 2) % 7;
+  const start = addDays(iso, -sinceFriday);
+  return { start, end: addDays(start, 6) };
+}
+
+function longDay(iso: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(utcDate(iso));
+}
+
+function formatLegacyWeekRange(start: string, end: string): string {
+  const [startYear, startMonth, startDay] = start.split('-').map(Number);
+  const [endYear, endMonth, endDay] = end.split('-').map(Number);
+  const startDate = utcDate(start);
+  const endDate = utcDate(end);
+  const month = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
+  const sameMonth = startYear === endYear && startMonth === endMonth;
+
+  if (sameMonth) {
+    return `${startDay}–${endDay} ${month.format(endDate)} ${endYear}`;
+  }
+  if (startYear === endYear) {
+    return `${startDay} ${month.format(startDate)} – ${endDay} ${month.format(endDate)} ${endYear}`;
+  }
+  return `${longDay(start)} ${startYear} – ${longDay(end)} ${endYear}`;
+}
+
+function formatCompactWeekRange(start: string, end: string): string {
+  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
+  const month = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' });
+  const startDate = utcDate(start);
+  const endDate = utcDate(end);
+  const startWeekday = weekday.format(startDate);
+  const endWeekday = weekday.format(endDate);
+  const startMonth = month.format(startDate);
+  const endMonth = month.format(endDate);
+  const startDay = Number(start.slice(8, 10));
+  const endDay = Number(end.slice(8, 10));
+  const startYear = start.slice(0, 4);
+  const endYear = end.slice(0, 4);
+
+  if (startYear === endYear && startMonth === endMonth) {
+    return `${startWeekday} ${startDay} – ${endWeekday} ${endDay} ${endMonth}`;
+  }
+  if (startYear === endYear) {
+    return `${startWeekday} ${startDay} ${startMonth} – ${endWeekday} ${endDay} ${endMonth}`;
+  }
+  return `${startWeekday} ${startDay} ${startMonth} ${startYear} – ${endWeekday} ${endDay} ${endMonth} ${endYear}`;
+}
+
+/**
+ * Visible issue range. An explicit label wins. Monday–Sunday archives keep
+ * the long form. Everything else, including Friday–Thursday, uses
+ * "Fri 11 – Thu 17 Dec".
+ */
+export function formatWeekRange(start: string, end: string, label = ''): string {
+  const custom = label.trim();
+  if (custom) return custom;
+  if (isMondaySundayWeek(start, end)) return formatLegacyWeekRange(start, end);
+  return formatCompactWeekRange(start, end);
+}
+
+/**
+ * Issue to show for `today` (YYYY-MM-DD, Europe/London).
+ * The window that contains today wins. A gap before the next issue, such as
+ * the days after 2026-11-30 and before 2026-12-11, shows that next issue.
+ * If every issue is already over, the latest one stays up.
+ */
+export function selectCurrentWeek<T extends DatedWeek>(weeks: T[], today: string): T | null {
+  if (weeks.length === 0) return null;
+  const ordered = [...weeks].sort(
+    (a, b) => a.meta.week_start.localeCompare(b.meta.week_start) || a.slug.localeCompare(b.slug),
+  );
+  const containing = ordered.find((week) => week.meta.week_start <= today && today <= week.meta.week_end);
+  if (containing) return containing;
+  const upcoming = ordered.find((week) => week.meta.week_start > today);
+  if (upcoming) return upcoming;
+  return ordered[ordered.length - 1] ?? null;
+}

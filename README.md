@@ -2,6 +2,22 @@
 
 Weekly list of family events in Norfolk, for children aged 0–10. Static [Astro](https://astro.build) site for [littleweekender.co.uk](https://littleweekender.co.uk). No CMS. The weekly job is dropping one JSON file in and pushing.
 
+## Weekly schedule
+
+The newsletter goes out every Thursday evening at 19:30, covering Friday to Thursday, with the weekend first. A new issue is keyed by the Friday, so the first one is `/archive/2026-12-11/` and the label is `Fri 11 – Thu 17 Dec`.
+
+Newsletter Bot hands `events.json` over by Thursday 12:00. For the first issue that file is `/workspace/little-weekender/2026-12-11/events.json`. Import it and publish so the site is live by Thursday 18:00. The email sends at 19:30.
+
+| When | What |
+| --- | --- |
+| Thu 10 Dec 2026, 19:30 | First Thursday issue. Covers Fri 11 – Thu 17 Dec. Archive key `2026-12-11`. |
+| Tue 22 Dec 2026 | Festive issue, if it runs. Irregular: set `window` (or `week_start` and `week_end`) and, if you want, `label` in `events.json`. It is not forced into a Friday–Thursday span. |
+| From Thu 7 Jan 2027 | Thursday issues each week, same Friday–Thursday window, sent at 19:30. |
+
+The Wednesday 9 December catch-up is cancelled. There is no issue for Mon 7 – Sun 13 Dec, and no `2026-12-07` file. The homepage still selects `2026-12-11` once that file is published: the issue whose dates contain today, or the next issue when today falls in the gap after `2026-11-30`.
+
+Older issues stay Monday–Sunday, keyed by the Monday (`2026-11-23`, `2026-11-30`). Importing those files again keeps their windows and their long date labels.
+
 ## Update the events
 
 Newsletter Bot writes `events.json` each week. Import it, then commit the week file. `src/lib/weeks.ts` already reads that file, so a normal week needs no edit there.
@@ -14,7 +30,7 @@ git commit -m "Publish the week of YYYY-MM-DD"
 git push
 ```
 
-`--dry-run` checks the file and prints the week range, event count, also-this-week count, and any warnings. It does not write. The real run writes `src/data/weeks/<week_start>.json`. `--out` sets a different path. Netlify rebuilds the site from the push.
+`--dry-run` checks the file and prints the week range, event count, also-this-week count, and any warnings. It does not write. The real run writes `src/data/weeks/<week_start>.json`. `--out` sets a different path. Netlify rebuilds the site from the push. Events are written in date order, so a Friday–Thursday issue lists Friday, then the weekend, then Monday to Thursday.
 
 The importer accepts Newsletter Bot's export (`issue`, `window`, `subject`, `preheader`, `events`, `also_this_week`) and a file that is already in the shape below. `window` is `YYYY-MM-DD..YYYY-MM-DD`.
 
@@ -24,7 +40,7 @@ Every event, including each `also_this_week` line, needs a photo. The importer r
 
 `npm run test:import-week` runs the importer checks against `scripts/fixtures/2026-11-30-events.json`.
 
-The homepage shows the week whose Monday–Sunday window contains today (UK time) at **build** time. If none does, it shows the most recent file. `/events` lists every event that is still to come, from every week file, with the same id kept once. Dates before today are left out at build time. Search and filters on `/events` run in the browser and are stored in the URL. Past issues stay on `/archive`.
+The homepage shows the issue whose window contains today (UK time) at **build** time. New issues run Friday–Thursday. If today falls in a gap before the next file, that next issue is shown. If every issue is in the past, the latest file stays up. `/events` lists every event that is still to come, from every week file, with the same id kept once, soonest first. “This week” on `/events` is the Friday–Thursday span that contains today, so the weekend comes before Monday. Dates before today are left out at build time. Search and filters on `/events` run in the browser and are stored in the URL. Past issues stay on `/archive`. Day sections on an issue page are in date order from the first day of that issue.
 
 Pages call `getCurrentWeek()`, `getEvents()`, and `getUpcomingEvents()` in `src/lib/weeks.ts`. Point those functions at a Supabase table later and the components can stay as they are.
 
@@ -50,7 +66,7 @@ Pages call `getCurrentWeek()`, `getEvents()`, and `getUpcomingEvents()` in `src/
 }
 ```
 
-`subject` and `preheader` become `meta.subject`, `meta.intro`, and `meta.preview`. An existing `intro` or `preview` is kept.
+`subject` and `preheader` become `meta.subject`, `meta.intro`, and `meta.preview`. An existing `intro` or `preview` is kept. New issues set `week_start` to the Friday and `week_end` to the Thursday (`2026-12-11` to `2026-12-17` is `Fri 11 – Thu 17 Dec`). `2026-11-23.json` and `2026-11-30.json` stay Monday–Sunday.
 
 Each event, and each `also_this_week` entry, is written in the same shape:
 
@@ -70,7 +86,7 @@ Each event, and each `also_this_week` entry, is written in the same shape:
 - `tags` and `indoor` — taken from the export when present. Otherwise they are guessed the same way `src/lib/weeks.ts` guesses them (`indoor`, `outdoor`, `rainy-day`, `festive`). `indoor` is true or false, and omitted when unknown.
 - `pick` — kept when the export sets it.
 
-`colour` and `accent` are hex colours on the event card. The loader still fills `area_slug` and any omitted age or tag when a hand-written file leaves them out. It does not invent image alt text. `npm run build` fails if any event in a week file lacks a local `/event-images/*.webp` file, alt text, or width and height. If `meta` omits the window, the Monday in the filename is used and the Sunday is assumed six days later. `subject` can also be called `title` or `headline`.
+`colour` and `accent` are hex colours on the event card. The loader still fills `area_slug` and any omitted age or tag when a hand-written file leaves them out. It does not invent image alt text. `npm run build` fails if any event in a week file lacks a local `/event-images/*.webp` file, alt text, or width and height. The filename is `meta.week_start`. A new issue’s start is the Friday. If `week_end` is missing, six days are added: Sunday when the start is a Monday, Thursday when it is a Friday. If `window` and both dates are missing, the importer uses the Friday–Thursday week that contains the earliest event day. An explicit `window` (`YYYY-MM-DD..YYYY-MM-DD`), or `week_start` and `week_end`, is kept as written, including a Tuesday festive issue. Optional `label` (also `range_label` or `week_label`) replaces the computed range on the site. `subject` can also be called `title` or `headline`.
 
 Commit the WebP files in `public/event-images/` with the week file. The site does not hotlink image hosts.
 
@@ -94,7 +110,7 @@ Copy `.env.example` to `.env` if you want to try the signup form locally. Leave 
 1. In Netlify, import this GitHub repo.
 2. Build command: `npm run build`. Publish directory: `dist`. Both are already set in `netlify.toml`.
 3. Add an environment variable named `PUBLIC_BREVO_FORM_ACTION` with the Brevo embedded-form action URL. Astro reads it at build time, so save it and redeploy.
-4. To add a new week, drop `src/data/weeks/YYYY-MM-DD.json` (the Monday of that week) into the repo and push. Netlify rebuilds from that.
+4. To add a new week, drop `src/data/weeks/YYYY-MM-DD.json` into the repo and push. `YYYY-MM-DD` is the Friday the issue starts. Older Monday–Sunday issues stay keyed by their Monday. Netlify rebuilds from that push.
 
 The live site is the Netlify project `littleweekender`, on the domain `littleweekender.co.uk`. `PUBLIC_BREVO_FORM_ACTION`, `PUBLIC_UMAMI_WEBSITE_ID`, and `PUBLIC_GOOGLE_SITE_VERIFICATION` are set in Netlify.
 

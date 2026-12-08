@@ -11,7 +11,7 @@ const description = 'Past issues of Little Weekender, the weekly list of family 
 <Base title="Past issues · Little Weekender" description={description}>
   <h1>Past issues</h1>
   <p class="lede">
-    Every week file becomes its own page, so an old issue stays findable. The homepage always shows the week that contains today, or the latest file if we’re between issues.
+    Every week file becomes its own page, so an old issue stays findable. The homepage shows the issue that contains today. In a gap before the next issue, it shows that next issue. If every issue is in the past, it shows the latest file.
   </p>
 
   {
@@ -25,7 +25,7 @@ const description = 'Past issues of Little Weekender, the weekly list of family 
           <li>
             <a href={`/archive/${week.slug}`}>
               <span class="issue-kicker">
-                {formatWeekRange(week.meta.week_start, week.meta.week_end)}
+                {formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label)}
                 {current?.slug === week.slug ? ' · On the homepage' : ''}
               </span>
               <span class="issue-title">{week.meta.subject}</span>

@@ -1,6 +1,7 @@
 import { codeFromInput, personalShare } from '../lib/referral';
 
-const code = codeFromInput(new URLSearchParams(window.location.search).get('code') ?? '');
+const params = new URLSearchParams(window.location.search);
+const code = codeFromInput(params.get('code') ?? params.get('ref') ?? '');
 if (code) personalise(code);
 
 function personalise(referralCode: string): void {

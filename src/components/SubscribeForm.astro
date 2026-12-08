@@ -1,6 +1,4 @@
 ---
-import { getBrevoFormAction } from '../lib/subscribe';
-
 interface Props {
   /** Where this form sits, sent with the signup analytics event. */
   location?: string;
@@ -9,49 +7,36 @@ interface Props {
 }
 
 const { location = 'page', compact = false } = Astro.props;
-const action = getBrevoFormAction();
-const waitingId = `signup-waiting-${location.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'form'}`;
 ---
 
-{
-  !action && (
-    <div class="notice" id={waitingId} role="status">
-      <p>
-        <strong>Signup isn’t available just now.</strong> Please check back soon.
-      </p>
-    </div>
-  )
-}
 <form
   class:list={['form', { 'form--compact': compact }]}
-  action={action || undefined}
-  method={action ? 'post' : undefined}
-  accept-charset={action ? 'UTF-8' : undefined}
+  action="/.netlify/functions/subscribe"
+  method="post"
+  accept-charset="UTF-8"
   data-signup-location={location}
-  aria-describedby={action ? undefined : waitingId}
 >
   <input type="hidden" name="REFERRED_BY" value="" data-ref-field disabled />
+  <div class="hp" aria-hidden="true">
+    <label>
+      Leave this blank
+      <input type="text" name="email_address_check" tabindex="-1" autocomplete="off" value="" />
+    </label>
+  </div>
   <div class="form__fields">
     <label class="field">
       <span>Email</span>
-      <input
-        type="email"
-        name="EMAIL"
-        required={Boolean(action)}
-        autocomplete="email"
-        inputmode="email"
-        spellcheck="false"
-        disabled={!action}
-      />
+      <input type="email" name="EMAIL" required autocomplete="email" inputmode="email" spellcheck="false" />
     </label>
     <label class="field">
       <span>First name <span class="fine">(optional)</span></span>
-      <input type="text" name="FIRSTNAME" autocomplete="given-name" disabled={!action} />
+      <input type="text" name="FIRSTNAME" autocomplete="given-name" />
     </label>
   </div>
   <label class="consent">
-    <input type="checkbox" name="consent" value="yes" required={Boolean(action)} disabled={!action} />
+    <input type="checkbox" name="consent" value="yes" required />
     <span>Email me Little Weekender each week. I can unsubscribe any time. My email is stored by Brevo so the newsletter can be sent, not on this website.</span>
   </label>
-  <button class="button" type="submit" disabled={!action}>Subscribe</button>
+  <p class="form-error" data-signup-error role="alert" hidden></p>
+  <button class="button" type="submit">Subscribe</button>
 </form>

@@ -118,7 +118,9 @@ function querySecret(req: Request): string {
 
 async function handleEvent(body: Record<string, unknown>): Promise<{ credited: boolean; reason: string }> {
   const eventName = normaliseEvent(body.event);
-  if (eventName !== 'listaddition' && eventName !== 'contactupdated') {
+  // List addition is the single opt-in trigger. contact_created and contact_updated
+  // can arrive for the same person; REFERRAL_CREDITED lets only one of them count.
+  if (eventName !== 'listaddition' && eventName !== 'contactupdated' && eventName !== 'contactcreated') {
     return { credited: false, reason: 'ignored' };
   }
   const email = extractEmail(body);
@@ -144,7 +146,7 @@ async function handleSubscribe(req: Request, body: Record<string, unknown>, html
   });
   if (html) {
     const dest = new URL('/thank-you/', new URL(req.url).origin);
-    if (result.code) dest.searchParams.set('code', result.code);
+    if (result.created && result.code) dest.searchParams.set('code', result.code);
     return redirect(dest.toString());
   }
   return json({

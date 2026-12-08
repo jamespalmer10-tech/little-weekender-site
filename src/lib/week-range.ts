@@ -41,6 +41,40 @@ export function fridayThursdayContaining(iso: string): { start: string; end: str
   return { start, end: addDays(start, 6) };
 }
 
+/**
+ * "This week" on /events. Thursday is the send day, so the filter covers the
+ * Friday–Thursday issue that starts the next morning. Every other day uses
+ * the Friday–Thursday week that contains today.
+ */
+export function eventsThisWeek(today: string): { start: string; end: string } {
+  if (weekdayIndex(today) === 4) return fridayThursdayContaining(addDays(today, 1));
+  return fridayThursdayContaining(today);
+}
+
+/** Friday, Saturday and Sunday of a Friday-start issue. Empty for any other start day. */
+export function openingWeekendDates(weekStart: string): string[] {
+  if (!ISO_DATE.test(weekStart) || weekdayIndex(weekStart) !== 5) return [];
+  return [weekStart, addDays(weekStart, 1), addDays(weekStart, 2)];
+}
+
+function isWeekendDate(iso: string): boolean {
+  const day = weekdayIndex(iso);
+  return day === 5 || day === 6 || day === 0;
+}
+
+/**
+ * Where an event sits on an issue page.
+ * A span of four or more days that includes Friday, Saturday or Sunday is
+ * "all week". A span of only Monday–Thursday is listed once, on its first day,
+ * so it cannot sit above the weekend. Shorter runs stay on each of their days.
+ */
+export function placeEventDates(dates: string[]): { kind: 'all-week' } | { kind: 'days'; dates: string[] } {
+  const sorted = [...dates].filter((date) => ISO_DATE.test(date)).sort();
+  if (sorted.length === 0 || (sorted.length >= 4 && sorted.some(isWeekendDate))) return { kind: 'all-week' };
+  if (sorted.length >= 4) return { kind: 'days', dates: [sorted[0] ?? ''] };
+  return { kind: 'days', dates: sorted };
+}
+
 function longDay(iso: string): string {
   return new Intl.DateTimeFormat('en-GB', {
     weekday: 'long',

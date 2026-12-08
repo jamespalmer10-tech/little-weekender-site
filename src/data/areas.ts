@@ -135,6 +135,7 @@ const ROWS: readonly Row[] = [
 
   ['Wymondham', 'south-norfolk', 52.5708, 1.1155, 'Wymondham', 'wymondham|nr18', true],
   ['Diss', 'south-norfolk', 52.3772, 1.1092, 'Diss', 'diss|ip22', true],
+  ['Bressingham', 'south-norfolk', 52.3833, 1.05, 'Bressingham', 'bressingham|bressingham steam|bressingham gardens', true],
   ['Harleston', 'south-norfolk', 52.4022, 1.2984, 'Harleston', 'harleston|ip20', true],
   ['Loddon', 'south-norfolk', 52.5326, 1.4816, 'Loddon', 'loddon|nr14', true],
   ['Long Stratton', 'south-norfolk', 52.4882, 1.2346, 'Long Stratton', 'long stratton|nr15', true],

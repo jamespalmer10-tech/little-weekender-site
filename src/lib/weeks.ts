@@ -10,7 +10,7 @@
 import { resolveEventCoords } from './coords.ts';
 import { readOptionalEventFields } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
-import { addDays, formatWeekRange, selectCurrentWeek } from './week-range.ts';
+import { addDays, formatWeekRange, placeEventDates, selectCurrentWeek } from './week-range.ts';
 
 export { addDays, formatWeekRange };
 
@@ -702,21 +702,22 @@ function datesInWeek(event: NewsletterEvent, week: NewsletterWeek): string[] {
 }
 
 /**
- * Day sections for an issue. Days are in date order, so a Friday–Thursday
- * issue lists Friday, then the weekend, then Monday to Thursday.
- * Events on four or more days in the week are returned once, under allWeek.
+ * Day sections for an issue. Days stay in date order.
+ * A Friday-start issue lists Friday, Saturday and Sunday before "All week",
+ * then Monday to Thursday. An event that runs only on those weekdays is
+ * placed on its first day, not in All week.
  */
 export function groupEventsByDay(week: NewsletterWeek): { allWeek: NewsletterEvent[]; days: DayGroup[] } {
   const allWeek: NewsletterEvent[] = [];
   const byDay = new Map<string, NewsletterEvent[]>();
 
   for (const event of week.events) {
-    const dates = datesInWeek(event, week);
-    if (dates.length === 0 || dates.length >= 4) {
+    const placed = placeEventDates(datesInWeek(event, week));
+    if (placed.kind === 'all-week') {
       allWeek.push(event);
       continue;
     }
-    for (const date of dates) {
+    for (const date of placed.dates) {
       const list = byDay.get(date) ?? [];
       list.push(event);
       byDay.set(date, list);

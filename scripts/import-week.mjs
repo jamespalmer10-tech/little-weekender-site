@@ -747,7 +747,13 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
 
   const before = errors.length;
   if (!name) errors.push(`${label} is missing a title.`);
-  if (!area && !place) errors.push(`${label} is missing a town.`);
+  if (!area && !place) {
+    errors.push(
+      listName === 'also_this_week'
+        ? `${label} has no town. Also-this-week entries need a town so they can be mapped to an area.`
+        : `${label} is missing a town.`,
+    );
+  }
   if (strict && !price) errors.push(`${label} is missing a price.`);
   if (strict && !ages) errors.push(`${label} is missing an age.`);
   if (!url) errors.push(rawUrl ? `${label} has an invalid url "${rawUrl}".` : `${label} is missing an http(s) url.`);
@@ -798,7 +804,15 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   const verified = asString(raw.verified_on);
   if (verified) event.verified_on = verified;
   const coords = resolveEventCoords(raw, [name, place, area, asString(raw.town), asString(raw.venue)]);
-  if (coords.warning) warnings.push(`${label} ${coords.warning}`);
+  const unpinned = coords.lat == null || coords.lng == null;
+  const unmapped = !coords.place?.hub;
+  if (unpinned || unmapped) {
+    const where = firstString(asString(raw.town), place, area) || 'this place';
+    const problem = [unpinned ? 'no coordinates' : '', unmapped ? 'no area-hub mapping' : ''].filter(Boolean).join(' and ');
+    warnings.push(
+      `${label} ("${where}") has ${problem}. Add the town to src/data/areas.ts with a latitude, longitude, and hub.`,
+    );
+  } else if (coords.warning) warnings.push(`${label} ${coords.warning}`);
   if (coords.lat != null && coords.lng != null) {
     event.lat = coords.lat;
     event.lng = coords.lng;

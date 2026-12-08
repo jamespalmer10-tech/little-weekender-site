@@ -76,6 +76,10 @@ test('aliases and postcodes resolve to a canonical town and hub', () => {
   assert.equal(matchTown('cromer')?.hub, 'north-norfolk');
   assert.equal(matchTown('sheringham')?.hub, 'north-norfolk');
   assert.equal(matchTown('diss')?.hub, 'south-norfolk');
+  assert.equal(matchTown('bressingham')?.hub, 'south-norfolk');
+  assert.equal(matchTown('bressingham')?.town, 'Bressingham');
+  assert.equal(matchTown('Bressingham Steam')?.lat, 52.3833);
+  assert.equal(matchTown('Bressingham Steam')?.lng, 1.05);
   assert.equal(matchTown('wymondham')?.hub, 'south-norfolk');
   assert.equal(matchTown('dereham')?.hub, 'breckland');
   assert.equal(matchTown('thetford')?.hub, 'breckland');

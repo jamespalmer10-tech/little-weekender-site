@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  eventsThisWeek,
   formatWeekRange,
   fridayThursdayContaining,
   isMondaySundayWeek,
+  openingWeekendDates,
+  placeEventDates,
   selectCurrentWeek,
   type DatedWeek,
 } from './week-range.ts';
@@ -50,6 +53,26 @@ test('the Friday–Thursday window contains Friday through the next Thursday', (
   assert.deepEqual(fridayThursdayContaining('2026-12-13'), { start: '2026-12-11', end: '2026-12-17' });
   assert.deepEqual(fridayThursdayContaining('2026-12-17'), { start: '2026-12-11', end: '2026-12-17' });
   assert.deepEqual(fridayThursdayContaining('2026-12-10'), { start: '2026-12-04', end: '2026-12-10' });
+});
+
+test('Thursday send day uses the upcoming Friday–Thursday issue', () => {
+  assert.deepEqual(eventsThisWeek('2026-12-10'), { start: '2026-12-11', end: '2026-12-17' });
+  assert.deepEqual(eventsThisWeek('2026-12-09'), { start: '2026-12-04', end: '2026-12-10' });
+  assert.deepEqual(eventsThisWeek('2026-12-11'), { start: '2026-12-11', end: '2026-12-17' });
+  assert.deepEqual(eventsThisWeek('2026-12-13'), { start: '2026-12-11', end: '2026-12-17' });
+  assert.deepEqual(eventsThisWeek('2026-12-17'), { start: '2026-12-18', end: '2026-12-24' });
+});
+
+test('weekday-only spans stay off the All week block and the weekend leads a Friday issue', () => {
+  const mondayToThursday = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17'];
+  assert.deepEqual(placeEventDates(mondayToThursday), { kind: 'days', dates: ['2026-12-14'] });
+  assert.deepEqual(placeEventDates(['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17']), {
+    kind: 'all-week',
+  });
+  assert.deepEqual(placeEventDates(['2026-12-11', '2026-12-12']), { kind: 'days', dates: ['2026-12-11', '2026-12-12'] });
+  assert.deepEqual(openingWeekendDates('2026-12-11'), ['2026-12-11', '2026-12-12', '2026-12-13']);
+  assert.deepEqual(openingWeekendDates('2026-11-30'), []);
+  assert.equal(openingWeekendDates('2026-12-11').includes('2026-12-14'), false);
 });
 
 test('2026-12-11 is current across the gap after 2026-11-30, with no 2026-12-07 issue', () => {

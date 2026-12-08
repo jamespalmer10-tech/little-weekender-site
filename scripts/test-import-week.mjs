@@ -430,15 +430,49 @@ test('resolves lat/lng from the venue lookup and flags an unknown venue', async 
     false,
   );
 
-  const explicit = await importWeek(botWeek([botEvent({ lat: 52.5, lng: 1.2, town: 'Atlantis' })]));
+  const explicit = await importWeek(botWeek([botEvent({ lat: 52.5, lng: 1.2, town: 'Norwich' })]));
   assert.equal(explicit.week.events[0].lat, 52.5);
   assert.equal(explicit.week.events[0].lng, 1.2);
 
-  const unknown = await importWeek(botWeek([botEvent({ town: 'Atlantis' })]));
+  const unknown = await importWeek(botWeek([botEvent({ id: 'lost', title: 'Lost trail', town: 'Atlantis' })]));
   assert.equal(unknown.week.events[0].lat, undefined);
-  assert.equal(
-    unknown.warnings.some((warning) => warning.includes('venue is not in the lookup')),
-    true,
+  assert.match(
+    unknown.warnings.join('\n'),
+    /Lost trail[\s\S]*Atlantis[\s\S]*no coordinates and no area-hub mapping[\s\S]*src\/data\/areas\.ts/,
+  );
+  const pinned = await importWeek(
+    botWeek([botEvent({ id: 'pinned', title: 'Pinned trail', town: 'Atlantis', lat: 52.5, lng: 1.2 })]),
+  );
+  assert.equal(pinned.week.events[0].lat, 52.5);
+  assert.match(pinned.warnings.join('\n'), /Pinned trail[\s\S]*no area-hub mapping/);
+
+  const bressingham = await importWeek(
+    botWeek(
+      [botEvent({ id: 'anchor', day: '2026-12-12', title: 'Anchor event', town: 'Norwich' })],
+      {
+        also_this_week: [
+          botEvent({
+            id: 'steam',
+            title: 'Steam day at Bressingham',
+            town: 'Bressingham',
+            day: '2026-12-12',
+            price: '',
+            age: '',
+          }),
+        ],
+      },
+    ),
+  );
+  assert.equal(bressingham.week.also_this_week[0].lat, 52.3833);
+  assert.equal(bressingham.week.also_this_week[0].lng, 1.05);
+
+  await assert.rejects(
+    importWeek(
+      botWeek([botEvent({ id: 'anchor', title: 'Anchor event', town: 'Norwich' })], {
+        also_this_week: [botEvent({ id: 'blank', title: 'A day out', town: '', area: '', place: '', venue: '' })],
+      }),
+    ),
+    /also_this_week\[0\] \(A day out\) has no town/,
   );
 
   const fixture = await importWeek(readJson(fixturePath), { allowMissingImages: true });

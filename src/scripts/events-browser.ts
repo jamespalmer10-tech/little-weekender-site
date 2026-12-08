@@ -1,6 +1,6 @@
 import { distanceMiles, matchTown } from '../data/areas.ts';
 import { eventsSearchEvent, formatMiles, nearbyFallback } from '../lib/location-search.ts';
-import { fridayThursdayContaining } from '../lib/week-range.ts';
+import { eventsThisWeek } from '../lib/week-range.ts';
 import { fillNearbyNote } from './nearby-note';
 import { trackUmami } from './umami';
 
@@ -34,7 +34,7 @@ function weekday(iso: string): number {
 }
 
 function thisWeek(today: string): [string, string] {
-  const { start, end } = fridayThursdayContaining(today);
+  const { start, end } = eventsThisWeek(today);
   return [start, end];
 }
 

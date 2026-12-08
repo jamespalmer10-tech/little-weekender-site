@@ -128,13 +128,13 @@ export function trackedSubscribeUrl(ref: string, source: 'whatsapp' | 'email', c
 }
 
 export function whatsappMessage(signupUrl: string): string {
-  return `I thought you might like this — Little Weekender is a free weekly email of things to do with kids (0–10) in Norfolk. Days out, events and rainy-day ideas, once a week. Sign up here: ${signupUrl}`;
+  return `I thought you might like this — Little Weekender is a free email of things to do with kids (0–10) in Norfolk, every Thursday evening. Days out, events and rainy-day ideas. Sign up here: ${signupUrl}`;
 }
 
 export function emailShareParts(signupUrl: string): { subject: string; body: string } {
   return {
-    subject: 'A free weekly list of Norfolk days out for kids',
-    body: `Hi,\n\nI thought you might like Little Weekender. It’s a free weekly email of things to do with children aged 0–10 in Norfolk — days out, events and rainy-day ideas, once a week.\n\nYou can sign up here:\n${signupUrl}\n\n(I use it myself.)`,
+    subject: 'A free Norfolk family email, every Thursday evening',
+    body: `Hi,\n\nI thought you might like Little Weekender. It’s a free email of things to do with children aged 0–10 in Norfolk, every Thursday evening — days out, events and rainy-day ideas.\n\nYou can sign up here:\n${signupUrl}\n\n(I use it myself.)`,
   };
 }
 

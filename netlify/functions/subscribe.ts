@@ -47,7 +47,7 @@ export default async function handler(req: Request, context?: FunctionContext): 
 
   const email = stringField(body, ['EMAIL', 'email', 'Email']).toLowerCase();
   if (!isPlausibleEmail(email)) return respond(html, { ok: false, error: 'Enter a valid email address.' }, 400, '', origin);
-  if (!hasConsent(body)) return respond(html, { ok: false, error: 'Tick the box to get the weekly email.' }, 400, '', origin);
+  if (!hasConsent(body)) return respond(html, { ok: false, error: 'Tick the box to get the email every Thursday evening.' }, 400, '', origin);
   if (!hasApiKey() || !readListId()) {
     return respond(html, { ok: false, error: 'Signup isn’t available just now.' }, 503, '', origin);
   }

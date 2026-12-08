@@ -2,8 +2,8 @@
 import Base from '../layouts/Base.astro';
 import { PRIVACY_LINE } from '../lib/referral';
 
-const description = 'You’re in. The Little Weekender weekly email can start.';
-const shareLead = 'I found a free weekly email of the best family things to do in Norfolk for ages 0–10. Sign up here: ';
+const description = 'You’re in. Little Weekender goes out every Thursday evening.';
+const shareLead = 'I found a free email of the best family things to do in Norfolk for ages 0–10, every Thursday evening. Sign up here: ';
 const whatsappUrl =
   'https://littleweekender.co.uk/subscribe/?ref=share&utm_source=whatsapp&utm_medium=share&utm_campaign=referral&utm_content=thank-you';
 const emailUrl =
@@ -15,7 +15,7 @@ const mail = `mailto:?subject=${encodeURIComponent(shareSubject)}&body=${encodeU
 
 <Base title="You’re in · Little Weekender" description={description} noindex>
   <h1>You’re in</h1>
-  <p class="lede">Thanks for subscribing. The weekly email can start.</p>
+  <p class="lede">Thanks for subscribing. The email goes out every Thursday evening.</p>
   <p>If the first one isn’t there yet, look in junk or promotions. It can take a few minutes.</p>
 
   <h2 id="share-heading">Pass it on</h2>

@@ -10,6 +10,7 @@ import {
   eventJsonLdProblems,
   eventsLinkedInText,
   numericOfferPrice,
+  publicPrice,
   readOptionalEventFields,
   type EventJsonLd,
   type EventJsonLdSource,
@@ -121,8 +122,8 @@ test('every dated event JSON-LD has an end date, a place, and a GBP offer', () =
   assert.equal(endDate, dated.length);
   assert.equal(validFrom, 0);
   assert.equal(performer, 0);
-  assert.equal(price, 10);
-  assert.equal(dated.length, 13);
+  assert.equal(price, 21);
+  assert.equal(dated.length, 25);
   assert.equal(undated.length, 2);
 });
 
@@ -176,6 +177,50 @@ test('endDate is the last listed date, and a time is added only when one range c
   assert.equal(eventIsCurrent(eventById('holkham-carols'), '2026-12-03'), true);
 });
 
+test('a price range ignores amounts in parenthetical notes', () => {
+  const parsed = publicPrice('£21–£27 (incl. £2 venue levy)');
+  assert.equal(parsed.price, null);
+  assert.equal(parsed.lowPrice, 21);
+  assert.equal(parsed.highPrice, 27);
+  assert.equal(numericOfferPrice({ price: '£21–£27 (incl. £2 venue levy)' }), 21);
+
+  const node = built({
+    id: 'klce-sleeping-beauty',
+    name: 'Sleeping Beauty',
+    dates: ['2026-12-14'],
+    price: '£21–£27 (incl. £2 venue levy)',
+    url: 'https://www.kingslynncornexchange.co.uk/theatre/whats-on/childrens/sleeping-beauty/',
+  });
+  assert.equal(node.offers['@type'], 'AggregateOffer');
+  assert.equal(node.offers.lowPrice, 21);
+  assert.equal(node.offers.highPrice, 27);
+  assert.equal(node.offers.price, undefined);
+  assert.equal(publicPrice('Child £10.50, adult £17.50 (babies in arms free)').price, 10.5);
+  assert.equal(publicPrice('Tickets from £3.96 (Eventbrite)').price, 3.96);
+});
+
+test('sold out is only a structured whole-event status', () => {
+  const base = {
+    id: 'garage-my-first-panto',
+    name: 'My First Panto',
+    dates: ['2026-12-11'],
+    price: 'Child £10.50, adult £17.50',
+    url: 'https://www.thegarage.org.uk/shows/my-first-panto-goldilocks-and-the-three-little-bears/',
+  };
+  const partials = [
+    'Sun 13 11.15am and 2pm sold out; other performances bookable',
+    'Free street event; grotto sessions selling out: Sat 6.50pm and 7.40pm were sold out; Sat 8.30pm still bookable',
+    'Wed 16 and Thu 17 Dec 1pm bookable on 8 Dec; Sun 20 sold out',
+  ];
+  for (const availability of partials) {
+    const node = built({ ...base, availability });
+    assert.equal('availability' in node.offers, false, availability);
+  }
+  assert.equal(built({ ...base, availability: 'SoldOut' }).offers.availability, 'https://schema.org/SoldOut');
+  assert.equal(built({ ...base, availability_status: 'on_sale', availability: 'Sun 20 sold out' }).offers.availability, 'https://schema.org/InStock');
+  assert.equal(built({ ...base, availability: 'InStock' }).offers.availability, 'https://schema.org/InStock');
+});
+
 test('performer, organiser and validFrom are emitted only from stored fields', () => {
   const carols = eventById('holkham-carols');
   assert.match(`${carols.blurb} ${carols.caveat}`, /YourChoir/);
@@ -218,8 +263,12 @@ test('the Christmas guide links to the events it can describe', () => {
   for (const id of [
     'banham-wonderland',
     'blickling-woolly',
+    'bressingham-christmas',
+    'christkindl-norwich-market',
     'highlodge-elf',
     'holkham-carols',
+    'holkham-christmas-market',
+    'klce-sleeping-beauty',
     'luminate-sandringham',
     'mon-father-christmas',
     'pensthorpe-pole',
@@ -231,7 +280,11 @@ test('the Christmas guide links to the events it can describe', () => {
   assert.deepEqual(current.sort(), [
     'banham-wonderland',
     'blickling-woolly',
+    'bressingham-christmas',
+    'christkindl-norwich-market',
     'highlodge-elf',
+    'holkham-christmas-market',
+    'klce-sleeping-beauty',
     'luminate-sandringham',
     'mon-father-christmas',
     'pensthorpe-pole',

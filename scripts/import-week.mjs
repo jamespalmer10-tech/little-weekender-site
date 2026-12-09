@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveEventCoords } from '../src/lib/coords.ts';
-import { readOptionalEventFields } from '../src/lib/event-jsonld.ts';
+import { mainPriceAmount, readOptionalEventFields, schemaAvailability } from '../src/lib/event-jsonld.ts';
 import { formatWeekRange, fridayThursdayContaining } from '../src/lib/week-range.ts';
 
 const PALETTE = [
@@ -106,6 +106,7 @@ const EVENT_KEYS = [
   'age_max',
   'booking',
   'availability',
+  'availability_status',
   'blurb',
   'caveat',
   'url',
@@ -298,16 +299,210 @@ function inferAge(ages) {
 function inferPriceTier(price, priceBand) {
   const band = priceBand.toLowerCase();
   if (band === 'free' || /^free\b/i.test(price.trim())) return 'free';
-  const amounts = [...price.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
-  if (amounts.length > 0 && Math.min(...amounts) < 5) return 'under5';
+  const amount = mainPriceAmount(price);
+  if (amount != null && amount < 5) return 'under5';
   return 'paid';
 }
 
 function defaultPriceBand(price, tier) {
   if (tier === 'free') return 'Free';
-  const amounts = [...price.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
-  if (amounts.length > 0 && Math.min(...amounts) >= 10) return '££';
+  const amount = mainPriceAmount(price);
+  if (amount != null && amount >= 10) return '££';
   return '£';
+}
+
+const CHECK_MONTH =
+  'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec';
+
+const INTERNAL_SENTENCE = new RegExp(
+  [
+    '\\b(?:re-?checked|re-?confirmed|re-?confirms)\\b',
+    '\\bpage unchanged\\b',
+    '\\b(?:low|high)price\\b',
+    '\\bsales status\\b',
+    '\\b(?:on_sale|instock|outofstock|soldout|preorder)\\b',
+    '\\bverified\\b',
+    '\\bnot used in copy\\b',
+    '\\bnot checkable\\b',
+    '\\bcould not be checked\\b',
+    '\\bcaptcha\\b',
+    '\\bthird-party\\b',
+    '\\bsecurity check\\b',
+    'https?:\\/\\/',
+    '\\bwww\\.',
+    '\\bofficial (?:page|site)\\b',
+    "\\b(?:organiser|organizer)(?:'s|’s)? (?:page|homepage|site)\\b",
+    '\\bhomepage\\b',
+    '\\bbooking page\\b',
+    '\\bticketsolve\\b',
+    '\\blisted in\\b',
+    '\\bdiffers between listings\\b',
+    "(?:isn't|is not|not) published\\b",
+    '\\bprice line is ambiguous\\b',
+    '\\bnot quoted\\b',
+    '\\bticket calendar\\b',
+    '\\blive slot availability\\b',
+    '\\bthe card says\\b',
+    '\\bpage (?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\\b',
+    `\\b(?:checked|updated|update)\\s+\\d{1,2}\\s+(?:${CHECK_MONTH})\\b`,
+    `\\(\\s*\\d{1,2}\\s+(?:${CHECK_MONTH})(?:\\s+\\d{4})?\\s*\\)`,
+    `\\bpage\\b[^.]{0,40}\\b\\d{1,2}\\s+(?:${CHECK_MONTH})\\b`,
+    `\\b\\d{1,2}\\s+(?:${CHECK_MONTH})\\b[^.]{0,24}\\bpage\\b`,
+    '\\bevidence\\b',
+    '\\bsource page\\b',
+    '\\bvenue page\\b',
+    '\\bvisit page\\b',
+    '\\bevent page\\b',
+    '\\bprogramme timetable\\b',
+    '\\bprices unchanged\\b',
+    '\\bunchanged\\b',
+    '\\bheader\\b',
+    '\\bin-window\\b',
+    '\\bticket system\\b',
+    '\\bticket types not shown\\b',
+    '\\blists ticket prices\\b',
+    '\\bdigi ?tickets\\b',
+    '\\b\\d+\\s+left\\b',
+    '\\b(?:showed|shown as)\\b',
+  ].join('|'),
+  'i',
+);
+
+const INVENTORY_SOLD_OUT = /\bSOLD OUT\b/;
+
+const LEAD_PATTERNS = [
+  new RegExp(`^(?:update\\s+)?(?:re-?checked\\s+)?\\d{1,2}\\s+(?:${CHECK_MONTH})\\w*(?:\\s+\\d{4})?\\s*[:,]\\s*`, 'i'),
+  new RegExp(
+    `^(?:on\\s+)?\\d{1,2}\\s+(?:${CHECK_MONTH})\\w*(?:\\s+\\d{4})?\\s+(?:the\\s+)?(?:[\\w'’.-]+\\s+){0,8}page\\s+(?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\\s+(?:that\\s+)?`,
+    'i',
+  ),
+  /^(?:the\s+)?(?:official|booking|organiser(?:'s|’s)?|organizer(?:'s|’s)?|venue|zoo)\s+page\s+(?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\s+(?:that\s+)?/i,
+  /^.*?\b(?:homepage|page|site|feed)\b[^:]{0,48}:\s*/i,
+];
+
+function isInternalSentence(text) {
+  return INTERNAL_SENTENCE.test(text) || INVENTORY_SOLD_OUT.test(text);
+}
+
+const CHECK_PAREN =
+  /\b(?:digi ?tickets|official|page|calendar|feed|ticketsolve|re-?checked)\b/i;
+const BARE_CHECK_DATE = new RegExp(
+  `^\\s*(?:on\\s+)?\\d{1,2}\\s+(?:${CHECK_MONTH})\\w*(?:\\s+\\d{4})?\\s*$`,
+  'i',
+);
+
+/** Drop check-date asides and evidence emails before judging a sentence. */
+function prepareSentence(sentence) {
+  return sentence
+    .replace(/\(([^()]*)\)/g, (match, inner) => (CHECK_PAREN.test(inner) || BARE_CHECK_DATE.test(inner) ? '' : match))
+    .replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/;\s*,/g, ';')
+    .replace(/,\s*,/g, ',')
+    .replace(/;\s*\./g, '.')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;:])/g, '$1')
+    .trim();
+}
+
+function stripResearchLead(text) {
+  const value = text.trim();
+  for (const pattern of LEAD_PATTERNS) {
+    const next = value.replace(pattern, '').trim();
+    if (next && next !== value) return next;
+  }
+  return value;
+}
+
+function tidyClause(text) {
+  let value = text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[,;:\-–—]+/, '')
+    .replace(/[;,]+(?=\s*[.;]|$)/g, '')
+    .trim();
+  if (!value) return '';
+  value = value.charAt(0).toUpperCase() + value.slice(1);
+  if (!/[.!?]$/.test(value)) value += '.';
+  return value;
+}
+
+function splitSentences(text) {
+  const out = [];
+  for (const line of text.split(/\n+/)) {
+    for (const part of line.trim().split(/(?<=[.!?])\s+(?=[A-Z0-9“"'])/)) {
+      const sentence = part.trim();
+      if (sentence) out.push(sentence);
+    }
+  }
+  return out;
+}
+
+function visitorNote(text) {
+  const note = text.trim();
+  const lists = note.split(';').length - 1;
+  if (!note || note.length > 240 || lists > 1) return '';
+  if (isInternalSentence(note)) return '';
+  return tidyClause(note);
+}
+
+function cleanSentence(sentence) {
+  const prepared = prepareSentence(sentence);
+  if (!prepared) return '';
+  if (prepared.length > 320) return '';
+  if (!isInternalSentence(prepared)) return prepared === sentence ? sentence : tidyClause(prepared);
+  const peeled = stripResearchLead(prepared);
+  const peeledNote = visitorNote(peeled);
+  if (peeledNote && peeled !== prepared) return peeledNote;
+  const parts = prepared.split(/\s*(?:\s[–—]\s|,\s+so\s+)\s*/);
+  if (parts.length < 2) return '';
+  const kept = [];
+  for (const part of parts) {
+    const note = visitorNote(stripResearchLead(part.trim()));
+    if (note) kept.push(note);
+  }
+  return kept.join(' ');
+}
+
+/**
+ * Visitor-facing caveat. Drops research and verification lines
+ * (sales status, schema availability, price checks, re-checks, evidence URLs).
+ * A sentence that is already public is left unchanged.
+ */
+export function cleanPublicCaveat(value) {
+  const text = asString(value);
+  if (!text) return '';
+  const sentences = splitSentences(text);
+  const cleaned = sentences.map(cleanSentence).filter(Boolean);
+  if (cleaned.length === sentences.length && cleaned.every((sentence, index) => sentence === sentences[index])) return text;
+  return cleaned.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function publishedCaveat(raw) {
+  const dedicated = firstString(raw.caveat, raw.public_note, raw.visitor_note, raw.public);
+  return cleanPublicCaveat(dedicated || asString(raw.facts));
+}
+
+/** Visitor availability. Keeps the status, drops schema enums and a leading check note. */
+function publishedAvailability(value) {
+  let text = asString(value);
+  if (!text) return '';
+  text = text.replace(/^checked live on [^:]{0,90}:\s*/i, '');
+  const peeled = stripResearchLead(text);
+  if (peeled && peeled !== text) text = peeled;
+  text = text
+    .replace(/\b(?:eventbrite\s+)?availability:\s*instock\b;?\s*/gi, '')
+    .replace(/\bsales status[:,]?\s*on_sale\b,?/gi, '')
+    .replace(/\bon_sale\b/gi, '')
+    .replace(/\bInStock\b/g, '')
+    .replace(/\bSoldOut\b/g, '')
+    .replace(/\(\s*;\s*/g, '(')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;)])/g, '$1')
+    .replace(/\(\s+/g, '(')
+    .trim();
+  return text;
 }
 
 function priceFromText(text) {
@@ -707,7 +902,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   if (times === whenLabel) times = '';
 
   const blurb = firstString(raw.blurb, raw.hook, raw.description, raw.summary, raw.text);
-  const caveat = firstString(raw.caveat, raw.facts);
+  const caveat = publishedCaveat(raw);
   let booking = asString(raw.booking);
   if (!booking && /\bpre-book/i.test(`${blurb}\n${whenLabel}`)) booking = 'Pre-book';
   else if (!booking && /\bno booking\b/i.test(`${blurb}\n${whenLabel}`)) booking = 'No booking';
@@ -793,7 +988,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
     age_min: ageMin,
     age_max: ageMax,
     booking,
-    availability: asString(raw.availability),
+    availability: publishedAvailability(raw.availability),
     blurb,
     caveat,
     url,
@@ -801,6 +996,8 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   };
   if (raw.pick === true) event.pick = true;
   if (typeof tags.indoor === 'boolean') event.indoor = tags.indoor;
+  const status = firstString(raw.availability_status, raw.sales_status);
+  if (schemaAvailability(status)) event.availability_status = status.trim();
   const verified = asString(raw.verified_on);
   if (verified) event.verified_on = verified;
   const coords = resolveEventCoords(raw, [name, place, area, asString(raw.town), asString(raw.venue)]);

@@ -32,6 +32,8 @@ export interface EventJsonLdSource {
   caveat?: string;
   url?: string;
   availability?: string;
+  /** Structured status such as SoldOut or InStock. Free text is ignored. */
+  availability_status?: string;
   image?: { src?: string } | null;
 }
 
@@ -41,10 +43,12 @@ export interface EventJsonLdOptions {
 }
 
 export interface EventOfferJsonLd {
-  '@type': 'Offer';
+  '@type': 'Offer' | 'AggregateOffer';
   priceCurrency: 'GBP';
   url: string;
   price?: number;
+  lowPrice?: number;
+  highPrice?: number;
   validFrom?: string;
   availability?: string;
 }
@@ -116,15 +120,48 @@ export function isFreeEvent(event: Pick<EventJsonLdSource, 'price' | 'price_band
   return /^free\b/i.test((event.price ?? '').trim());
 }
 
+export interface PublicPrice {
+  price: number | null;
+  lowPrice: number | null;
+  highPrice: number | null;
+}
+
+const PRICE_RANGE = /£\s*(\d+(?:\.\d{1,2})?)\s*[–—-]\s*£?\s*(\d+(?:\.\d{1,2})?)/;
+const FEE_NOTE =
+  /\b(?:incl\.?|including|plus)\s+£\s*\d+(?:\.\d{1,2})?\s+[^.;)]*?\b(?:levy|levies|booking fee|booking fees|transaction fee|service charge)\b/gi;
+
+/**
+ * The advertised price, ignoring amounts tucked into notes such as
+ * "(incl. £2 venue levy)". A £21–£27 range is lowPrice/highPrice.
+ */
+export function publicPrice(text: string): PublicPrice {
+  const stripped = stripPriceNotes(text);
+  const amounts = poundAmounts(stripped);
+  const range = stripped.match(PRICE_RANGE);
+  if (range) {
+    const low = roundMoney(Math.min(Number(range[1]), Number(range[2])));
+    const high = roundMoney(Math.max(Number(range[1]), Number(range[2])));
+    const extras = amounts.filter((amount) => amount !== low && amount !== high);
+    if (extras.length === 0 && low !== high) return { price: null, lowPrice: low, highPrice: high };
+  }
+  if (amounts.length === 0) return { price: null, lowPrice: null, highPrice: null };
+  return { price: Math.min(...amounts), lowPrice: null, highPrice: null };
+}
+
+/** Lowest advertised amount, for callers that need one number. A range uses its lowPrice. */
+export function mainPriceAmount(text: string): number | null {
+  const parsed = publicPrice(text);
+  if (parsed.price != null) return parsed.price;
+  if (parsed.lowPrice != null) return parsed.lowPrice;
+  return null;
+}
+
 /** 0 when the event is free, a stored or parsed number when we have one, otherwise null. */
 export function numericOfferPrice(event: Pick<EventJsonLdSource, 'price' | 'price_band' | 'price_tier' | 'price_from'>): number | null {
-  if (isFreeEvent(event)) return 0;
-  if (typeof event.price_from === 'number' && Number.isFinite(event.price_from) && event.price_from >= 0) {
-    return roundMoney(event.price_from);
-  }
-  const amounts = [...(event.price ?? '').matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
-  if (amounts.length === 0) return null;
-  return Math.min(...amounts);
+  const priced = offerPrice(event);
+  if (priced.price != null) return priced.price;
+  if (priced.lowPrice != null) return priced.lowPrice;
+  return null;
 }
 
 export function eventSchedule(
@@ -158,9 +195,9 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
   const site = options.site ?? 'https://littleweekender.co.uk';
   const pageUrl = new URL(`/events/${event.id}/`, site).href;
   const official = event.url ? withUtm(event.url, options.campaign) : pageUrl;
-  const price = numericOfferPrice(event);
+  const priced = offerPrice(event);
   const validFrom = offerValidFrom(event);
-  const availability = soldOut(event.availability) ? 'https://schema.org/SoldOut' : '';
+  const availability = schemaAvailability(event.availability_status) || schemaAvailability(event.availability);
   const image = absoluteImage(event.image?.src, site);
   const description = [event.blurb, event.caveat]
     .map((part) => (part ?? '').trim())
@@ -170,11 +207,14 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
   const organiser = realOrganiser(event.organiser);
 
   const offers: EventOfferJsonLd = {
-    '@type': 'Offer',
+    '@type': priced.lowPrice != null && priced.highPrice != null ? 'AggregateOffer' : 'Offer',
     priceCurrency: 'GBP',
     url: official,
   };
-  if (price !== null) offers.price = price;
+  if (priced.lowPrice != null && priced.highPrice != null) {
+    offers.lowPrice = priced.lowPrice;
+    offers.highPrice = priced.highPrice;
+  } else if (priced.price !== null) offers.price = priced.price;
   if (validFrom) offers.validFrom = validFrom;
   if (availability) offers.availability = availability;
 
@@ -297,6 +337,24 @@ export function eventJsonLdProblems(value: unknown, label: string, expectedCampa
     if ('price' in offers && (typeof offers.price !== 'number' || !Number.isFinite(offers.price))) {
       problems.push(`${label} offers.price is not a number`);
     }
+    if ('lowPrice' in offers || 'highPrice' in offers) {
+      if (
+        typeof offers.lowPrice !== 'number' ||
+        typeof offers.highPrice !== 'number' ||
+        !Number.isFinite(offers.lowPrice) ||
+        !Number.isFinite(offers.highPrice) ||
+        offers.highPrice < offers.lowPrice
+      ) {
+        problems.push(`${label} offer range is not a lowPrice/highPrice pair`);
+      }
+    }
+    if (
+      'availability' in offers &&
+      offers.availability !== 'https://schema.org/SoldOut' &&
+      offers.availability !== 'https://schema.org/InStock'
+    ) {
+      problems.push(`${label} offers.availability is not a structured status`);
+    }
     if (typeof offers.url === 'string' && isExternalHttp(offers.url)) {
       problems.push(...offerUrlProblems(offers.url, label, expectedCampaign));
     }
@@ -375,10 +433,43 @@ function offerValidFrom(event: EventJsonLdSource): string {
   return '';
 }
 
-function soldOut(availability: string | undefined): boolean {
-  const text = availability ?? '';
-  if (/\bnot sold out\b/i.test(text)) return false;
-  return /\bsold out\b/i.test(text);
+const STRUCTURED_SOLD_OUT =
+  /^(?:https:\/\/schema\.org\/soldout|(?:fully |entirely |completely )?sold[\s_-]?out|out[\s_-]?of[\s_-]?stock)\.?$/i;
+const STRUCTURED_IN_STOCK = /^(?:https:\/\/schema\.org\/instock|in[\s_-]?stock|on[\s_-]?sale)\.?$/i;
+
+/**
+ * SoldOut only when the value is an explicit whole-event status.
+ * A sentence that mentions some performances or sessions is not a status,
+ * so availability is left off the offer. InStock is the same idea for on sale.
+ */
+export function schemaAvailability(value: string | undefined): string {
+  const text = (value ?? '').trim();
+  if (!text || text.length > 48) return '';
+  if (STRUCTURED_SOLD_OUT.test(text)) return 'https://schema.org/SoldOut';
+  if (STRUCTURED_IN_STOCK.test(text)) return 'https://schema.org/InStock';
+  return '';
+}
+
+function offerPrice(event: Pick<EventJsonLdSource, 'price' | 'price_band' | 'price_tier' | 'price_from'>): PublicPrice {
+  if (isFreeEvent(event)) return { price: 0, lowPrice: null, highPrice: null };
+  if (typeof event.price_from === 'number' && Number.isFinite(event.price_from) && event.price_from >= 0) {
+    return { price: roundMoney(event.price_from), lowPrice: null, highPrice: null };
+  }
+  return publicPrice(event.price ?? '');
+}
+
+function stripPriceNotes(text: string): string {
+  let current = text;
+  let previous = '';
+  while (current !== previous) {
+    previous = current;
+    current = current.replace(/\([^()]*\)/g, ' ');
+  }
+  return current.replace(FEE_NOTE, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function poundAmounts(text: string): number[] {
+  return [...text.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => roundMoney(Number(match[1])));
 }
 
 function absoluteImage(src: string | undefined, site: string | URL): string | null {

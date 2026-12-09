@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { ImportWeekError, importWeek as importWeekRaw } from './import-week.mjs';
+import { ImportWeekError, cleanPublicCaveat, importWeek as importWeekRaw } from './import-week.mjs';
 
 const tinyPng = await sharp({
   create: { width: 24, height: 16, channels: 3, background: '#336699' },
@@ -251,6 +251,51 @@ test('keeps an explicit dates array and strips fields the loader must not publis
   assert.equal(JSON.stringify(imported.week).includes('unsubscribe'), false);
   assertNoForbiddenKeys(imported.week);
   assert.deepEqual((await importWeek(imported.week)).week, imported.week);
+});
+
+test('published caveats drop research lines and keep visitor notes', async () => {
+  const facts = [
+    'Organiser (Sarah Cole, Mini Athletics Norwich) Eventbrite page, 4 Dec: doors 1.55pm, free parking, no refunds.',
+    'Sales status on_sale, availability InStock, sales end 12 Dec 1pm.',
+    'Under-6s must be accompanied on the track by an adult at all times.',
+    'Re-checked 8 Dec: still InStock, lowPrice £3.96, page unchanged.',
+    'Evidence: https://www.eventbrite.com/e/example',
+  ].join(' ');
+  const cleaned = cleanPublicCaveat(facts);
+  assert.doesNotMatch(cleaned, /sales status|on_sale|instock|lowprice|highprice|page unchanged|re-checked|eventbrite\.com|verified/i);
+  assert.match(cleaned, /Under-6s must be accompanied on the track by an adult at all times/);
+  assert.match(cleaned, /free parking/);
+  assert.equal(cleanPublicCaveat('Some performances sold out. Booking required.'), 'Some performances sold out. Booking required.');
+  assert.equal(
+    cleanPublicCaveat('On 29 Nov the zoo’s page said the new penguin habitat might not be open on the day you visit.'),
+    'The new penguin habitat might not be open on the day you visit.',
+  );
+  assert.equal(
+    cleanPublicCaveat('The organiser’s price line is ambiguous, so the price is not quoted here. Check the ticket when you book.'),
+    'Check the ticket when you book.',
+  );
+
+  const { week } = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'panto',
+        price: '£21–£27 (incl. £2 venue levy)',
+        facts,
+        public_note: 'Booking required.',
+        sales_status: 'on_sale',
+        availability: 'Sun 13 2pm sold out; other shows bookable',
+      }),
+    ]),
+  );
+  const event = week.events[0];
+  assert.equal(event.caveat, 'Booking required.');
+  assert.equal(event.price, '£21–£27 (incl. £2 venue levy)');
+  assert.equal(event.price_tier, 'paid');
+  assert.equal(event.price_band, '££');
+  assert.equal(event.availability_status, 'on_sale');
+  assert.equal(event.availability, 'Sun 13 2pm sold out; other shows bookable');
+  assert.equal(JSON.stringify(event).includes('lowPrice'), false);
+  assert.equal(JSON.stringify(event).includes('page unchanged'), false);
 });
 
 test('expands daily and weekend windows inside the issue week', async () => {

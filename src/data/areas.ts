@@ -58,6 +58,7 @@ const ROWS: readonly Row[] = [
   ['Taverham', 'norwich', 52.6942, 1.1951, 'Taverham', 'taverham|nr8', true],
   ['Drayton', 'norwich', 52.6764, 1.2248, 'Drayton', 'drayton', true],
   ['Hellesdon', 'norwich', 52.6522, 1.2508, 'Hellesdon', 'hellesdon', true],
+  ['Horsham St Faith', 'norwich', 52.6878, 1.2782, 'Horsham St Faith', 'horsham st faith|horsham|st faiths', true],
   ['Sprowston', 'norwich', 52.6556, 1.3214, 'Sprowston', 'sprowston', true],
   ['Thorpe St Andrew', 'norwich', 52.6276, 1.3398, 'Thorpe St Andrew', 'thorpe st andrew', true],
   ['Reepham', 'norwich', 52.7624, 1.1122, 'Reepham', 'reepham|nr10', true],

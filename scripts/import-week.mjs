@@ -463,6 +463,7 @@ function visitorNote(text) {
 }
 
 function cleanSentence(sentence) {
+  if (/isn'?t published\b/i.test(sentence) && /\bcheck on the day\b/i.test(sentence)) return sentence;
   const prepared = prepareSentence(sentence);
   if (!prepared) return '';
   if (prepared.length > 320) return '';
@@ -685,6 +686,30 @@ function publishedCaveat(raw) {
 
 function publishedAvailability(value) {
   return cleanPublicAvailability(value);
+}
+
+const CHECK_MONTH_NOTE = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+
+/**
+ * Drop a dated check ("on 8 Dec", "as of 29 Nov") from a parenthesis that is
+ * about whether something is bookable. Other parentheses are left as written.
+ */
+export function stripDatedCheckNotes(text) {
+  const value = asString(text);
+  if (!value) return '';
+  return value
+    .replace(/\(([^()]*)\)/g, (match, inner) => {
+      if (!/\b(?:bookable|available|availability|on sale|sold out|pre-book)\b/i.test(inner)) return match;
+      const next = inner
+        .replace(new RegExp(`\\s+as of\\s+\\d{1,2}\\s+(?:${CHECK_MONTH_NOTE})\\b`, 'gi'), '')
+        .replace(new RegExp(`\\s+on\\s+\\d{1,2}\\s+(?:${CHECK_MONTH_NOTE})\\b`, 'gi'), '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      return next ? `(${next})` : '';
+    })
+    .replace(/\s+([.,;:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 function priceFromText(text) {
@@ -1083,7 +1108,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   }
   if (times === whenLabel) times = '';
 
-  const blurb = firstString(raw.blurb, raw.hook, raw.description, raw.summary, raw.text);
+  const blurb = stripDatedCheckNotes(firstString(raw.blurb, raw.hook, raw.description, raw.summary, raw.text));
   const caveat = publishedCaveat(raw);
   let booking = asString(raw.booking);
   if (!booking && /\bpre-book/i.test(`${blurb}\n${whenLabel}`)) booking = 'Pre-book';

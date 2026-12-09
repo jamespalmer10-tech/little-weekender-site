@@ -7,7 +7,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { ImportWeekError, cleanPublicAvailability, cleanPublicCaveat, importWeek as importWeekRaw } from './import-week.mjs';
+import {
+  ImportWeekError,
+  cleanPublicAvailability,
+  cleanPublicCaveat,
+  importWeek as importWeekRaw,
+  stripDatedCheckNotes,
+} from './import-week.mjs';
 
 const tinyPng = await sharp({
   create: { width: 24, height: 16, channels: 3, background: '#336699' },
@@ -314,6 +320,50 @@ test('published caveats drop research lines and keep visitor notes', async () =>
   assert.equal(cleanPublicAvailability('Runs weekdays 2 Nov–18 Dec.'), 'Runs weekdays 2 Nov–18 Dec.');
   assert.equal(JSON.stringify(event).includes('lowPrice'), false);
   assert.equal(JSON.stringify(event).includes('page unchanged'), false);
+});
+
+test('dated check notes are stripped from blurbs and descriptions', async () => {
+  assert.equal(
+    stripDatedCheckNotes('pre-book (both days bookable on 8 Dec).'),
+    'pre-book (both days bookable).',
+  );
+  assert.equal(stripDatedCheckNotes('Spaces left (still available as of 29 Nov).'), 'Spaces left (still available).');
+  assert.equal(stripDatedCheckNotes('Child (3–12) £20.'), 'Child (3–12) £20.');
+
+  const featured = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'described',
+        hook: '',
+        description: 'Spaces left (still available as of 29 Nov).',
+      }),
+    ]),
+  );
+  assert.equal(featured.week.events[0].blurb, 'Spaces left (still available).');
+
+  const extra = await importWeek(
+    botWeek(
+      [botEvent({ id: 'keep' })],
+      {
+        also_this_week: [
+          botEvent({
+            id: 'bressingham-christmas',
+            hook: '',
+            title: 'Christmas at Bressingham Steam Museum',
+            town: 'Bressingham',
+            text: 'Sat 12 & Sun 13 Dec; pre-book (both days bookable on 8 Dec).',
+            price: '',
+            age: '',
+          }),
+        ],
+      },
+    ),
+  );
+  assert.equal(extra.week.also_this_week[0].blurb, 'Sat 12 & Sun 13 Dec; pre-book (both days bookable).');
+  assert.equal(
+    cleanPublicCaveat("This month's theme isn't published – check on the day."),
+    "This month's theme isn't published – check on the day.",
+  );
 });
 
 test('published caveats and availability stay bracket-safe', () => {

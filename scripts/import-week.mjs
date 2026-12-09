@@ -377,7 +377,7 @@ const LEAD_PATTERNS = [
     'i',
   ),
   /^(?:the\s+)?(?:official|booking|organiser(?:'s|’s)?|organizer(?:'s|’s)?|venue|zoo)\s+page\s+(?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\s+(?:that\s+)?/i,
-  /^.*?\b(?:homepage|page|site|feed)\b[^:]{0,48}:\s*/i,
+  /^(?:(?!homepage\b|page\b|site\b|feed\b)[\w'’.-]+\s+){0,8}(?:homepage|page|site|feed)\b\s*(?:,?\s*\d{1,2}\s+[A-Za-z]+)?\s*:\s*/i,
 ];
 
 function isInternalSentence(text) {
@@ -403,6 +403,22 @@ function prepareSentence(sentence) {
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([,.;:])/g, '$1')
     .trim();
+}
+
+function stripDepthZeroLead(text) {
+  let depth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text[index];
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (ch === ':' && depth === 0) {
+      const lead = text.slice(0, index);
+      if (/\b(?:re-?checked|update)\b/i.test(lead)) return '';
+      if (/\b(?:homepage|page|site|feed)\b/i.test(lead)) return text.slice(index + 1).trim();
+      return text;
+    }
+  }
+  return text;
 }
 
 function stripResearchLead(text) {
@@ -451,7 +467,7 @@ function cleanSentence(sentence) {
   if (!prepared) return '';
   if (prepared.length > 320) return '';
   if (!isInternalSentence(prepared)) return prepared === sentence ? sentence : tidyClause(prepared);
-  const peeled = stripResearchLead(prepared);
+  const peeled = stripResearchLead(stripDepthZeroLead(prepared));
   const peeledNote = visitorNote(peeled);
   if (peeledNote && peeled !== prepared) return peeledNote;
   const parts = prepared.split(/\s*(?:\s[–—]\s|,\s+so\s+)\s*/);
@@ -464,6 +480,45 @@ function cleanSentence(sentence) {
   return kept.join(' ');
 }
 
+function rewriteCaveatNotes(text) {
+  return text.replace(
+    /start time differs between listings \(([^)]+)\)(?:,\s*so\s+([^.?!]+))?\.?/gi,
+    (_, times, so) =>
+      `Listings give different start times (${times.replace(/\s+vs\.?\s+/gi, ' or ')}), so ${so ? so.trim() : 'aim for the afternoon'}.`,
+  );
+}
+
+function bracketsBalanced(text) {
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === '(') depth += 1;
+    else if (ch === ')') {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
+function finishPublicText(text) {
+  let value = text
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.;:])/g, '$1')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!value) return '';
+  if (!bracketsBalanced(value)) value = value.replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
+  if (!value) return '';
+  value = value.replace(/^general admission offer\s+/i, '');
+  value = value.replace(/^slot availability not shown on (?:the )?organiser(?:['’]s)? page\s*/i, '');
+  if (/^weekdays\b/i.test(value)) value = `Runs ${value.charAt(0).toLowerCase()}${value.slice(1)}`;
+  if (/^[a-z]/.test(value)) value = value.charAt(0).toUpperCase() + value.slice(1);
+  if (!/[.!?]$/.test(value)) value += '.';
+  value = value.replace(/([.?!]\s+)([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase());
+  return value.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Visitor-facing caveat. Drops research and verification lines
  * (sales status, schema availability, price checks, re-checks, evidence URLs).
@@ -472,37 +527,164 @@ function cleanSentence(sentence) {
 export function cleanPublicCaveat(value) {
   const text = asString(value);
   if (!text) return '';
-  const sentences = splitSentences(text);
+  const rewritten = rewriteCaveatNotes(text);
+  const sentences = splitSentences(rewritten);
   const cleaned = sentences.map(cleanSentence).filter(Boolean);
-  if (cleaned.length === sentences.length && cleaned.every((sentence, index) => sentence === sentences[index])) return text;
-  return cleaned.join(' ').replace(/\s+/g, ' ').trim();
+  if (rewritten === text && cleaned.length === sentences.length && cleaned.every((sentence, index) => sentence === sentences[index])) {
+    return text;
+  }
+  return finishPublicText(cleaned.join(' '));
+}
+
+const CHECK_BIT =
+  /^(?:['"]?book now['"]?|page live|instock|on_sale|soldout)$/i;
+const CHECK_BIT_PHRASE =
+  /\b(?:could not|not checked|not shown|not checkable|re-?checked|javascript|ticket calendar|official page|organiser(?:['’]s)? (?:page|site)|eventbrite availability|page live|live availability|live slot)\b/i;
+
+function parenHasCheck(inner) {
+  return (
+    CHECK_BIT_PHRASE.test(inner) ||
+    /\b(?:instock|on_sale|soldout)\b/i.test(inner) ||
+    /^\s*\d{1,2}\s+[A-Za-z]+\s*:/.test(inner) ||
+    /\b(?:page|site)\s+\d{1,2}\s+[A-Za-z]+/i.test(inner)
+  );
+}
+
+function isCheckBit(clause) {
+  const text = clause.trim();
+  if (!text) return true;
+  if (CHECK_BIT.test(text)) return true;
+  if (/^\d{1,2}\s+[A-Za-z]+$/.test(text)) return true;
+  return CHECK_BIT_PHRASE.test(text);
+}
+
+function visitorBitsFromCheck(inner) {
+  let rest = inner.trim();
+  const prefixes = [
+    /^(?:official\s+page|organiser(?:['’]s)?\s+(?:page|site))\s+\d{1,2}\s+[A-Za-z]+\s*:\s*/i,
+    /^(?:eventbrite\s+availability|ticket calendar)\s*:\s*/i,
+    /^\d{1,2}\s+[A-Za-z]+\s*:\s*/,
+  ];
+  for (const pattern of prefixes) rest = rest.replace(pattern, '');
+  return rest
+    .split(/\s*[;,]\s*/)
+    .map((part) => part.trim())
+    .filter((part) => part && !isCheckBit(part))
+    .join(', ');
+}
+
+function mapParentheses(text, mapInner) {
+  let out = '';
+  let depth = 0;
+  let buf = '';
+  for (const ch of text) {
+    if (ch === '(') {
+      if (depth === 0) {
+        out += buf;
+        buf = '';
+      } else buf += ch;
+      depth += 1;
+      continue;
+    }
+    if (ch === ')') {
+      if (depth === 0) continue;
+      depth -= 1;
+      if (depth === 0) {
+        out += mapInner(buf);
+        buf = '';
+      } else buf += ch;
+      continue;
+    }
+    if (depth === 0) out += ch;
+    else buf += ch;
+  }
+  return out;
+}
+
+function clauseIsCheckOnly(clause) {
+  const text = clause.trim();
+  if (!text) return true;
+  if (/\b(?:bookable|sold out|limited|selling fast|next dates|runs|on sale|slots )\b/i.test(text) && !/\bcould not\b|\bnot checked\b|\bnot shown\b/i.test(text)) {
+    return false;
+  }
+  return isCheckBit(text) || /\bcould not be read\b/i.test(text);
+}
+
+function rewriteAvailabilityNotes(text) {
+  return text
+    .replace(
+      /slots from\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s+to\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s+were listed on the organiser(?:['’]s)? page on \d{1,2}\s+\w+\.?/gi,
+      'Slots $1–$2; book ahead.',
+    )
+    .replace(/all listed performances showed ['']book now[''](?:\s+on\s+\d{1,2}\s+\w+)?/gi, 'All listed performances can be booked')
+    .replace(/\bbookable on \d{1,2}\s+[A-Za-z]+/gi, 'bookable')
+    .replace(/\bon sale on \d{1,2}\s+[A-Za-z]+/gi, 'On sale')
+    .replace(/\bon \d{1,2}\s+Dec(?=\s+(?:Sat|Sun|Mon|Tue|Wed|Thu|Fri)\b)/gi, '')
+    .replace(/^checked live on [^:]{0,90}:\s*/i, '');
+}
+
+/**
+ * Visitor availability. Drops our own check notes and keeps the status.
+ * Parentheses are removed or rewritten whole, never cut in half.
+ */
+function stripCheckParens(text) {
+  const extracted = [];
+  const outer = mapParentheses(text, (inner) => {
+    if (!parenHasCheck(inner)) return `(${inner})`;
+    const fact = visitorBitsFromCheck(inner);
+    if (fact) extracted.push(fact);
+    return '';
+  });
+  return { outer, extracted };
+}
+
+export function cleanPublicAvailability(value) {
+  const text = asString(value);
+  if (!text) return '';
+  const rewritten = rewriteAvailabilityNotes(text);
+  const { outer, extracted } = stripCheckParens(rewritten);
+  const kept = [];
+  for (const sentence of splitSentences(outer)) {
+    const clauses = sentence
+      .split(/\s*;\s*/)
+      .map((clause) => clause.trim())
+      .filter((clause) => clause && !clauseIsCheckOnly(clause));
+    if (clauses.length === 0) continue;
+    kept.push(clauses.join('; '));
+  }
+  const pieces = [...kept, ...extracted]
+    .map((piece) => finishPublicText(piece))
+    .filter((piece) => piece && !/^general admission offer\.?$/i.test(piece));
+  return pieces.join(' ');
+}
+
+function shortRunningOrder(when) {
+  const first = when.split(/(?<=\.)\s+/)[0] || '';
+  const clock = '(\\d{1,2}(?:[.:]\\d{2})?\\s*(?:am|pm))';
+  const from = first.match(new RegExp(`from\\s+${clock}`, 'i'));
+  const lights = first.match(new RegExp(`lights\\s+${clock}`, 'i'));
+  const lantern = first.match(new RegExp(`lantern parade\\s+${clock}`, 'i'));
+  const santa = first.match(new RegExp(`santa arrives by boat about\\s+${clock}`, 'i'));
+  if (!from || !lights || !lantern || !santa || !/firework/i.test(first)) return '';
+  return `Stalls and funfair from ${from[1]}, lights ${lights[1]}, lantern parade ${lantern[1]}, Santa by boat about ${santa[1]}, then fireworks.`;
 }
 
 function publishedCaveat(raw) {
   const dedicated = firstString(raw.caveat, raw.public_note, raw.visitor_note, raw.public);
-  return cleanPublicCaveat(dedicated || asString(raw.facts));
+  if (dedicated) return cleanPublicCaveat(dedicated);
+  const cleaned = cleanPublicCaveat(asString(raw.facts));
+  const order = shortRunningOrder(asString(raw.when));
+  if (!order || /stalls and funfair/i.test(cleaned)) return cleaned;
+  const source = `${asString(raw.when)}\n${asString(raw.availability)}`;
+  const grotto =
+    /grotto/i.test(source) && /sold out/i.test(source) && /book/i.test(source)
+      ? 'Grotto sessions are bookable, though some are sold out.'
+      : '';
+  return [order, grotto, cleaned].filter(Boolean).join(' ');
 }
 
-/** Visitor availability. Keeps the status, drops schema enums and a leading check note. */
 function publishedAvailability(value) {
-  let text = asString(value);
-  if (!text) return '';
-  text = text.replace(/^checked live on [^:]{0,90}:\s*/i, '');
-  const peeled = stripResearchLead(text);
-  if (peeled && peeled !== text) text = peeled;
-  text = text
-    .replace(/\b(?:eventbrite\s+)?availability:\s*instock\b;?\s*/gi, '')
-    .replace(/\bsales status[:,]?\s*on_sale\b,?/gi, '')
-    .replace(/\bon_sale\b/gi, '')
-    .replace(/\bInStock\b/g, '')
-    .replace(/\bSoldOut\b/g, '')
-    .replace(/\(\s*;\s*/g, '(')
-    .replace(/\(\s*\)/g, '')
-    .replace(/\s{2,}/g, ' ')
-    .replace(/\s+([,.;)])/g, '$1')
-    .replace(/\(\s+/g, '(')
-    .trim();
-  return text;
+  return cleanPublicAvailability(value);
 }
 
 function priceFromText(text) {

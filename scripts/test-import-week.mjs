@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { ImportWeekError, cleanPublicCaveat, importWeek as importWeekRaw } from './import-week.mjs';
+import { ImportWeekError, cleanPublicAvailability, cleanPublicCaveat, importWeek as importWeekRaw } from './import-week.mjs';
 
 const tinyPng = await sharp({
   create: { width: 24, height: 16, channels: 3, background: '#336699' },
@@ -293,9 +293,49 @@ test('published caveats drop research lines and keep visitor notes', async () =>
   assert.equal(event.price_tier, 'paid');
   assert.equal(event.price_band, '££');
   assert.equal(event.availability_status, 'on_sale');
-  assert.equal(event.availability, 'Sun 13 2pm sold out; other shows bookable');
+  assert.equal(event.availability, 'Sun 13 2pm sold out; other shows bookable.');
+  assert.equal(
+    cleanPublicAvailability('General admission offer (official page 8 Dec: weekdays 2 Nov–18 Dec)'),
+    'Runs weekdays 2 Nov–18 Dec.',
+  );
+  assert.equal(
+    cleanPublicAvailability("Slot availability not shown on organiser page (8 Dec: page live, 'Book now', booking recommended)"),
+    'Booking recommended.',
+  );
+  assert.equal(
+    cleanPublicAvailability('Slots from 10am to 4pm were listed on the organiser’s page on 29 Nov. Live availability could not be checked.'),
+    'Slots 10am–4pm; book ahead.',
+  );
+  assert.equal(
+    cleanPublicCaveat('Start time differs between listings (10am vs 1pm), so aim for the afternoon.'),
+    'Listings give different start times (10am or 1pm), so aim for the afternoon.',
+  );
+  assert.equal(cleanPublicAvailability('Booking recommended.'), 'Booking recommended.');
+  assert.equal(cleanPublicAvailability('Runs weekdays 2 Nov–18 Dec.'), 'Runs weekdays 2 Nov–18 Dec.');
   assert.equal(JSON.stringify(event).includes('lowPrice'), false);
   assert.equal(JSON.stringify(event).includes('page unchanged'), false);
+});
+
+test('published caveats and availability stay bracket-safe', () => {
+  const files = fs.readdirSync(path.join(root, 'src/data/weeks')).filter((name) => name.endsWith('.json'));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const week = readJson(path.join(root, 'src/data/weeks', file));
+    for (const event of [...(week.events || []), ...(week.also_this_week || [])]) {
+      for (const field of ['caveat', 'availability']) {
+        const value = typeof event[field] === 'string' ? event[field].trim() : '';
+        if (!value) continue;
+        let depth = 0;
+        for (const ch of value) {
+          if (ch === '(') depth += 1;
+          if (ch === ')') depth -= 1;
+          assert.ok(depth >= 0, `${file} ${event.id || event.name} ${field} closes a bracket too early`);
+        }
+        assert.equal(depth, 0, `${file} ${event.id || event.name} ${field} has an unclosed bracket`);
+        assert.equal(/^[a-z]/.test(value), false, `${file} ${event.id || event.name} ${field} starts with a lowercase fragment: ${value}`);
+      }
+    }
+  }
 });
 
 test('expands daily and weekend windows inside the issue week', async () => {

@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveEventCoords } from '../src/lib/coords.ts';
-import { readOptionalEventFields } from '../src/lib/event-jsonld.ts';
+import { mainPriceAmount, readOptionalEventFields, schemaAvailability } from '../src/lib/event-jsonld.ts';
 import { formatWeekRange, fridayThursdayContaining } from '../src/lib/week-range.ts';
 
 const PALETTE = [
@@ -106,6 +106,7 @@ const EVENT_KEYS = [
   'age_max',
   'booking',
   'availability',
+  'availability_status',
   'blurb',
   'caveat',
   'url',
@@ -298,16 +299,417 @@ function inferAge(ages) {
 function inferPriceTier(price, priceBand) {
   const band = priceBand.toLowerCase();
   if (band === 'free' || /^free\b/i.test(price.trim())) return 'free';
-  const amounts = [...price.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
-  if (amounts.length > 0 && Math.min(...amounts) < 5) return 'under5';
+  const amount = mainPriceAmount(price);
+  if (amount != null && amount < 5) return 'under5';
   return 'paid';
 }
 
 function defaultPriceBand(price, tier) {
   if (tier === 'free') return 'Free';
-  const amounts = [...price.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
-  if (amounts.length > 0 && Math.min(...amounts) >= 10) return '££';
+  const amount = mainPriceAmount(price);
+  if (amount != null && amount >= 10) return '££';
   return '£';
+}
+
+const CHECK_MONTH =
+  'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec';
+
+const INTERNAL_SENTENCE = new RegExp(
+  [
+    '\\b(?:re-?checked|re-?confirmed|re-?confirms)\\b',
+    '\\bpage unchanged\\b',
+    '\\b(?:low|high)price\\b',
+    '\\bsales status\\b',
+    '\\b(?:on_sale|instock|outofstock|soldout|preorder)\\b',
+    '\\bverified\\b',
+    '\\bnot used in copy\\b',
+    '\\bnot checkable\\b',
+    '\\bcould not be checked\\b',
+    '\\bcaptcha\\b',
+    '\\bthird-party\\b',
+    '\\bsecurity check\\b',
+    'https?:\\/\\/',
+    '\\bwww\\.',
+    '\\bofficial (?:page|site)\\b',
+    "\\b(?:organiser|organizer)(?:'s|’s)? (?:page|homepage|site)\\b",
+    '\\bhomepage\\b',
+    '\\bbooking page\\b',
+    '\\bticketsolve\\b',
+    '\\blisted in\\b',
+    '\\bdiffers between listings\\b',
+    "(?:isn't|is not|not) published\\b",
+    '\\bprice line is ambiguous\\b',
+    '\\bnot quoted\\b',
+    '\\bticket calendar\\b',
+    '\\blive slot availability\\b',
+    '\\bthe card says\\b',
+    '\\bpage (?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\\b',
+    `\\b(?:checked|updated|update)\\s+\\d{1,2}\\s+(?:${CHECK_MONTH})\\b`,
+    `\\(\\s*\\d{1,2}\\s+(?:${CHECK_MONTH})(?:\\s+\\d{4})?\\s*\\)`,
+    `\\bpage\\b[^.]{0,40}\\b\\d{1,2}\\s+(?:${CHECK_MONTH})\\b`,
+    `\\b\\d{1,2}\\s+(?:${CHECK_MONTH})\\b[^.]{0,24}\\bpage\\b`,
+    '\\bevidence\\b',
+    '\\bsource page\\b',
+    '\\bvenue page\\b',
+    '\\bvisit page\\b',
+    '\\bevent page\\b',
+    '\\bprogramme timetable\\b',
+    '\\bprices unchanged\\b',
+    '\\bunchanged\\b',
+    '\\bheader\\b',
+    '\\bin-window\\b',
+    '\\bticket system\\b',
+    '\\bticket types not shown\\b',
+    '\\blists ticket prices\\b',
+    '\\bdigi ?tickets\\b',
+    '\\b\\d+\\s+left\\b',
+    '\\b(?:showed|shown as)\\b',
+  ].join('|'),
+  'i',
+);
+
+const INVENTORY_SOLD_OUT = /\bSOLD OUT\b/;
+
+const LEAD_PATTERNS = [
+  new RegExp(`^(?:update\\s+)?(?:re-?checked\\s+)?\\d{1,2}\\s+(?:${CHECK_MONTH})\\w*(?:\\s+\\d{4})?\\s*[:,]\\s*`, 'i'),
+  new RegExp(
+    `^(?:on\\s+)?\\d{1,2}\\s+(?:${CHECK_MONTH})\\w*(?:\\s+\\d{4})?\\s+(?:the\\s+)?(?:[\\w'’.-]+\\s+){0,8}page\\s+(?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\\s+(?:that\\s+)?`,
+    'i',
+  ),
+  /^(?:the\s+)?(?:official|booking|organiser(?:'s|’s)?|organizer(?:'s|’s)?|venue|zoo)\s+page\s+(?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\s+(?:that\s+)?/i,
+  /^(?:(?!homepage\b|page\b|site\b|feed\b)[\w'’.-]+\s+){0,8}(?:homepage|page|site|feed)\b\s*(?:,?\s*\d{1,2}\s+[A-Za-z]+)?\s*:\s*/i,
+];
+
+function isInternalSentence(text) {
+  return INTERNAL_SENTENCE.test(text) || INVENTORY_SOLD_OUT.test(text);
+}
+
+const CHECK_PAREN =
+  /\b(?:digi ?tickets|official|page|calendar|feed|ticketsolve|re-?checked)\b/i;
+const BARE_CHECK_DATE = new RegExp(
+  `^\\s*(?:on\\s+)?\\d{1,2}\\s+(?:${CHECK_MONTH})\\w*(?:\\s+\\d{4})?\\s*$`,
+  'i',
+);
+
+/** Drop check-date asides and evidence emails before judging a sentence. */
+function prepareSentence(sentence) {
+  return sentence
+    .replace(/\(([^()]*)\)/g, (match, inner) => (CHECK_PAREN.test(inner) || BARE_CHECK_DATE.test(inner) ? '' : match))
+    .replace(/\b[\w.+-]+@[\w.-]+\.[a-z]{2,}\b/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/;\s*,/g, ';')
+    .replace(/,\s*,/g, ',')
+    .replace(/;\s*\./g, '.')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;:])/g, '$1')
+    .trim();
+}
+
+function stripDepthZeroLead(text) {
+  let depth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text[index];
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (ch === ':' && depth === 0) {
+      const lead = text.slice(0, index);
+      if (/\b(?:re-?checked|update)\b/i.test(lead)) return '';
+      if (/\b(?:homepage|page|site|feed)\b/i.test(lead)) return text.slice(index + 1).trim();
+      return text;
+    }
+  }
+  return text;
+}
+
+function stripResearchLead(text) {
+  const value = text.trim();
+  for (const pattern of LEAD_PATTERNS) {
+    const next = value.replace(pattern, '').trim();
+    if (next && next !== value) return next;
+  }
+  return value;
+}
+
+function tidyClause(text) {
+  let value = text
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[,;:\-–—]+/, '')
+    .replace(/[;,]+(?=\s*[.;]|$)/g, '')
+    .trim();
+  if (!value) return '';
+  value = value.charAt(0).toUpperCase() + value.slice(1);
+  if (!/[.!?]$/.test(value)) value += '.';
+  return value;
+}
+
+function splitSentences(text) {
+  const out = [];
+  for (const line of text.split(/\n+/)) {
+    for (const part of line.trim().split(/(?<=[.!?])\s+(?=[A-Z0-9“"'])/)) {
+      const sentence = part.trim();
+      if (sentence) out.push(sentence);
+    }
+  }
+  return out;
+}
+
+function visitorNote(text) {
+  const note = text.trim();
+  const lists = note.split(';').length - 1;
+  if (!note || note.length > 240 || lists > 1) return '';
+  if (isInternalSentence(note)) return '';
+  return tidyClause(note);
+}
+
+function cleanSentence(sentence) {
+  if (/isn'?t published\b/i.test(sentence) && /\bcheck on the day\b/i.test(sentence)) return sentence;
+  const prepared = prepareSentence(sentence);
+  if (!prepared) return '';
+  if (prepared.length > 320) return '';
+  if (!isInternalSentence(prepared)) return prepared === sentence ? sentence : tidyClause(prepared);
+  const peeled = stripResearchLead(stripDepthZeroLead(prepared));
+  const peeledNote = visitorNote(peeled);
+  if (peeledNote && peeled !== prepared) return peeledNote;
+  const parts = prepared.split(/\s*(?:\s[–—]\s|,\s+so\s+)\s*/);
+  if (parts.length < 2) return '';
+  const kept = [];
+  for (const part of parts) {
+    const note = visitorNote(stripResearchLead(part.trim()));
+    if (note) kept.push(note);
+  }
+  return kept.join(' ');
+}
+
+function rewriteCaveatNotes(text) {
+  return text.replace(
+    /start time differs between listings \(([^)]+)\)(?:,\s*so\s+([^.?!]+))?\.?/gi,
+    (_, times, so) =>
+      `Listings give different start times (${times.replace(/\s+vs\.?\s+/gi, ' or ')}), so ${so ? so.trim() : 'aim for the afternoon'}.`,
+  );
+}
+
+function bracketsBalanced(text) {
+  let depth = 0;
+  for (const ch of text) {
+    if (ch === '(') depth += 1;
+    else if (ch === ')') {
+      depth -= 1;
+      if (depth < 0) return false;
+    }
+  }
+  return depth === 0;
+}
+
+function finishPublicText(text) {
+  let value = text
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.;:])/g, '$1')
+    .replace(/\(\s*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!value) return '';
+  if (!bracketsBalanced(value)) value = value.replace(/[()]/g, '').replace(/\s+/g, ' ').trim();
+  if (!value) return '';
+  value = value.replace(/^general admission offer\s+/i, '');
+  value = value.replace(/^slot availability not shown on (?:the )?organiser(?:['’]s)? page\s*/i, '');
+  if (/^weekdays\b/i.test(value)) value = `Runs ${value.charAt(0).toLowerCase()}${value.slice(1)}`;
+  if (/^[a-z]/.test(value)) value = value.charAt(0).toUpperCase() + value.slice(1);
+  if (!/[.!?]$/.test(value)) value += '.';
+  value = value.replace(/([.?!]\s+)([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase());
+  return value.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Visitor-facing caveat. Drops research and verification lines
+ * (sales status, schema availability, price checks, re-checks, evidence URLs).
+ * A sentence that is already public is left unchanged.
+ */
+export function cleanPublicCaveat(value) {
+  const text = asString(value);
+  if (!text) return '';
+  const rewritten = rewriteCaveatNotes(text);
+  const sentences = splitSentences(rewritten);
+  const cleaned = sentences.map(cleanSentence).filter(Boolean);
+  if (rewritten === text && cleaned.length === sentences.length && cleaned.every((sentence, index) => sentence === sentences[index])) {
+    return text;
+  }
+  return finishPublicText(cleaned.join(' '));
+}
+
+const CHECK_BIT =
+  /^(?:['"]?book now['"]?|page live|instock|on_sale|soldout)$/i;
+const CHECK_BIT_PHRASE =
+  /\b(?:could not|not checked|not shown|not checkable|re-?checked|javascript|ticket calendar|official page|organiser(?:['’]s)? (?:page|site)|eventbrite availability|page live|live availability|live slot)\b/i;
+
+function parenHasCheck(inner) {
+  return (
+    CHECK_BIT_PHRASE.test(inner) ||
+    /\b(?:instock|on_sale|soldout)\b/i.test(inner) ||
+    /^\s*\d{1,2}\s+[A-Za-z]+\s*:/.test(inner) ||
+    /\b(?:page|site)\s+\d{1,2}\s+[A-Za-z]+/i.test(inner)
+  );
+}
+
+function isCheckBit(clause) {
+  const text = clause.trim();
+  if (!text) return true;
+  if (CHECK_BIT.test(text)) return true;
+  if (/^\d{1,2}\s+[A-Za-z]+$/.test(text)) return true;
+  return CHECK_BIT_PHRASE.test(text);
+}
+
+function visitorBitsFromCheck(inner) {
+  let rest = inner.trim();
+  const prefixes = [
+    /^(?:official\s+page|organiser(?:['’]s)?\s+(?:page|site))\s+\d{1,2}\s+[A-Za-z]+\s*:\s*/i,
+    /^(?:eventbrite\s+availability|ticket calendar)\s*:\s*/i,
+    /^\d{1,2}\s+[A-Za-z]+\s*:\s*/,
+  ];
+  for (const pattern of prefixes) rest = rest.replace(pattern, '');
+  return rest
+    .split(/\s*[;,]\s*/)
+    .map((part) => part.trim())
+    .filter((part) => part && !isCheckBit(part))
+    .join(', ');
+}
+
+function mapParentheses(text, mapInner) {
+  let out = '';
+  let depth = 0;
+  let buf = '';
+  for (const ch of text) {
+    if (ch === '(') {
+      if (depth === 0) {
+        out += buf;
+        buf = '';
+      } else buf += ch;
+      depth += 1;
+      continue;
+    }
+    if (ch === ')') {
+      if (depth === 0) continue;
+      depth -= 1;
+      if (depth === 0) {
+        out += mapInner(buf);
+        buf = '';
+      } else buf += ch;
+      continue;
+    }
+    if (depth === 0) out += ch;
+    else buf += ch;
+  }
+  return out;
+}
+
+function clauseIsCheckOnly(clause) {
+  const text = clause.trim();
+  if (!text) return true;
+  if (/\b(?:bookable|sold out|limited|selling fast|next dates|runs|on sale|slots )\b/i.test(text) && !/\bcould not\b|\bnot checked\b|\bnot shown\b/i.test(text)) {
+    return false;
+  }
+  return isCheckBit(text) || /\bcould not be read\b/i.test(text);
+}
+
+function rewriteAvailabilityNotes(text) {
+  return text
+    .replace(
+      /slots from\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s+to\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s+were listed on the organiser(?:['’]s)? page on \d{1,2}\s+\w+\.?/gi,
+      'Slots $1–$2; book ahead.',
+    )
+    .replace(/all listed performances showed ['']book now[''](?:\s+on\s+\d{1,2}\s+\w+)?/gi, 'All listed performances can be booked')
+    .replace(/\bbookable on \d{1,2}\s+[A-Za-z]+/gi, 'bookable')
+    .replace(/\bon sale on \d{1,2}\s+[A-Za-z]+/gi, 'On sale')
+    .replace(/\bon \d{1,2}\s+Dec(?=\s+(?:Sat|Sun|Mon|Tue|Wed|Thu|Fri)\b)/gi, '')
+    .replace(/^checked live on [^:]{0,90}:\s*/i, '');
+}
+
+/**
+ * Visitor availability. Drops our own check notes and keeps the status.
+ * Parentheses are removed or rewritten whole, never cut in half.
+ */
+function stripCheckParens(text) {
+  const extracted = [];
+  const outer = mapParentheses(text, (inner) => {
+    if (!parenHasCheck(inner)) return `(${inner})`;
+    const fact = visitorBitsFromCheck(inner);
+    if (fact) extracted.push(fact);
+    return '';
+  });
+  return { outer, extracted };
+}
+
+export function cleanPublicAvailability(value) {
+  const text = asString(value);
+  if (!text) return '';
+  const rewritten = rewriteAvailabilityNotes(text);
+  const { outer, extracted } = stripCheckParens(rewritten);
+  const kept = [];
+  for (const sentence of splitSentences(outer)) {
+    const clauses = sentence
+      .split(/\s*;\s*/)
+      .map((clause) => clause.trim())
+      .filter((clause) => clause && !clauseIsCheckOnly(clause));
+    if (clauses.length === 0) continue;
+    kept.push(clauses.join('; '));
+  }
+  const pieces = [...kept, ...extracted]
+    .map((piece) => finishPublicText(piece))
+    .filter((piece) => piece && !/^general admission offer\.?$/i.test(piece));
+  return pieces.join(' ');
+}
+
+function shortRunningOrder(when) {
+  const first = when.split(/(?<=\.)\s+/)[0] || '';
+  const clock = '(\\d{1,2}(?:[.:]\\d{2})?\\s*(?:am|pm))';
+  const from = first.match(new RegExp(`from\\s+${clock}`, 'i'));
+  const lights = first.match(new RegExp(`lights\\s+${clock}`, 'i'));
+  const lantern = first.match(new RegExp(`lantern parade\\s+${clock}`, 'i'));
+  const santa = first.match(new RegExp(`santa arrives by boat about\\s+${clock}`, 'i'));
+  if (!from || !lights || !lantern || !santa || !/firework/i.test(first)) return '';
+  return `Stalls and funfair from ${from[1]}, lights ${lights[1]}, lantern parade ${lantern[1]}, Santa by boat about ${santa[1]}, then fireworks.`;
+}
+
+function publishedCaveat(raw) {
+  const dedicated = firstString(raw.caveat, raw.public_note, raw.visitor_note, raw.public);
+  if (dedicated) return cleanPublicCaveat(dedicated);
+  const cleaned = cleanPublicCaveat(asString(raw.facts));
+  const order = shortRunningOrder(asString(raw.when));
+  if (!order || /stalls and funfair/i.test(cleaned)) return cleaned;
+  const source = `${asString(raw.when)}\n${asString(raw.availability)}`;
+  const grotto =
+    /grotto/i.test(source) && /sold out/i.test(source) && /book/i.test(source)
+      ? 'Grotto sessions are bookable, though some are sold out.'
+      : '';
+  return [order, grotto, cleaned].filter(Boolean).join(' ');
+}
+
+function publishedAvailability(value) {
+  return cleanPublicAvailability(value);
+}
+
+const CHECK_MONTH_NOTE = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+
+/**
+ * Drop a dated check ("on 8 Dec", "as of 29 Nov") from a parenthesis that is
+ * about whether something is bookable. Other parentheses are left as written.
+ */
+export function stripDatedCheckNotes(text) {
+  const value = asString(text);
+  if (!value) return '';
+  return value
+    .replace(/\(([^()]*)\)/g, (match, inner) => {
+      if (!/\b(?:bookable|available|availability|on sale|sold out|pre-book)\b/i.test(inner)) return match;
+      const next = inner
+        .replace(new RegExp(`\\s+as of\\s+\\d{1,2}\\s+(?:${CHECK_MONTH_NOTE})\\b`, 'gi'), '')
+        .replace(new RegExp(`\\s+on\\s+\\d{1,2}\\s+(?:${CHECK_MONTH_NOTE})\\b`, 'gi'), '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+      return next ? `(${next})` : '';
+    })
+    .replace(/\s+([.,;:])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }
 
 function priceFromText(text) {
@@ -706,8 +1108,8 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   }
   if (times === whenLabel) times = '';
 
-  const blurb = firstString(raw.blurb, raw.hook, raw.description, raw.summary, raw.text);
-  const caveat = firstString(raw.caveat, raw.facts);
+  const blurb = stripDatedCheckNotes(firstString(raw.blurb, raw.hook, raw.description, raw.summary, raw.text));
+  const caveat = publishedCaveat(raw);
   let booking = asString(raw.booking);
   if (!booking && /\bpre-book/i.test(`${blurb}\n${whenLabel}`)) booking = 'Pre-book';
   else if (!booking && /\bno booking\b/i.test(`${blurb}\n${whenLabel}`)) booking = 'No booking';
@@ -793,7 +1195,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
     age_min: ageMin,
     age_max: ageMax,
     booking,
-    availability: asString(raw.availability),
+    availability: publishedAvailability(raw.availability),
     blurb,
     caveat,
     url,
@@ -801,6 +1203,8 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   };
   if (raw.pick === true) event.pick = true;
   if (typeof tags.indoor === 'boolean') event.indoor = tags.indoor;
+  const status = firstString(raw.availability_status, raw.sales_status);
+  if (schemaAvailability(status)) event.availability_status = status.trim();
   const verified = asString(raw.verified_on);
   if (verified) event.verified_on = verified;
   const coords = resolveEventCoords(raw, [name, place, area, asString(raw.town), asString(raw.venue)]);

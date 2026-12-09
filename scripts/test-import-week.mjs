@@ -7,7 +7,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { ImportWeekError, importWeek as importWeekRaw } from './import-week.mjs';
+import {
+  ImportWeekError,
+  cleanPublicAvailability,
+  cleanPublicCaveat,
+  importWeek as importWeekRaw,
+  stripDatedCheckNotes,
+} from './import-week.mjs';
 
 const tinyPng = await sharp({
   create: { width: 24, height: 16, channels: 3, background: '#336699' },
@@ -251,6 +257,135 @@ test('keeps an explicit dates array and strips fields the loader must not publis
   assert.equal(JSON.stringify(imported.week).includes('unsubscribe'), false);
   assertNoForbiddenKeys(imported.week);
   assert.deepEqual((await importWeek(imported.week)).week, imported.week);
+});
+
+test('published caveats drop research lines and keep visitor notes', async () => {
+  const facts = [
+    'Organiser (Sarah Cole, Mini Athletics Norwich) Eventbrite page, 4 Dec: doors 1.55pm, free parking, no refunds.',
+    'Sales status on_sale, availability InStock, sales end 12 Dec 1pm.',
+    'Under-6s must be accompanied on the track by an adult at all times.',
+    'Re-checked 8 Dec: still InStock, lowPrice £3.96, page unchanged.',
+    'Evidence: https://www.eventbrite.com/e/example',
+  ].join(' ');
+  const cleaned = cleanPublicCaveat(facts);
+  assert.doesNotMatch(cleaned, /sales status|on_sale|instock|lowprice|highprice|page unchanged|re-checked|eventbrite\.com|verified/i);
+  assert.match(cleaned, /Under-6s must be accompanied on the track by an adult at all times/);
+  assert.match(cleaned, /free parking/);
+  assert.equal(cleanPublicCaveat('Some performances sold out. Booking required.'), 'Some performances sold out. Booking required.');
+  assert.equal(
+    cleanPublicCaveat('On 29 Nov the zoo’s page said the new penguin habitat might not be open on the day you visit.'),
+    'The new penguin habitat might not be open on the day you visit.',
+  );
+  assert.equal(
+    cleanPublicCaveat('The organiser’s price line is ambiguous, so the price is not quoted here. Check the ticket when you book.'),
+    'Check the ticket when you book.',
+  );
+
+  const { week } = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'panto',
+        price: '£21–£27 (incl. £2 venue levy)',
+        facts,
+        public_note: 'Booking required.',
+        sales_status: 'on_sale',
+        availability: 'Sun 13 2pm sold out; other shows bookable',
+      }),
+    ]),
+  );
+  const event = week.events[0];
+  assert.equal(event.caveat, 'Booking required.');
+  assert.equal(event.price, '£21–£27 (incl. £2 venue levy)');
+  assert.equal(event.price_tier, 'paid');
+  assert.equal(event.price_band, '££');
+  assert.equal(event.availability_status, 'on_sale');
+  assert.equal(event.availability, 'Sun 13 2pm sold out; other shows bookable.');
+  assert.equal(
+    cleanPublicAvailability('General admission offer (official page 8 Dec: weekdays 2 Nov–18 Dec)'),
+    'Runs weekdays 2 Nov–18 Dec.',
+  );
+  assert.equal(
+    cleanPublicAvailability("Slot availability not shown on organiser page (8 Dec: page live, 'Book now', booking recommended)"),
+    'Booking recommended.',
+  );
+  assert.equal(
+    cleanPublicAvailability('Slots from 10am to 4pm were listed on the organiser’s page on 29 Nov. Live availability could not be checked.'),
+    'Slots 10am–4pm; book ahead.',
+  );
+  assert.equal(
+    cleanPublicCaveat('Start time differs between listings (10am vs 1pm), so aim for the afternoon.'),
+    'Listings give different start times (10am or 1pm), so aim for the afternoon.',
+  );
+  assert.equal(cleanPublicAvailability('Booking recommended.'), 'Booking recommended.');
+  assert.equal(cleanPublicAvailability('Runs weekdays 2 Nov–18 Dec.'), 'Runs weekdays 2 Nov–18 Dec.');
+  assert.equal(JSON.stringify(event).includes('lowPrice'), false);
+  assert.equal(JSON.stringify(event).includes('page unchanged'), false);
+});
+
+test('dated check notes are stripped from blurbs and descriptions', async () => {
+  assert.equal(
+    stripDatedCheckNotes('pre-book (both days bookable on 8 Dec).'),
+    'pre-book (both days bookable).',
+  );
+  assert.equal(stripDatedCheckNotes('Spaces left (still available as of 29 Nov).'), 'Spaces left (still available).');
+  assert.equal(stripDatedCheckNotes('Child (3–12) £20.'), 'Child (3–12) £20.');
+
+  const featured = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'described',
+        hook: '',
+        description: 'Spaces left (still available as of 29 Nov).',
+      }),
+    ]),
+  );
+  assert.equal(featured.week.events[0].blurb, 'Spaces left (still available).');
+
+  const extra = await importWeek(
+    botWeek(
+      [botEvent({ id: 'keep' })],
+      {
+        also_this_week: [
+          botEvent({
+            id: 'bressingham-christmas',
+            hook: '',
+            title: 'Christmas at Bressingham Steam Museum',
+            town: 'Bressingham',
+            text: 'Sat 12 & Sun 13 Dec; pre-book (both days bookable on 8 Dec).',
+            price: '',
+            age: '',
+          }),
+        ],
+      },
+    ),
+  );
+  assert.equal(extra.week.also_this_week[0].blurb, 'Sat 12 & Sun 13 Dec; pre-book (both days bookable).');
+  assert.equal(
+    cleanPublicCaveat("This month's theme isn't published – check on the day."),
+    "This month's theme isn't published – check on the day.",
+  );
+});
+
+test('published caveats and availability stay bracket-safe', () => {
+  const files = fs.readdirSync(path.join(root, 'src/data/weeks')).filter((name) => name.endsWith('.json'));
+  assert.ok(files.length > 0);
+  for (const file of files) {
+    const week = readJson(path.join(root, 'src/data/weeks', file));
+    for (const event of [...(week.events || []), ...(week.also_this_week || [])]) {
+      for (const field of ['caveat', 'availability']) {
+        const value = typeof event[field] === 'string' ? event[field].trim() : '';
+        if (!value) continue;
+        let depth = 0;
+        for (const ch of value) {
+          if (ch === '(') depth += 1;
+          if (ch === ')') depth -= 1;
+          assert.ok(depth >= 0, `${file} ${event.id || event.name} ${field} closes a bracket too early`);
+        }
+        assert.equal(depth, 0, `${file} ${event.id || event.name} ${field} has an unclosed bracket`);
+        assert.equal(/^[a-z]/.test(value), false, `${file} ${event.id || event.name} ${field} starts with a lowercase fragment: ${value}`);
+      }
+    }
+  }
 });
 
 test('expands daily and weekend windows inside the issue week', async () => {

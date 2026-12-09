@@ -8,7 +8,7 @@
  */
 
 import { resolveEventCoords } from './coords.ts';
-import { readOptionalEventFields } from './event-jsonld.ts';
+import { mainPriceAmount, readOptionalEventFields } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
 import { addDays, formatWeekRange, placeEventDates, selectCurrentWeek } from './week-range.ts';
 
@@ -215,8 +215,8 @@ function inferAge(ages: string): { age_min: number | null; age_max: number | nul
 function inferPriceTier(price: string, priceBand: string): PriceTier {
   const band = priceBand.toLowerCase();
   if (band === 'free' || /^free\b/i.test(price.trim())) return 'free';
-  const amounts = [...price.matchAll(/£\s*(\d+(?:\.\d{1,2})?)/g)].map((match) => Number(match[1]));
-  if (amounts.length > 0 && Math.min(...amounts) < 5) return 'under5';
+  const amount = mainPriceAmount(price);
+  if (amount != null && amount < 5) return 'under5';
   return 'paid';
 }
 

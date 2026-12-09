@@ -80,7 +80,7 @@ Each event, and each `also_this_week` entry, is written in the same shape:
 - `price`, `price_band`, and `price_tier` — `price_tier` is `free`, `under5`, or `paid`. Featured events need a price. An also-this-week line with no price is kept as `Check when you book`.
 - `ages`, `age_min`, `age_max` — `age` or `ages`, plus numeric bounds. `age_max` is null when there is no upper age. Featured events need an age. An also-this-week line with no age is kept as `All ages`.
 - `booking` and `availability`.
-- `caveat` — `caveat`, or `facts` when caveat is empty. A warning is printed when those research notes still read like internal copy.
+- `caveat` — `caveat`, then `public_note` or `visitor_note`. `facts` is used only when those are empty, and internal research lines are removed first: sales status, availability enums, lowPrice/highPrice, “page unchanged”, “re-checked”, “verified”, evidence URLs, and dates of checks. A warning is printed when the published copy still reads like internal notes.
 - `url` — `http` or `https` only.
 - `image` — `{ src, width, height, alt, credit, author, licence, licence_url, source_page }`. `src` is a local path such as `/event-images/blickling-woolly.webp`. It is filled from `image_url` (or `image.url` / `img.url`), `image_alt` (or `image.alt` / `img.alt` / `alt`), and `image_credit` (or author and licence, written as `Photo: Author / CC BY-SA 2.0`). A colour tile's emoji and background become `emoji` and `colour`, but a tile is not a photo: the event still needs `image_url` and `image_alt`.
 - `tags` and `indoor` — taken from the export when present. Otherwise they are guessed the same way `src/lib/weeks.ts` guesses them (`indoor`, `outdoor`, `rainy-day`, `festive`). `indoor` is true or false, and omitted when unknown.

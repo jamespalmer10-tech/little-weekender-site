@@ -192,6 +192,14 @@ export const VENUES: readonly Venue[] = [
     aliases: ['norwich playhouse'],
   },
   {
+    id: 'eaton-park',
+    name: 'Eaton Park Miniature Railway',
+    town: 'Norwich',
+    lat: 52.6202,
+    lng: 1.2611,
+    aliases: ['eaton park miniature railway', 'eaton park', 'tunnel of lights'],
+  },
+  {
     id: 'norwich-aviation-museum',
     name: 'City of Norwich Aviation Museum',
     town: 'Horsham St Faith',

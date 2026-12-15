@@ -5,11 +5,17 @@
  *
  * excluded, blockers, and each event's evidence are dropped here and
  * must not be rendered.
+ *
+ * Old week files stay in the repo. getPublishedEvents() is every event
+ * those files have ever listed, so /events/<id>/ is not deleted when the
+ * week ends. Listings use getUpcomingEvents() and getHomepageEvents().
  */
 
+import retainedRaw from '../data/retained-events.json';
 import { resolveEventCoords } from './coords.ts';
 import { mainPriceAmount, readOptionalEventFields } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
+import { isCurrentListing, mergeIsoDates, parseLooseDates, slugify } from './published-events.ts';
 import { addDays, formatWeekRange, placeEventDates, selectCurrentWeek } from './week-range.ts';
 
 export { addDays, formatWeekRange };
@@ -158,16 +164,6 @@ function asDates(value: unknown): string[] {
 function asTimes(value: unknown): string {
   if (Array.isArray(value)) return value.map(asString).filter(Boolean).join(', ');
   return asString(value);
-}
-
-function slugify(value: string): string {
-  const slug = value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/['’]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-  return slug || 'event';
 }
 
 function asNumber(value: unknown): number | null {
@@ -417,61 +413,6 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
   );
 }
 
-const MONTHS: Record<string, number> = {
-  january: 1,
-  jan: 1,
-  february: 2,
-  feb: 2,
-  march: 3,
-  mar: 3,
-  april: 4,
-  apr: 4,
-  may: 5,
-  june: 6,
-  jun: 6,
-  july: 7,
-  jul: 7,
-  august: 8,
-  aug: 8,
-  september: 9,
-  sep: 9,
-  sept: 9,
-  october: 10,
-  oct: 10,
-  november: 11,
-  nov: 11,
-  december: 12,
-  dec: 12,
-};
-
-function isoDate(year: number, month: number, day: number): string | null {
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  const check = new Date(Date.UTC(year, month - 1, day));
-  if (check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
-  return iso;
-}
-
-/** Pull dates out of a when_label such as "Sat 28 Nov" when `dates` is empty. */
-function parseLooseDates(text: string, year: number, fallbackMonth: number): string[] {
-  const found = new Set<string>();
-  const withMonth =
-    /\b(\d{1,2})(?:st|nd|rd|th)?\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sep|sept|october|oct|november|nov|december|dec)\b/gi;
-  for (const match of text.matchAll(withMonth)) {
-    const month = MONTHS[match[2]?.toLowerCase() ?? ''];
-    const iso = isoDate(year, month ?? 0, Number(match[1]));
-    if (iso) found.add(iso);
-  }
-  if (found.size === 0) {
-    const weekday = /\b(?:mon|tue|wed|thu|fri|sat|sun)\w*\s+(\d{1,2})\b/gi;
-    for (const match of text.matchAll(weekday)) {
-      const iso = isoDate(year, fallbackMonth, Number(match[1]));
-      if (iso) found.add(iso);
-    }
-  }
-  return [...found].sort();
-}
-
 export function londonISODate(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Europe/London',
@@ -597,7 +538,7 @@ export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
   const sortKey = (event: NewsletterEvent) =>
     event.dates.find((date) => date >= today) ?? event.dates[0] ?? week.meta.week_start;
   const events = week.events
-    .filter((event) => event.dates.length === 0 || event.dates.some((date) => date >= today))
+    .filter((event) => isCurrentListing(event.dates, today))
     .map((event, index) => ({ event, index }))
     .sort((a, b) => sortKey(a.event).localeCompare(sortKey(b.event)) || a.index - b.index)
     .map((item) => item.event);
@@ -609,6 +550,7 @@ export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
 /**
  * Every event still to come, from every week file. Same id keeps one record
  * and the union of upcoming dates. Past dates are dropped here, at build time.
+ * Retained events are not listed: they were taken out of the issue on purpose.
  */
 export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
   const today = londonISODate(now);
@@ -616,9 +558,8 @@ export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
 
   for (const week of getWeeks()) {
     for (const event of [...week.events, ...week.also_this_week]) {
+      if (!isCurrentListing(event.dates, today, week.meta.week_end)) continue;
       const dates = event.dates.filter((date) => date >= today).sort();
-      const undated = event.dates.length === 0 && week.meta.week_end >= today;
-      if (dates.length === 0 && !undated) continue;
       const next = { ...event, dates: dates.length > 0 ? dates : event.dates };
       const existing = byId.get(event.id);
       if (!existing) {
@@ -640,6 +581,62 @@ export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
 
 export function getUpcomingEvent(id: string, now = new Date()): NewsletterEvent | undefined {
   return getUpcomingEvents(now).find((event) => event.id === id);
+}
+
+function loadRetainedEvents(): NewsletterEvent[] {
+  const rows = Array.isArray(retainedRaw) ? retainedRaw : [];
+  return rows
+    .map((item, index) => normalizeEvent(item, index))
+    .filter((item): item is NewsletterEvent => item !== null);
+}
+
+/**
+ * Every published event, oldest week first, one record per id.
+ * Dates are the union of every week that listed it. A newer week wins
+ * the other fields. retained-events.json adds an event that was removed
+ * from a week file after the page was already live, without putting it
+ * back on the issue or the current lists.
+ */
+export function getPublishedEvents(): NewsletterEvent[] {
+  const byId = new Map<string, NewsletterEvent>();
+
+  const absorbWeek = (event: NewsletterEvent) => {
+    const existing = byId.get(event.id);
+    if (!existing) {
+      byId.set(event.id, event);
+      return;
+    }
+    byId.set(event.id, {
+      ...event,
+      dates: mergeIsoDates(existing.dates, event.dates),
+      image: event.image ?? existing.image,
+      url: event.url || existing.url,
+      blurb: event.blurb || existing.blurb,
+      caveat: event.caveat || existing.caveat,
+    });
+  };
+
+  for (const week of getWeeks()) {
+    for (const event of [...week.events, ...week.also_this_week]) absorbWeek(event);
+  }
+
+  for (const event of loadRetainedEvents()) {
+    const existing = byId.get(event.id);
+    if (!existing) {
+      byId.set(event.id, event);
+      continue;
+    }
+    byId.set(event.id, {
+      ...existing,
+      dates: mergeIsoDates(existing.dates, event.dates),
+      image: existing.image ?? event.image,
+      url: existing.url || event.url,
+      blurb: existing.blurb || event.blurb,
+      caveat: existing.caveat || event.caveat,
+    });
+  }
+
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'en-GB') || a.id.localeCompare(b.id));
 }
 
 export function priceBadge(event: NewsletterEvent): string {

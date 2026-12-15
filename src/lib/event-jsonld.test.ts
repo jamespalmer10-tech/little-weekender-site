@@ -282,6 +282,7 @@ test('the Christmas guide links to the events it can describe', () => {
     'blickling-woolly',
     'bressingham-christmas',
     'christkindl-norwich-market',
+    'fairhaven-lights',
     'highlodge-elf',
     'holkham-christmas-market',
     'klce-sleeping-beauty',

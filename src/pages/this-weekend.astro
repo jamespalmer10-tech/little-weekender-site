@@ -1,0 +1,124 @@
+---
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import DiscoveryCard from '../components/DiscoveryCard.astro';
+import SignupSection from '../components/SignupSection.astro';
+import Base from '../layouts/Base.astro';
+import { areaIndex } from '../data/area-hubs';
+import { groupWeekendEvents, weekendDates } from '../lib/this-weekend';
+import { formatDay, getUpcomingEvents, londonISODate } from '../lib/weeks';
+
+const today = londonISODate();
+const weekend = weekendDates(today);
+const days = groupWeekendEvents(today, getUpcomingEvents()).map((day) => ({
+  ...day,
+  label: formatDay(day.date),
+}));
+const listed = days.reduce((count, day) => count + day.events.length, 0);
+const hubs = areaIndex().filter((tile) => tile.href);
+const description =
+  'Things to do this weekend in Norfolk with kids aged 0–10. Friday, Saturday and Sunday events that have not finished, plus area guides for a day out nearby.';
+const crumbs = [
+  { label: 'Home', href: '/' },
+  { label: 'This weekend' },
+];
+const site = Astro.site ?? new URL('https://littleweekender.co.uk');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', site).href },
+        { '@type': 'ListItem', position: 2, name: 'This weekend', item: new URL('/this-weekend/', site).href },
+      ],
+    },
+    {
+      '@type': 'ItemList',
+      name: 'Things to do this weekend in Norfolk with kids',
+      numberOfItems: listed,
+      itemListElement: days.flatMap((day) =>
+        day.events.map((event) => ({
+          '@type': 'ListItem',
+          name: event.name,
+          url: new URL(`/events/${event.id}/`, site).href,
+        })),
+      ),
+    },
+  ],
+};
+
+function longDate(iso: string): string {
+  return formatDay(iso);
+}
+const from = weekend[0] ? longDate(weekend[0]) : '';
+const to = weekend[2] ? longDate(weekend[2]) : '';
+---
+
+<Base title="Things to do this weekend in Norfolk with kids · Little Weekender" description={description} wide jsonLd={jsonLd}>
+  <Breadcrumbs items={crumbs} />
+  <header class="page-intro">
+    <p class="eyebrow">Norfolk · ages 0–10</p>
+    <h1>Things to do this weekend in Norfolk with kids</h1>
+    <p class="lede">
+      Friday, Saturday and Sunday from the current Little Weekender list. Anything that has already finished is left off.
+    </p>
+    {from && to && <p class="checked">This weekend in the list: {from} to {to}</p>}
+  </header>
+
+  <section class="hub-section" aria-labelledby="weekend-heading">
+    <h2 id="weekend-heading">What’s on</h2>
+    {
+      days.length === 0 ? (
+        <div class="empty">
+          <h3>This weekend’s listed events have finished</h3>
+          <p>
+            {from && to
+              ? `${from} to ${to} are already past, so they are not shown here.`
+              : 'Nothing dated is left for this Friday to Sunday.'}{' '}
+            The next list goes out on Thursday evening. <a href="/events/">See what is still on this week</a>, or pick an area below.
+          </p>
+        </div>
+      ) : (
+        days.map((day) => (
+          <div class="day" id={day.date}>
+            <h3>{day.label}</h3>
+            {day.events.length === 0 ? (
+              <p>Nothing is listed for {day.label}.</p>
+            ) : (
+              <div class="card-grid">
+                {day.events.map((event) => (
+                  <DiscoveryCard event={event} />
+                ))}
+              </div>
+            )}
+          </div>
+        ))
+      )
+    }
+  </section>
+
+  <section class="hub-section" aria-labelledby="areas-heading">
+    <div class="section-head">
+      <h2 id="areas-heading">Days out by area</h2>
+      <a href="/areas/">All areas</a>
+    </div>
+    <p>These pages stay up when the weekend list is quiet. Each one names the towns, the venues and what is on there now.</p>
+    <ul class="chips">
+      {
+        hubs.map((hub) => (
+          <li>
+            <a class="chip" href={hub.href}>
+              {hub.title}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <SignupSection
+    location="this-weekend"
+    heading="Get next weekend in your inbox"
+    text="One free email every Thursday evening, with the family things to do in Norfolk for the weekend ahead. For children aged 0–10. Unsubscribe any time."
+  />
+</Base>

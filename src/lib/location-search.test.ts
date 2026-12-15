@@ -138,7 +138,7 @@ test('a known town with no local events still returns nearby days out in that hu
   assert.equal(cromer.hubHref, '/areas/north-norfolk/');
   const wymondham = searchDaysOut({ rawQuery: 'wymondham', source: 'homepage', items: catalogue });
   assert.equal(wymondham.nearby, true);
-  assert.equal(wymondham.hubHref, null);
+  assert.equal(wymondham.hubHref, '/areas/south-norfolk/#wymondham');
   assert.equal(hubPageHref('north-norfolk', 'Holt'), `/areas/north-norfolk/#${HOLT_ANCHOR}`);
   assert.equal(hubPageHref('norwich'), '/areas/norwich/');
   assert.equal(hubPageHref('norwich', 'Norwich'), '/areas/norwich/#norwich');

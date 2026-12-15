@@ -1,17 +1,18 @@
 ---
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const links = [
-  { href: '/events', label: 'Events' },
-  { href: '/areas', label: 'Areas' },
-  { href: '/events?when=weekend', label: 'This weekend' },
-  { href: '/subscribe', label: 'Newsletter' },
-  { href: '/about', label: 'About' },
+  { href: '/events/', label: 'Events' },
+  { href: '/areas/', label: 'Areas' },
+  { href: '/this-weekend/', label: 'This weekend' },
+  { href: '/subscribe/', label: 'Newsletter' },
+  { href: '/about/', label: 'About' },
 ];
 
 function isCurrent(href: string) {
-  if (href === '/events') return path === '/events' || path.startsWith('/events/');
-  if (href === '/areas') return path === '/areas' || path.startsWith('/areas/');
-  return path === href;
+  const target = href.split('?')[0]?.replace(/\/$/, '') || '/';
+  if (target === '/events') return path === '/events' || path.startsWith('/events/');
+  if (target === '/areas') return path === '/areas' || path.startsWith('/areas/');
+  return path === target;
 }
 ---
 
@@ -34,7 +35,7 @@ function isCurrent(href: string) {
       </ul>
     </nav>
     <div class="header-actions">
-      <a class="button header-subscribe" href="/subscribe">Subscribe</a>
+      <a class="button header-subscribe" href="/subscribe/">Subscribe</a>
       <button
         class="menu-button"
         id="menu-open"
@@ -72,7 +73,7 @@ function isCurrent(href: string) {
         }
       </ul>
     </nav>
-    <a class="button nav-drawer__subscribe" href="/subscribe">Subscribe</a>
+    <a class="button nav-drawer__subscribe" href="/subscribe/">Subscribe</a>
   </dialog>
 </header>
 

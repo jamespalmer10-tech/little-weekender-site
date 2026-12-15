@@ -1,0 +1,339 @@
+---
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ExternalLink from '../../components/ExternalLink.astro';
+import ListingPhoto from '../../components/ListingPhoto.astro';
+import Guide from '../../layouts/Guide.astro';
+import SignupSection from '../../components/SignupSection.astro';
+import { campaignFromPathname } from '../../lib/externalLinks';
+import { guideJsonLd } from '../../lib/guide-events';
+import { getUpcomingEvents } from '../../lib/weeks';
+
+const title = "Days out in Holt with kids: a parent's guide (2026)";
+const description =
+  'Holt with kids: country park, the Owl Trail, the steam railway, play areas, parking and rainy-day backups, checked 15 December 2026.';
+
+const faq = [
+  {
+    q: 'What can children do in Holt for free?',
+    a: 'Holt Country Park is free to walk around, with a play area and trails. You pay £2.50 if you park. The Owl Trail around town is free. The play equipment on the Peacock Lane playing field is free. Holt Lowes, the heath next to the country park, is a Norfolk Wildlife Trust reserve.',
+  },
+  {
+    q: 'How much is parking in Holt?',
+    a: 'Holt Country Park is £2.50 for the whole day, by cash with no change given, by card, or in the council’s parking app. The signal in the park is limited. At Baconsthorpe Castle, English Heritage charges £2 for non-members, paid by text. Members with a valid car sticker park free. We did not find a published charge for the station car park.',
+  },
+  {
+    q: 'Is Holt good for toddlers and buggies?',
+    a: 'The country park has an easy-access trail, and Holt Town Council says one of the routes is planned for families with pushchairs. The town centre Owl Trail is pavement. Holt station is about a mile from the middle of town, around a 30-minute walk, so the bus or the car is easier with a toddler. The station has baby changing on Platform 1.',
+  },
+  {
+    q: 'Is the Holt Owl Trail still there?',
+    a: 'Yes. Holt Town Council still describes it, and holtowltrail.co.uk still lists plaques 1 to 24. We checked both on 15 December 2026.',
+  },
+  {
+    q: 'What can we do in Holt with kids when it rains?',
+    a: 'Holt station’s buffet is usually open from 10am to 5pm, and the play coach is just off Platform 1. Check the railway timetable, because the station is a quieter stop when trains are not running. Hetty’s House Tea Room is in the country park. For a bigger indoor play barn, Pensthorpe near Fakenham has Hootz House.',
+  },
+  {
+    q: 'Is Holt Country Park open all day?',
+    a: 'Yes. North Norfolk District Council says it is open 24 hours a day, 7 days a week. The car park is £2.50 for the day.',
+  },
+];
+
+const site = 'https://littleweekender.co.uk';
+const jsonLd = guideJsonLd(
+  'src/pages/guides/days-out-in-holt-with-kids.astro',
+  {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+          { '@type': 'ListItem', position: 2, name: 'Areas', item: `${site}/areas/` },
+          { '@type': 'ListItem', position: 3, name: 'North Norfolk', item: `${site}/areas/north-norfolk/` },
+          { '@type': 'ListItem', position: 4, name: 'Holt', item: `${site}/guides/days-out-in-holt-with-kids` },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faq.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  },
+  getUpcomingEvents(),
+  {
+    site: Astro.site ?? 'https://littleweekender.co.uk',
+    campaign: campaignFromPathname('/guides/days-out-in-holt-with-kids'),
+  },
+);
+---
+
+<Guide
+  title={`${title} · Little Weekender`}
+  description={description}
+  jsonLd={jsonLd}
+  ogType="article"
+  author="Little Weekender Norfolk"
+  published="2026-12-15"
+  modified="2026-12-15"
+  showSignup={false}
+>
+  <Breadcrumbs
+    items={[
+      { label: 'Home', href: '/' },
+      { label: 'Areas', href: '/areas/' },
+      { label: 'North Norfolk', href: '/areas/north-norfolk/' },
+      { label: 'Holt' },
+    ]}
+  />
+  <h1>{title}</h1>
+  <p class="guide-byline">By Little Weekender Norfolk · Published 15 December 2026 · Last checked 15 December 2026</p>
+
+  <div class="prose">
+    <p>
+      Holt is the inland town on the North Norfolk Railway: a Georgian market place, a woodland country park that stays open all night, and a station with a play coach about a mile from the shops. It works well with children because the free bits are the main bits, and the paid bits are parking and, if you want it, the train.
+    </p>
+    <p>
+      We checked the council, the town council, the Owl Trail and the railway on 15 December 2026. Where a page did not give a time or a price, we have left it out. This is for ages 0 to 10. The beach is a separate day: our <a href="/guides/days-out-in-holkham-with-kids/">Holkham guide</a> covers that, and this one stays in Holt.
+    </p>
+  </div>
+
+  <SignupSection
+    location="guide-holt-top"
+    heading="Get the best of Norfolk's family events in your inbox every week"
+    text="Little Weekender is a free weekly email for parents of 0–10s, with prices, ages and the bits you need to know."
+  />
+
+  <div class="prose">
+    <h2>Quick picks</h2>
+    <p><strong>Best free or low-cost</strong></p>
+    <ul>
+      <li>Holt Country Park on foot: free, or £2.50 if you park for the day</li>
+      <li>The Owl Trail: 24 pavement plaques around the town centre</li>
+      <li>The play area on the Peacock Lane playing field</li>
+      <li>A wander onto Holt Lowes, the heath next to the country park</li>
+    </ul>
+    <p><strong>Best for under-3s</strong></p>
+    <ul>
+      <li>The country park play area and the easy-access trail</li>
+      <li>Peacock Lane, which the town council says has equipment for young children as well as up to age 12</li>
+      <li>A short stretch of the Owl Trail, then a stop rather than all 24 plaques</li>
+    </ul>
+    <p><strong>Best for a rainy day</strong></p>
+    <ul>
+      <li>The play coach and buffet at Holt station, when the station is open</li>
+      <li>Hetty’s House Tea Room, in the country park</li>
+      <li>Hootz House indoor play at Pensthorpe, near Fakenham, if you want a proper play barn</li>
+    </ul>
+    <p><strong>Best half-day</strong></p>
+    <ul>
+      <li>Owl Trail, lunch, then the country park</li>
+      <li>Or the train to Sheringham and back, with the play coach while you wait</li>
+    </ul>
+
+    <h2>Holt in one minute</h2>
+    <ListingPhoto id="holt-market-place" />
+    <p>
+      The town the railway describes is Georgian because of a fire. Its history of Holt station says a fire on 1 May 1708 destroyed most of the medieval town, and that many of the houses were built afterwards. The wide Market Place is the centre. Three family stops sit just outside it.
+    </p>
+    <ul>
+      <li>
+        <strong>The town centre.</strong> The Owl Trail, the shops, and the Peacock Lane playing field.
+      </li>
+      <li>
+        <ListingPhoto id="holt-country-park" />
+        <strong>Holt Country Park.</strong> Woodland on the edge of town. Holt Town Council calls it a 10-minute walk from the town. Open 24 hours. Parking £2.50 for the day.
+      </li>
+      <li>
+        <ListingPhoto id="holt-station" />
+        <strong>Holt station.</strong> The western end of the North Norfolk Railway, about a mile from the town centre. Sat nav NR25 6AJ.
+      </li>
+    </ul>
+
+    <h2>The Owl Trail</h2>
+    <p>
+      <ExternalLink href="https://www.holttowncouncil.gov.uk/about-holt/activities-and-entertainment/">Holt Town Council</ExternalLink>
+      still lists the Holt Owl Trail as a walk around the Georgian town centre. Find any of the 24 numbered pavement plaques and follow the way the owl on the plaque is facing.
+      <ExternalLink href="https://www.holtowltrail.co.uk/">holtowltrail.co.uk</ExternalLink>
+      still has a page for each plaque, from 1 to 24. We checked both sites on 15 December 2026.
+    </p>
+    <p>
+      With younger children, do a handful of plaques rather than the whole loop. The plaques are in the pavement, so a buggy is fine and a scooter is the thing that will race ahead.
+    </p>
+
+    <h2>Holt Country Park with kids</h2>
+    <ListingPhoto id="holt-country-park" />
+    <p>
+      <ExternalLink href="https://www.north-norfolk.gov.uk/tasks/your-community/find-out-about-holt-country-park/">North Norfolk District Council</ExternalLink>
+      describes Holt Country Park as 100 acres of mixed woodland and a Green Flag park, on the edge of the Norfolk Coast Area of Outstanding Natural Beauty. It is open 24 hours a day, 7 days a week.
+    </p>
+    <p>The council’s list of things in the park:</p>
+    <ul>
+      <li>Waymarked trails, including an easy-access trail</li>
+      <li>A picnic area and a children’s play area</li>
+      <li>Sculptures and carvings, a sensory garden, and a GoGo Hare</li>
+      <li>Toilets</li>
+      <li>Hetty’s House Tea Room</li>
+    </ul>
+    <p>
+      Holt Town Council’s activities page says one of the routes is designed for people who are less mobile, or for families with pushchairs, and that the park adjoins Holt Lowes.
+    </p>
+    <p>
+      <strong>Parking:</strong> £2.50 for the whole day. Pay by cash (no change on site), card, or the council’s parking app. The council says the mobile signal in the park is limited, so download the app before you lose the signal.
+    </p>
+    <p>
+      <strong>Dogs</strong> are welcome if they are under control, and there are dog bins. The council asks you to use them.
+    </p>
+    <p>
+      There is also a Holt Community Classroom in the park. It is a bookable indoor room for schools, groups and workshops, with its own terms. It is not a drop-in play space. The park page has the booking form.
+    </p>
+    <p>
+      Hetty’s House opened in April 2019. The council says it serves hot and cold drinks, cake, sandwiches and snacks. Opening hours are on the tea room’s own page, not on the council page, so check before you promise a cake.
+    </p>
+
+    <h2>The playing field on Peacock Lane</h2>
+    <p>
+      If you want a playground in town rather than in the woods, Holt Town Council says the playing field on Peacock Lane was refurbished in 2013 and has play equipment for young children and for children up to 12, plus five-a-side goalposts. A separate field on Kelling Road is used for football and bowls. There is no parking charge listed for Peacock Lane on that page.
+      <ExternalLink href="https://www.holttowncouncil.gov.uk/about-holt/activities-and-entertainment/">Town council activities</ExternalLink>
+    </p>
+    <p>
+      The same page describes Spouts Common, off Letheringsett Hill to the west of the town centre, as 16 acres of common land. It is a walk, not a playground.
+    </p>
+  </div>
+
+  <SignupSection
+    location="guide-holt-mid"
+    compact
+    heading="Planning a Norfolk weekend?"
+    text="Each week we send the best family events for the weekend ahead, including the ones that pop up in the school holidays."
+  />
+
+  <div class="prose">
+    <h2>Holt station and the railway</h2>
+    <ListingPhoto id="holt-station" />
+    <p>
+      Holt is the western terminus of the
+      <ExternalLink href="https://nnrailway.co.uk/">North Norfolk Railway</ExternalLink>, the heritage line from Sheringham. The railway’s
+      <ExternalLink href="https://nnrailway.co.uk/portfolio-items/holt-station/">Holt station page</ExternalLink>
+      says the station is about a mile from the town centre, around a 30-minute walk, and that Sanders Coaches buses stop on the main road by the station entrance. The sat nav postcode for the main entrance is NR25 6AJ.
+    </p>
+    <p>For children, the railway lists:</p>
+    <ul>
+      <li>A play coach just off Platform 1, with a play train, a ticket office and other things to handle</li>
+      <li>Two model railways. One is in the play coach. A larger one is next to the buffet and shop</li>
+      <li>Morgan’s Explorers activity sheets, which the railway describes as free. Ask the station team</li>
+      <li>Toilets on Platform 1, including an accessible toilet and baby changing</li>
+    </ul>
+    <p>
+      The buffet and gift shop are usually open from 10am to 5pm. The 1930s Railway Cottage, set out as a carriage home, is open on most days in the main season, April to October. The William Marriott Museum, in the goods shed, is open on most days. Accessible parking spaces are first come, first served. The railway does not publish a general car-park price on that page.
+    </p>
+    <p>
+      Trains do not run every day in winter. Check the timetable before you count on a ride, or on the buffet being busy. The station buildings are the wet-weather stop. The ride itself is the sunny-day one.
+    </p>
+
+    <h2>Holt Lowes</h2>
+    <ListingPhoto id="holt-lowes" />
+    <p>
+      Holt Lowes is the heath beside the country park. Holt Town Council calls it an SSSI and says the country park adjoins it.
+      <ExternalLink href="https://www.norfolkwildlifetrust.org.uk/wildlife-in-norfolk/nature-reserves/holt-lowes">Norfolk Wildlife Trust’s reserve page</ExternalLink>
+      describes it as a place for unusual plants, insects and birds. The Trust’s page did not list a parking charge or a play area when we checked, so treat it as a walk on from the country park rather than a separate attraction with facilities.
+    </p>
+
+    <h2>Baconsthorpe Castle</h2>
+    <ListingPhoto id="baconsthorpe-castle" />
+    <p>
+      If the town is done and you want one more stop, Baconsthorpe Castle is the free ruin nearby.
+      <ExternalLink href="https://www.english-heritage.org.uk/visit/places/baconsthorpe-castle/">English Heritage</ExternalLink>
+      says entry is free and the site is open daily, 10am to 4pm. The address is Castle Road, Baconsthorpe, NR25 6LL. Parking is £2 for non-members, paid by text. Members park free if they have a valid English Heritage car sticker.
+    </p>
+    <p>
+      It is a ruined gatehouse and walls, not a staffed playground, so it suits a short look around more than a whole morning with a toddler.
+    </p>
+
+    <h2>Where to eat</h2>
+    <ul>
+      <li>
+        <strong>Hetty’s House Tea Room</strong> in the country park: drinks, cake, sandwiches and snacks. Hours are not on the council page.
+      </li>
+      <li>
+        <strong>Holt station buffet:</strong> usually 10am to 5pm, opposite the ticket office.
+      </li>
+      <li>
+        The town council’s shopping note points to Bakers &amp; Larners in the Market Place if you want to pick up a picnic. Picnics are the obvious lunch in the country park.
+      </li>
+    </ul>
+
+    <h2>Rainy-day backups</h2>
+    <ul>
+      <li>
+        <strong>Holt station:</strong> the play coach, the model railways and the buffet. Baby changing is on Platform 1.
+      </li>
+      <li>
+        <strong>Hetty’s House:</strong> a drink in the park if the tea room is open. The woods themselves are still a walk in light rain. The classroom in the park is booked by groups, not a public indoor play area.
+      </li>
+      <li>
+        <strong>The Auden Theatre</strong> is in the grounds of Gresham’s School. The town council describes it as a programme of professional and school shows. Ring or check the theatre before you assume a performance suits under-10s. Telephone 01263 713144, as listed by the town council.
+      </li>
+      <li>
+        <ListingPhoto id="pensthorpe-flamingos" />
+        <strong>Hootz House at Pensthorpe</strong>, near Fakenham, is the indoor play barn if Holt is too wet. Prices and the under-3s soft play are on
+        <ExternalLink href="https://pensthorpe.com/things-to-do/family-fun/hootz-house/">Pensthorpe’s page</ExternalLink>.
+        Our <a href="/guides/days-out-in-holkham-with-kids/">Holkham guide</a> also covers it, from a check on 2 December 2026.
+      </li>
+    </ul>
+  </div>
+
+  <SignupSection
+    location="guide-holt-free"
+    compact
+    heading="Love a free day out?"
+    text="Our weekly email always flags the free events, with parking tips."
+  />
+
+  <div class="prose">
+    <h2>Putting a day together</h2>
+    <p>
+      <strong>Babies and toddlers (0 to 3):</strong> the country park play area and the easy-access trail, then Hetty’s House if it is open. Or Peacock Lane if you are already in town. Skip the full Owl Trail.
+    </p>
+    <p>
+      <strong>Preschoolers (3 to 5):</strong> a few Owl Trail plaques, then the country park. The station play coach is worth it if you are happy with the mile, the bus, or the car.
+    </p>
+    <p>
+      <strong>Primary (5 to 10):</strong> the train if one is running, the play coach while you wait, and the country park afterwards. Baconsthorpe is the extra stop on a dry afternoon.
+    </p>
+    <p>
+      The wider coast, including Holkham, Wells and Sheringham, is on our
+      <a href="/areas/north-norfolk/">North Norfolk area page</a>.
+      This guide stays in Holt.
+    </p>
+  </div>
+
+  <section class="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">FAQs</h2>
+    {
+      faq.map((item) => (
+        <>
+          <h3>{item.q}</h3>
+          <p>{item.a}</p>
+        </>
+      ))
+    }
+  </section>
+
+  <SignupSection
+    location="guide-holt-bottom"
+    heading="Never miss a Norfolk family event"
+    text="Join the Norfolk parents getting Little Weekender, our free weekly pick of things to do with 0–10s. You can unsubscribe any time."
+  />
+
+  <p class="fine">
+    Last checked 15 December 2026. Spotted something that's changed, or running an event we've missed? Reply to any of our emails and let us know.
+  </p>
+</Guide>

@@ -6,6 +6,8 @@
 import type { HubSlug } from './areas.ts';
 
 export const HOLT_ANCHOR = 'holt';
+export const NORWICH_ANCHOR = 'norwich';
+export const WROXHAM_ANCHOR = 'wroxham';
 
 export interface HubPageRef {
   href: string;
@@ -13,9 +15,17 @@ export interface HubPageRef {
 }
 
 export const HUB_PAGES: Partial<Record<HubSlug, HubPageRef>> = {
+  norwich: {
+    href: '/areas/norwich/',
+    townAnchors: { Norwich: NORWICH_ANCHOR },
+  },
   'north-norfolk': {
     href: '/areas/north-norfolk/',
     townAnchors: { Holt: HOLT_ANCHOR },
+  },
+  broads: {
+    href: '/areas/broads/',
+    townAnchors: { Wroxham: WROXHAM_ANCHOR, Hoveton: WROXHAM_ANCHOR },
   },
 };
 

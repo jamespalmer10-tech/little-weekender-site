@@ -4,6 +4,8 @@
  * Week files stay in src/data/weeks after the week ends. Event pages are
  * built from every event in those files (plus retained-events.json).
  * Listings call isCurrentListing and leave ended events out.
+ * src/data/removed-events.json wins over both: a deliberately removed id
+ * is not published again if a later week lists it.
  *
  * schema.org has no EventCompleted status. Ended pages keep EventScheduled
  * and the real past dates; see buildEventJsonLd.
@@ -75,6 +77,27 @@ export function parseLooseDates(text: string, year: number, fallbackMonth: numbe
     }
   }
   return [...found].sort();
+}
+
+export interface RemovedEvent {
+  id: string;
+  to: string;
+}
+
+/** Ids in src/data/removed-events.json. Blank ids are ignored. */
+export function removedEventIds(rows: readonly { id?: string }[]): Set<string> {
+  const ids = new Set<string>();
+  for (const row of rows) {
+    const id = (row.id ?? '').trim();
+    if (id) ids.add(id);
+  }
+  return ids;
+}
+
+/** Drop events the owner has removed. An empty set returns the same list. */
+export function omitRemovedEvents<T extends { id: string }>(events: readonly T[], removed: ReadonlySet<string>): T[] {
+  if (removed.size === 0) return [...events];
+  return events.filter((event) => !removed.has(event.id));
 }
 
 export function mergeIsoDates(left: readonly string[], right: readonly string[]): string[] {

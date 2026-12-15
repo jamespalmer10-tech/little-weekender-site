@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildEventJsonLd, eventJsonLdProblems } from './event-jsonld.ts';
 import {
   eventHasEnded,
   isCurrentListing,
   mergeIsoDates,
   nearestAreaFallback,
+  omitRemovedEvents,
   parseLooseDates,
+  removedEventIds,
   similarUpcoming,
   slugify,
   type SimilarEvent,
@@ -63,6 +64,11 @@ function loadWeekOccurrences(): Occurrence[] {
     }
   }
   return rows;
+}
+
+function loadRemoved(): Set<string> {
+  const rows = JSON.parse(readFileSync(path.join(root, 'src/data/removed-events.json'), 'utf8')) as { id?: string }[];
+  return removedEventIds(rows);
 }
 
 function loadRetained(): { id: string; name: string; dates: string[] }[] {
@@ -152,8 +158,9 @@ test('similar events stay in the same area, hub or type, and the hub is the fall
 });
 
 test('15 Dec 2026 keeps ended events off current lists and on the published set', () => {
-  const occurrences = loadWeekOccurrences();
-  const retained = loadRetained();
+  const removed = loadRemoved();
+  const occurrences = loadWeekOccurrences().filter((row) => !removed.has(row.id));
+  const retained = loadRetained().filter((row) => !removed.has(row.id));
   const dates = publishedDates(occurrences, retained);
   const ended = new Set([...dates].filter(([, eventDates]) => eventHasEnded(eventDates, TODAY)).map(([id]) => id));
   const listed = new Set(
@@ -201,44 +208,39 @@ test('15 Dec 2026 keeps ended events off current lists and on the published set'
     assert.equal(homepage.has(id), true, id);
   }
 
-  assert.equal(dates.has('snow-queen-norwich-playhouse'), true);
-  assert.equal(ended.has('snow-queen-norwich-playhouse'), false);
-  assert.equal(eventHasEnded(dates.get('snow-queen-norwich-playhouse') ?? [], '2026-12-18'), true);
+  assert.equal(dates.has('snow-queen-norwich-playhouse'), false);
   assert.equal(listed.has('snow-queen-norwich-playhouse'), false);
   assert.equal(homepage.has('snow-queen-norwich-playhouse'), false);
 
   assert.equal(ended.size, mustEnd.length);
-  assert.equal(dates.size, mustEnd.length + 4);
+  assert.equal(dates.size, mustEnd.length + 3);
   for (const row of occurrences) assert.equal(dates.has(row.id), true, row.id);
 });
 
-test('Snow Queen keeps EventScheduled with its published dates', () => {
-  const retained = JSON.parse(readFileSync(path.join(root, 'src/data/retained-events.json'), 'utf8')) as Record<string, unknown>[];
-  const row = retained.find((item) => item.id === 'snow-queen-norwich-playhouse');
-  assert.ok(row);
-  const dates = Array.isArray(row.dates) ? row.dates.filter((date): date is string => typeof date === 'string') : [];
-  const node = buildEventJsonLd(
-    {
-      id: 'snow-queen-norwich-playhouse',
-      name: text(row.name),
-      dates,
-      place: text(row.place),
-      price: text(row.price),
-      blurb: text(row.blurb),
-      url: text(row.url),
-      image: row.image && typeof row.image === 'object' ? { src: text((row.image as { src?: unknown }).src) } : null,
-    },
-    { site: 'https://littleweekender.co.uk', campaign: 'events' },
+test('a removed event stays out when a later week lists it again', () => {
+  const removedFile = JSON.parse(readFileSync(path.join(root, 'src/data/removed-events.json'), 'utf8')) as {
+    id: string;
+    to: string;
+  }[];
+  assert.deepEqual(removedFile, [{ id: 'snow-queen-norwich-playhouse', to: '/areas/norwich/' }]);
+  const removed = removedEventIds(removedFile);
+  const week = omitRemovedEvents(
+    [
+      { id: 'snow-queen-norwich-playhouse', name: 'The Snow Queen, Norwich Playhouse' },
+      { id: 'eaton-park-tunnel-of-lights', name: 'Tunnel of Lights, Eaton Park Miniature Railway' },
+    ],
+    removed,
   );
-  assert.ok(node);
-  assert.equal(node.eventStatus, 'https://schema.org/EventScheduled');
-  assert.equal(node.startDate.slice(0, 10), '2026-12-16');
-  assert.equal(node.endDate.slice(0, 10), '2026-12-17');
-  assert.deepEqual(eventJsonLdProblems(node, 'snow-queen-norwich-playhouse', 'events'), []);
-  const image = row.image as { src?: string; alt?: string; credit?: string };
-  assert.match(image.src ?? '', /^\/event-images\/snow-queen-norwich-playhouse\.webp$/);
-  assert.ok(image.alt);
-  assert.ok(image.credit);
-  assert.equal(/facebook\.com/i.test(JSON.stringify(row)), false);
-  assert.equal(/\bjames(?:\s+palmer)?\b/i.test(JSON.stringify(row)), false);
+  assert.deepEqual(
+    week.map((event) => event.id),
+    ['eaton-park-tunnel-of-lights'],
+  );
+
+  const retained = JSON.parse(readFileSync(path.join(root, 'src/data/retained-events.json'), 'utf8')) as { id?: string }[];
+  assert.equal(retained.some((event) => event.id === 'snow-queen-norwich-playhouse'), false);
+  assert.equal(existsSync(path.join(root, 'public/event-images/snow-queen-norwich-playhouse.webp')), false);
+
+  const toml = readFileSync(path.join(root, 'netlify.toml'), 'utf8');
+  assert.match(toml, /from = "\/events\/snow-queen-norwich-playhouse"\s+to = "\/areas\/norwich\/"\s+status = 301\s+force = true/);
+  assert.match(toml, /from = "\/events\/snow-queen-norwich-playhouse\/"\s+to = "\/areas\/norwich\/"\s+status = 301\s+force = true/);
 });

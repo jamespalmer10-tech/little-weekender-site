@@ -9,13 +9,16 @@
  * Old week files stay in the repo. getPublishedEvents() is every event
  * those files have ever listed, so /events/<id>/ is not deleted when the
  * week ends. Listings use getUpcomingEvents() and getHomepageEvents().
+ * Ids in src/data/removed-events.json are left out of weeks, listings,
+ * and pages, including when a later week file names them again.
  */
 
+import removedRaw from '../data/removed-events.json';
 import retainedRaw from '../data/retained-events.json';
 import { resolveEventCoords } from './coords.ts';
 import { mainPriceAmount, readOptionalEventFields } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
-import { isCurrentListing, mergeIsoDates, parseLooseDates, slugify } from './published-events.ts';
+import { isCurrentListing, mergeIsoDates, omitRemovedEvents, parseLooseDates, removedEventIds, slugify } from './published-events.ts';
 import { addDays, formatWeekRange, placeEventDates, selectCurrentWeek } from './week-range.ts';
 
 export { addDays, formatWeekRange };
@@ -490,15 +493,22 @@ function normalizeWeek(raw: unknown, slug: string): NewsletterWeek | null {
     return dates.length > 0 ? { ...event, dates } : event;
   };
 
-  const events = (Array.isArray(file.events) ? file.events : [])
-    .map((item, index) => normalizeEvent(item, index))
-    .filter((item): item is NewsletterEvent => item !== null)
-    .map(fillDates);
+  const removed = removedIds();
+  const events = omitRemovedEvents(
+    (Array.isArray(file.events) ? file.events : [])
+      .map((item, index) => normalizeEvent(item, index))
+      .filter((item): item is NewsletterEvent => item !== null)
+      .map(fillDates),
+    removed,
+  );
 
-  const also = (Array.isArray(file.also_this_week) ? file.also_this_week : [])
-    .map((item, index) => normalizeEvent(item, index))
-    .filter((item): item is NewsletterEvent => item !== null)
-    .map(fillDates);
+  const also = omitRemovedEvents(
+    (Array.isArray(file.also_this_week) ? file.also_this_week : [])
+      .map((item, index) => normalizeEvent(item, index))
+      .filter((item): item is NewsletterEvent => item !== null)
+      .map(fillDates),
+    removed,
+  );
 
   return {
     slug: ISO_DATE.test(slug) ? slug : meta.week_start,
@@ -583,19 +593,26 @@ export function getUpcomingEvent(id: string, now = new Date()): NewsletterEvent 
   return getUpcomingEvents(now).find((event) => event.id === id);
 }
 
+function removedIds(): Set<string> {
+  return removedEventIds(Array.isArray(removedRaw) ? removedRaw : []);
+}
+
 function loadRetainedEvents(): NewsletterEvent[] {
   const rows = Array.isArray(retainedRaw) ? retainedRaw : [];
-  return rows
-    .map((item, index) => normalizeEvent(item, index))
-    .filter((item): item is NewsletterEvent => item !== null);
+  return omitRemovedEvents(
+    rows
+      .map((item, index) => normalizeEvent(item, index))
+      .filter((item): item is NewsletterEvent => item !== null),
+    removedIds(),
+  );
 }
 
 /**
  * Every published event, oldest week first, one record per id.
  * Dates are the union of every week that listed it. A newer week wins
- * the other fields. retained-events.json adds an event that was removed
- * from a week file after the page was already live, without putting it
- * back on the issue or the current lists.
+ * the other fields. retained-events.json can keep an event whose week
+ * file was deleted. removed-events.json is applied first, so a removed
+ * id is not published from either source.
  */
 export function getPublishedEvents(): NewsletterEvent[] {
   const byId = new Map<string, NewsletterEvent>();

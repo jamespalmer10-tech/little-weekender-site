@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { matchTown } from '../data/areas.ts';
 import { HUB_CONTENT } from '../data/area-hubs.ts';
-import { HOLT_ANCHOR, hubPageHref } from '../data/hub-pages.ts';
+import { HOLT_ANCHOR, WROXHAM_ANCHOR, hubPageHref } from '../data/hub-pages.ts';
 import { resolveEventCoords } from './coords.ts';
 import { assertMappedHubs } from './hub-guard.ts';
 import {
@@ -140,7 +140,13 @@ test('a known town with no local events still returns nearby days out in that hu
   assert.equal(wymondham.nearby, true);
   assert.equal(wymondham.hubHref, null);
   assert.equal(hubPageHref('north-norfolk', 'Holt'), `/areas/north-norfolk/#${HOLT_ANCHOR}`);
+  assert.equal(hubPageHref('norwich'), '/areas/norwich/');
+  assert.equal(hubPageHref('norwich', 'Norwich'), '/areas/norwich/#norwich');
+  assert.equal(hubPageHref('broads', 'Wroxham'), `/areas/broads/#${WROXHAM_ANCHOR}`);
+  assert.equal(hubPageHref('broads', 'Hoveton'), `/areas/broads/#${WROXHAM_ANCHOR}`);
   assert.ok(HUB_CONTENT['north-norfolk']?.features.some((feature) => feature.id === HOLT_ANCHOR));
+  assert.ok(HUB_CONTENT.norwich?.towns.some((town) => town.name === 'Norwich'));
+  assert.ok(HUB_CONTENT.broads?.features.some((feature) => feature.id === WROXHAM_ANCHOR));
   assert.ok(result.items.every((item) => item.hub === 'north-norfolk'));
   assert.ok(result.items[0].miles <= (result.items[1]?.miles ?? result.items[0].miles));
   const tracked = locationSearchData(result.event);

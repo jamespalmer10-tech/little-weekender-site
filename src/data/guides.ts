@@ -34,6 +34,16 @@ export const GUIDES: readonly GuidePlace[] = [
     lng: 0.8142,
   },
   {
+    id: 'days-out-in-holt-with-kids',
+    name: 'Days out in Holt with kids',
+    href: '/guides/days-out-in-holt-with-kids',
+    place: 'Holt',
+    town: 'Holt',
+    hub: 'north-norfolk',
+    lat: 52.9063,
+    lng: 1.0883,
+  },
+  {
     id: 'things-to-do-in-wymondham-with-kids',
     name: 'Things to do in Wymondham with kids',
     href: '/guides/things-to-do-in-wymondham-with-kids',

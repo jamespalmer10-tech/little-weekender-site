@@ -5,7 +5,8 @@ import Base from '../../layouts/Base.astro';
 import { areaIndex } from '../../data/area-hubs';
 
 const tiles = areaIndex();
-const description = 'Family days out in Norfolk by area, for children aged 0–10. North Norfolk is ready to browse. The other areas are on the way.';
+const description =
+  'Family days out in Norfolk by area, for children aged 0–10. Norwich, North Norfolk and the Broads are ready to browse.';
 const crumbs = [
   { label: 'Home', href: '/' },
   { label: 'Areas' },
@@ -17,7 +18,9 @@ const crumbs = [
   <header class="page-intro">
     <p class="eyebrow">Norfolk · ages 0–10</p>
     <h1>Family days out by area</h1>
-    <p class="lede">Seven parts of Norfolk. North Norfolk is open. The others are on the way, so they are not links yet.</p>
+    <p class="lede">
+      Seven parts of Norfolk. Norwich and around, North Norfolk and the Broads are open. The others are on the way, so they are not links yet.
+    </p>
   </header>
   <ul class="area-grid">
     {

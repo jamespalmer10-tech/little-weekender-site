@@ -57,16 +57,28 @@ function longestCleanCut(name: string, budget: number): string {
     if (head.length >= 12) bases.add(head);
   }
 
+  const extras = naturalCuts(name);
   let best = '';
   for (const base of bases) {
-    for (const candidate of [base, ...fillerCuts(base)]) {
+    for (const candidate of [base, ...fillerCuts(base), ...extras]) {
       const value = candidate.trim();
       if (!value || value.length > budget || value.length <= best.length) continue;
       if (edgeWord(value, 'end') || edgeWord(value, 'start')) continue;
+      // "in Great Yarmouth and on the east coast" loses its "in" and leaves "and on".
+      if (/\band on\b/i.test(value)) continue;
       best = value;
     }
   }
   return best;
+}
+
+/** "Family days out in X and on the Y" becomes "X & the Y with kids". */
+function naturalCuts(name: string): string[] {
+  const match = name.match(/^family days out in (.+?) and on the (.+)$/i);
+  const place = match?.[1]?.trim() ?? '';
+  const rest = match?.[2]?.trim() ?? '';
+  if (!place || !rest) return [];
+  return [`${place} & the ${rest} with kids`];
 }
 
 function fillerCuts(value: string): string[] {

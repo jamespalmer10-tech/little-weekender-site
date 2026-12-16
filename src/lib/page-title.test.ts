@@ -11,7 +11,7 @@ test('known long titles stay within 60 characters and stay descriptive', () => {
     ["Things to do in Wymondham with kids: a parent's guide (2026)", 'Things to do in Wymondham with kids · Little Weekender'],
     ['Things to do this weekend in Norfolk with kids', 'This weekend in Norfolk with kids · Little Weekender'],
     ['Family days out in Breckland and Thetford Forest', 'Days out in Breckland and Thetford Forest · Little Weekender'],
-    ['Family days out in Great Yarmouth and on the east coast', 'Great Yarmouth and on the east coast · Little Weekender'],
+    ['Family days out in Great Yarmouth and on the east coast', 'Great Yarmouth & the east coast with kids · Little Weekender'],
     ["Blickling's Woolly Winter Adventure + first late openings", "Blickling's Woolly Winter Adventure · Little Weekender"],
     ['Elf on the Shelf Sea Star Search, SEA LIFE Great Yarmouth', 'Elf on the Shelf Sea Star Search, SEA LIFE Great Yarmouth'],
     ['Christmas Lights Walk, Fairhaven Woodland & Water Garden', 'Christmas Lights Walk, Fairhaven Woodland & Water Garden'],

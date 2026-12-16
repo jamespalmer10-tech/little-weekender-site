@@ -16,7 +16,7 @@ export const GUIDES: readonly GuidePlace[] = [
   {
     id: 'christmas-with-kids-norfolk-2026',
     name: 'Christmas with kids in Norfolk, 2026',
-    href: '/guides/christmas-with-kids-norfolk-2026',
+    href: '/guides/christmas-with-kids-norfolk-2026/',
     place: 'Norwich',
     town: 'Norwich',
     hub: 'norwich',
@@ -26,7 +26,7 @@ export const GUIDES: readonly GuidePlace[] = [
   {
     id: 'days-out-in-holkham-with-kids',
     name: 'Days out in Holkham with kids',
-    href: '/guides/days-out-in-holkham-with-kids',
+    href: '/guides/days-out-in-holkham-with-kids/',
     place: 'Holkham',
     town: 'Holkham',
     hub: 'north-norfolk',
@@ -36,7 +36,7 @@ export const GUIDES: readonly GuidePlace[] = [
   {
     id: 'days-out-in-holt-with-kids',
     name: 'Days out in Holt with kids',
-    href: '/guides/days-out-in-holt-with-kids',
+    href: '/guides/days-out-in-holt-with-kids/',
     place: 'Holt',
     town: 'Holt',
     hub: 'north-norfolk',
@@ -46,7 +46,7 @@ export const GUIDES: readonly GuidePlace[] = [
   {
     id: 'things-to-do-in-wymondham-with-kids',
     name: 'Things to do in Wymondham with kids',
-    href: '/guides/things-to-do-in-wymondham-with-kids',
+    href: '/guides/things-to-do-in-wymondham-with-kids/',
     place: 'Wymondham',
     town: 'Wymondham',
     hub: 'south-norfolk',

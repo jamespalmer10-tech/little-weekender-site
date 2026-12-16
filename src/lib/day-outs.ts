@@ -10,7 +10,7 @@ export function eventsToDayOuts(events: readonly NewsletterEvent[]): DayOut[] {
       kind: 'event',
       id: event.id,
       name: event.name,
-      href: `/events/${event.id}`,
+      href: `/events/${event.id}/`,
       place: event.place || event.area_label || event.town,
       town: event.town,
       hub: event.hub,

@@ -96,7 +96,7 @@ test('a confirmed signup credits the referrer once and never returns an email', 
   const body = (await lookup.json()) as Record<string, unknown>;
   assert.equal(body.firstName, 'Sam');
   assert.equal(body.count, 0);
-  assert.equal(body.referralUrl, `https://littleweekender.co.uk/subscribe?ref=${code}`);
+  assert.equal(body.referralUrl, `https://littleweekender.co.uk/subscribe/?ref=${code}`);
   const ownerLookup = await status(new Request('https://littleweekender.co.uk/.netlify/functions/referral-status?code=ABCD2345'));
   const ownerBody = (await ownerLookup.json()) as { count?: number; firstName?: string };
   assert.equal(ownerBody.count, 1);
@@ -241,7 +241,7 @@ test('a single opt-in signup credits the referrer once', async () => {
   const body = (await instant.json()) as { credited?: boolean; code?: string; referralUrl?: string };
   assert.equal(body.credited, true);
   assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 2);
-  assert.equal(body.referralUrl, `https://littleweekender.co.uk/subscribe?ref=${body.code}`);
+  assert.equal(body.referralUrl, `https://littleweekender.co.uk/subscribe/?ref=${body.code}`);
   assert.equal(JSON.stringify(body).includes('instant@example.com'), false);
 });
 
@@ -352,7 +352,7 @@ test('signup honeypot and repeat posts do not credit, and the rate limit hides t
   const createdBody = (await created.json()) as { code?: string; referralUrl?: string };
   assert.equal(created.status, 200);
   assert.match(createdBody.code ?? '', /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
-  assert.equal(createdBody.referralUrl, `https://littleweekender.co.uk/subscribe?ref=${createdBody.code}`);
+  assert.equal(createdBody.referralUrl, `https://littleweekender.co.uk/subscribe/?ref=${createdBody.code}`);
   assert.equal(JSON.stringify(createdBody).includes('friend@example.com'), false);
   assert.equal(store.get('friend@example.com')?.listIds.includes(2), true);
   assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);

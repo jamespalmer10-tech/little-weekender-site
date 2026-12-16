@@ -38,7 +38,7 @@ test('codes use a 7 or 8 character unambiguous alphabet', () => {
 
 test('share messages keep the programme wording and add UTMs', () => {
   const share = personalShare('ABCD2345', 'thank-you');
-  assert.equal(share.url, 'https://littleweekender.co.uk/subscribe?ref=ABCD2345');
+  assert.equal(share.url, 'https://littleweekender.co.uk/subscribe/?ref=ABCD2345');
   const whatsapp = decodeURIComponent(share.whatsapp.slice('https://wa.me/?text='.length));
   assert.equal(whatsapp, whatsappMessage(whatsapp.slice(whatsapp.lastIndexOf('https://'))));
   assert.match(whatsapp, /I thought you might like this — Little Weekender/);

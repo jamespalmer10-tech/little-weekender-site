@@ -114,11 +114,11 @@ export function generateReferralCode(length = 8): string {
 }
 
 export function referralUrl(code: string): string {
-  return `${SITE}/subscribe?ref=${encodeURIComponent(code)}`;
+  return `${SITE}/subscribe/?ref=${encodeURIComponent(code)}`;
 }
 
 export function trackedSubscribeUrl(ref: string, source: 'whatsapp' | 'email', content: string): string {
-  const url = new URL(`${SITE}/subscribe`);
+  const url = new URL(`${SITE}/subscribe/`);
   url.searchParams.set('ref', ref);
   url.searchParams.set('utm_source', source);
   url.searchParams.set('utm_medium', 'share');

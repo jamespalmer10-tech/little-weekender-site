@@ -10,6 +10,7 @@ const root = path.resolve(process.argv[2] ?? 'dist');
 const siteHosts = new Set(['littleweekender.co.uk', 'www.littleweekender.co.uk']);
 const shareHosts = new Set(['wa.me', 'www.wa.me']);
 const failures = [];
+const counts = { internal: 0, external: 0, share: 0, facebook: 0 };
 
 const files = await htmlFiles(root);
 for (const file of files) {
@@ -25,15 +26,24 @@ for (const file of files) {
     const target = (readAttr(attrs, 'target') ?? '').toLowerCase();
     const rel = decodeAttr(readAttr(attrs, 'rel') ?? '');
     if (kind === 'internal') {
+      counts.internal += 1;
       if (target === '_blank') fail(relPath, href, 'internal link opens in a new tab');
       if (hasUtm(href, 'utm_source')) fail(relPath, href, 'internal link carries utm_source');
       continue;
+    }
+    if (isFacebook(href)) {
+      counts.facebook += 1;
+      fail(relPath, href, 'facebook link');
     }
     if (target !== '_blank') fail(relPath, href, 'missing target="_blank"');
     if (!hasToken(rel, 'noopener') || !hasToken(rel, 'noreferrer')) {
       fail(relPath, href, 'missing rel="noopener noreferrer"');
     }
-    if (kind === 'share') continue;
+    if (kind === 'share') {
+      counts.share += 1;
+      continue;
+    }
+    counts.external += 1;
     const url = safeUrl(href);
     if (!url) {
       fail(relPath, href, 'external link is not a valid URL');
@@ -45,16 +55,24 @@ for (const file of files) {
   }
 }
 
+const summary = `External-link audit: ${files.length} HTML files, ${counts.internal} internal, ${counts.external} external, ${counts.share} share, ${counts.facebook} facebook, ${failures.length} failures.`;
 if (failures.length === 0) {
-  console.log(`External-link audit: 0 failures across ${files.length} HTML files.`);
+  console.log(summary);
   process.exit(0);
 }
-console.error(`External-link audit: ${failures.length} failure(s).`);
+console.error(summary);
 for (const line of failures) console.error(line);
 process.exit(1);
 
 function fail(file, href, reason) {
   failures.push(`${file}: ${reason}\n  ${href}`);
+}
+
+function isFacebook(href) {
+  const url = safeUrl(href);
+  if (!url) return /facebook\.com|fb\.com/i.test(href);
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  return host === 'facebook.com' || host === 'fb.com' || host.endsWith('.facebook.com') || host.endsWith('.fb.com');
 }
 
 function classify(href) {

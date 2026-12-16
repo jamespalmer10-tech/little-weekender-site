@@ -1272,8 +1272,7 @@ html.events-wait .d-card {
   font-size: 0.95rem;
 }
 
-.d-card__credit,
-.credit {
+.d-card__credit {
   margin: 0;
   padding: 0 0.9rem 0.75rem;
   color: var(--muted);
@@ -1282,7 +1281,15 @@ html.events-wait .d-card {
 }
 
 .credit {
-  padding: 0.4rem 0 0;
+  display: block;
+  margin: 0.5rem 0 0.9rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.detail .badges {
+  margin-top: 0.15rem;
 }
 
 .events-toolbar {

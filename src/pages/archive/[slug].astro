@@ -21,7 +21,7 @@ const description = weekDescription(week);
 ---
 
 <Base title={`${week.meta.subject} · Little Weekender`} description={description}>
-  <p class="issue-link"><a href="/archive">All issues</a></p>
+  <p class="issue-link"><a href="/archive/">All issues</a></p>
   <WeekListing week={week} headingId="issue" />
   <p class="fine">Saved issue for {range}.</p>
   <SignupSection location={`archive/${week.slug}`} compact />

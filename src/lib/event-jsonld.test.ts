@@ -104,7 +104,12 @@ test('every dated event JSON-LD has an end date, a place, and a GBP offer', () =
     assert.equal('validFrom' in node.offers, false);
     assert.equal('availability' in node.offers, false);
     assert.equal(node.performer, undefined);
-    assert.equal(node.organizer, undefined);
+    assert.equal(node.organizer['@type'], 'Organization');
+    assert.ok(node.organizer.name.trim(), `${event.id} organizer name`);
+    assert.equal(node.organizer.url, node.offers.url);
+    assert.equal(node.location.address['@type'], 'PostalAddress');
+    assert.equal(node.location.address.addressCountry, 'GB');
+    assert.equal(node.location.address.addressRegion, 'Norfolk');
     assert.equal(node.eventStatus, 'https://schema.org/EventScheduled');
     assert.equal(node.eventAttendanceMode, 'https://schema.org/OfflineEventAttendanceMode');
     if (node.image) {
@@ -190,6 +195,17 @@ test('endDate is the last listed date, and a time is added only when one range c
   assert.equal(eventIsCurrent(eventById('holkham-carols'), '2026-12-03'), true);
 });
 
+test('a venue town becomes the PostalAddress locality and the organizer', () => {
+  const eaton = built(eventById('eaton-park-tunnel-of-lights'));
+  assert.equal(eaton.location.name, 'Eaton Park Miniature Railway');
+  assert.equal(eaton.location.address.addressLocality, 'Norwich');
+  assert.equal(eaton.organizer.name, 'Eaton Park Miniature Railway');
+
+  const blickling = built(eventById('blickling-woolly'));
+  assert.equal(blickling.location.address.addressLocality, 'Aylsham');
+  assert.equal(blickling.organizer.name, 'Blickling Hall');
+});
+
 test('a price range ignores amounts in parenthetical notes', () => {
   const parsed = publicPrice('£21–£27 (incl. £2 venue levy)');
   assert.equal(parsed.price, null);
@@ -264,7 +280,8 @@ test('performer, organiser and validFrom are emitted only from stored fields', (
   assert.equal(priced.offers.price, 12);
   assert.equal(priced.offers.validFrom, '2026-11-20T09:30:00');
   assert.deepEqual(priced.performer, { '@type': 'PerformingGroup', name: 'Father Christmas' });
-  assert.equal(priced.organizer, undefined);
+  assert.equal(priced.organizer['@type'], 'Organization');
+  assert.ok(priced.organizer.name.trim());
 
   const checked = { ...eventById('banham-wonderland'), verified_on: '2026-11-29' };
   assert.equal(built(checked).offers.validFrom, undefined);

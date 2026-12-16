@@ -206,5 +206,5 @@ export function nearestAreaFallback(
     guides.find((item) => item.hub === event.hub && item.town !== '' && item.town === event.town) ??
     guides.find((item) => item.hub === event.hub);
   if (guide) return { href: guide.href, label: guide.name };
-  return { href: '/areas', label: 'Browse areas of Norfolk' };
+  return { href: '/areas/', label: 'Browse areas of Norfolk' };
 }

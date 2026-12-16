@@ -215,7 +215,7 @@ const northNorfolk: HubContent = {
         ],
         [
           { text: 'A longer plan, with the Peacock Lane play area and rainy-day backups, is in our ' },
-          { text: 'guide to days out in Holt with kids', href: '/guides/days-out-in-holt-with-kids' },
+          { text: 'guide to days out in Holt with kids', href: '/guides/days-out-in-holt-with-kids/' },
           { text: '.' },
         ],
         [
@@ -307,7 +307,7 @@ const northNorfolk: HubContent = {
           text: 'Holt Country Park has waymarked trails, a children’s play area and sculptures, and it is open 24 hours. Parking is £2.50 for the day. In town, the Owl Trail follows 24 numbered pavement plaques. Holt station, about a mile from the centre, is the end of the North Norfolk Railway and has a play coach for younger children. ',
         },
         { text: 'Our ' },
-        { text: 'guide to days out in Holt with kids', href: '/guides/days-out-in-holt-with-kids' },
+        { text: 'guide to days out in Holt with kids', href: '/guides/days-out-in-holt-with-kids/' },
         { text: ' has the longer plan.' },
       ],
     },
@@ -471,7 +471,7 @@ const norwich: HubContent = {
         ],
         [
           { text: 'Christmas visits in the city, including Father Christmas at the Museum of Norwich, are in our ' },
-          { text: 'Christmas with kids in Norfolk guide', href: '/guides/christmas-with-kids-norfolk-2026' },
+          { text: 'Christmas with kids in Norfolk guide', href: '/guides/christmas-with-kids-norfolk-2026/' },
           { text: '.' },
         ],
       ],
@@ -712,7 +712,7 @@ const broads: HubContent = {
           { text: 'Wroxham Barns says the Adventure Farm, with the animals and the outdoor adventure play, is closed for the winter until Saturday 16 January, except on Christmas Experience dates. The Play Barn Café and indoor soft play stay open daily, 10am to 3pm. The shopping village is open 10am to 4pm, though individual shops vary, and the Courtyard Café is open daily, 10am to 4pm. Parking on site is free. ' },
           { text: 'Opening times', href: 'https://www.wroxhambarns.co.uk/plan-your-visit/opening-times/' },
           { text: '. Dates and prices we have already checked for the Christmas Experience are in our ' },
-          { text: 'Christmas guide', href: '/guides/christmas-with-kids-norfolk-2026' },
+          { text: 'Christmas guide', href: '/guides/christmas-with-kids-norfolk-2026/' },
           { text: '.' },
         ],
         [

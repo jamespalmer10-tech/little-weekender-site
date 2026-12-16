@@ -3,6 +3,9 @@ import '../styles/global.css';
 import Analytics from '../components/Analytics.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { TITLE_SUFFIX, buildPageTitle } from '../lib/page-title';
+import { breadcrumbList, containsJsonLdType, siteGraph } from '../lib/site-schema';
+import { canonicalUrl } from '../lib/trailing-slash';
 
 interface Props {
   title: string;
@@ -29,10 +32,14 @@ const {
   published = '',
   modified = '',
 } = Astro.props;
-const jsonLdText = jsonLd === undefined ? '' : JSON.stringify(jsonLd).replace(/</g, '\\u003c');
+const documentTitle = buildPageTitle(title);
+const crumbLabel = title.endsWith(TITLE_SUFFIX) ? title.slice(0, -TITLE_SUFFIX.length).trim() : title;
 const site = Astro.site ?? new URL('https://littleweekender.co.uk');
-const canonical = new URL(Astro.url.pathname, site);
+const canonical = canonicalUrl(Astro.url.pathname, site);
 const image = new URL('/og.png', site);
+const crumbs = containsJsonLdType(jsonLd, 'BreadcrumbList') ? null : breadcrumbList(Astro.url.pathname, crumbLabel, site.origin);
+const siteLdText = JSON.stringify(siteGraph(site.origin, crumbs)).replace(/</g, '\\u003c');
+const jsonLdText = jsonLd === undefined ? '' : JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 
 function verification(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -48,7 +55,7 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
-    <title>{title}</title>
+    <title>{documentTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {(noindex || nofollow) && (
@@ -56,7 +63,7 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
     )}
     {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
     {bingVerification && <meta name="msvalidate.01" content={bingVerification} />}
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={documentTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={ogType} />
@@ -70,13 +77,15 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Little Weekender. Fun family days out across Norfolk, every weekend." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
+    <meta name="twitter:title" content={documentTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/little-weekender-icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#FFF8E8" />
+    <script type="application/ld+json" set:html={siteLdText} />
     {jsonLdText && <script type="application/ld+json" set:html={jsonLdText} />}
     <Analytics />
   </head>

@@ -23,7 +23,7 @@ const description = 'Past issues of Little Weekender, the weekly list of family 
       <ul class="issue-list">
         {weeks.map((week) => (
           <li>
-            <a href={`/archive/${week.slug}`}>
+            <a href={`/archive/${week.slug}/`}>
               <span class="issue-kicker">
                 {formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label)}
                 {current?.slug === week.slug ? ' · On the homepage' : ''}

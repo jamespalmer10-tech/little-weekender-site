@@ -1500,6 +1500,39 @@ html.events-wait .d-card {
   max-width: 44rem;
 }
 
+.ended-banner {
+  margin: 0 0 1.1rem;
+  padding: 0.95rem 1.05rem;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--sun);
+}
+
+.ended-banner__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ended-banner p {
+  margin: 0.4rem 0 0;
+}
+
+.similar {
+  max-width: 68rem;
+  margin-top: 2rem;
+}
+
+.similar .card-grid {
+  margin-top: 0.85rem;
+}
+
+.similar__fallback {
+  margin: 0.9rem 0 0;
+}
+
 .detail__media {
   aspect-ratio: 16 / 10;
   border-radius: 1rem;

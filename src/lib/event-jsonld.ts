@@ -224,6 +224,9 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
     startDate: schedule.startDate,
     endDate: schedule.endDate,
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    // schema.org EventStatusType has no completed/ended value. EventCancelled
+    // would mean the event did not take place. A past endDate on EventScheduled
+    // is the valid way to say it happened.
     eventStatus: 'https://schema.org/EventScheduled',
     url: pageUrl,
     location: {

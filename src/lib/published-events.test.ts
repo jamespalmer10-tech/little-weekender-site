@@ -1,0 +1,246 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  eventHasEnded,
+  isCurrentListing,
+  mergeIsoDates,
+  nearestAreaFallback,
+  omitRemovedEvents,
+  parseLooseDates,
+  removedEventIds,
+  similarUpcoming,
+  slugify,
+  type SimilarEvent,
+} from './published-events.ts';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const TODAY = '2026-12-15';
+
+interface Occurrence {
+  id: string;
+  name: string;
+  dates: string[];
+  weekStart: string;
+  weekEnd: string;
+  list: 'events' | 'also_this_week';
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function loadWeekOccurrences(): Occurrence[] {
+  const weeksDir = path.join(root, 'src/data/weeks');
+  const rows: Occurrence[] = [];
+  for (const file of readdirSync(weeksDir).filter((name) => name.endsWith('.json'))) {
+    const week = JSON.parse(readFileSync(path.join(weeksDir, file), 'utf8')) as {
+      meta?: { week_start?: string; week_end?: string };
+      events?: unknown[];
+      also_this_week?: unknown[];
+    };
+    const weekStart = text(week.meta?.week_start);
+    const weekEnd = text(week.meta?.week_end);
+    const year = Number(weekStart.slice(0, 4));
+    const month = Number(weekStart.slice(5, 7));
+    for (const list of ['events', 'also_this_week'] as const) {
+      for (const item of week[list] ?? []) {
+        if (!item || typeof item !== 'object') continue;
+        const row = item as Record<string, unknown>;
+        const name = text(row.name);
+        let dates = Array.isArray(row.dates) ? row.dates.filter((date): date is string => typeof date === 'string') : [];
+        if (dates.length === 0) dates = parseLooseDates(`${text(row.when_label)} ${name}`, year, month);
+        rows.push({
+          id: text(row.id) || slugify(name),
+          name,
+          dates,
+          weekStart,
+          weekEnd,
+          list,
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+function loadRemoved(): Set<string> {
+  const rows = JSON.parse(readFileSync(path.join(root, 'src/data/removed-events.json'), 'utf8')) as { id?: string }[];
+  return removedEventIds(rows);
+}
+
+function loadRetained(): { id: string; name: string; dates: string[] }[] {
+  const rows = JSON.parse(readFileSync(path.join(root, 'src/data/retained-events.json'), 'utf8')) as unknown[];
+  return rows.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object').map((row) => ({
+    id: text(row.id) || slugify(text(row.name)),
+    name: text(row.name),
+    dates: Array.isArray(row.dates) ? row.dates.filter((date): date is string => typeof date === 'string') : [],
+  }));
+}
+
+function publishedDates(occurrences: readonly Occurrence[], retained: readonly { id: string; dates: string[] }[]): Map<string, string[]> {
+  const byId = new Map<string, string[]>();
+  for (const row of occurrences) {
+    byId.set(row.id, mergeIsoDates(byId.get(row.id) ?? [], row.dates));
+  }
+  for (const row of retained) {
+    byId.set(row.id, mergeIsoDates(byId.get(row.id) ?? [], row.dates));
+  }
+  return byId;
+}
+
+test('a date today is still current, and the day after the last date has ended', () => {
+  assert.equal(eventHasEnded(['2026-12-15'], '2026-12-15'), false);
+  assert.equal(eventHasEnded(['2026-12-13', '2026-12-15'], '2026-12-15'), false);
+  assert.equal(eventHasEnded(['2026-12-12', '2026-12-13'], '2026-12-15'), true);
+  assert.equal(eventHasEnded([], '2026-12-15'), false);
+  assert.equal(isCurrentListing(['2026-12-15'], '2026-12-15'), true);
+  assert.equal(isCurrentListing(['2026-12-13'], '2026-12-15'), false);
+  assert.equal(isCurrentListing([], '2026-12-15', '2026-12-14'), false);
+  assert.equal(isCurrentListing([], '2026-12-15', '2026-12-17'), true);
+  assert.equal(isCurrentListing([], '2026-12-15'), true);
+  assert.deepEqual(mergeIsoDates(['2026-12-13'], ['2026-12-12', '2026-12-16']), ['2026-12-12', '2026-12-13', '2026-12-16']);
+});
+
+test('similar events stay in the same area, hub or type, and the hub is the fallback', () => {
+  const ended: SimilarEvent = {
+    id: 'wells',
+    name: 'Wells',
+    hub: 'north-norfolk',
+    area_slug: 'wells-next-the-sea',
+    town: 'Wells-next-the-Sea',
+    tags: ['festive', 'outdoor'],
+    dates: ['2026-12-13'],
+  };
+  const upcoming: SimilarEvent[] = [
+    { id: 'wells', name: 'Wells again', hub: 'north-norfolk', area_slug: 'wells-next-the-sea', town: 'Wells-next-the-Sea', tags: ['outdoor'], dates: ['2026-12-20'] },
+    { id: 'holt', name: 'Holt trail', hub: 'north-norfolk', area_slug: 'holt', town: 'Holt', tags: ['outdoor'], dates: ['2026-12-19'] },
+    { id: 'cromer', name: 'Cromer lights', hub: 'north-norfolk', area_slug: 'cromer', town: 'Cromer', tags: ['festive'], dates: ['2026-12-18'] },
+    { id: 'norwich-festive', name: 'Norwich market', hub: 'norwich', area_slug: 'norwich', town: 'Norwich', tags: ['festive'], dates: ['2026-12-16'] },
+    { id: 'yarmouth', name: 'Sea Life', hub: 'great-yarmouth-east-coast', area_slug: 'great-yarmouth', town: 'Great Yarmouth', tags: ['indoor'], dates: ['2026-12-16'] },
+    { id: 'extra-1', name: 'A', hub: 'north-norfolk', area_slug: 'holt', town: 'Holt', tags: [], dates: ['2026-12-21'] },
+    { id: 'extra-2', name: 'B', hub: 'north-norfolk', area_slug: 'holt', town: 'Holt', tags: [], dates: ['2026-12-22'] },
+    { id: 'extra-3', name: 'C', hub: 'north-norfolk', area_slug: 'holt', town: 'Holt', tags: [], dates: ['2026-12-23'] },
+    { id: 'extra-4', name: 'D', hub: 'north-norfolk', area_slug: 'holt', town: 'Holt', tags: [], dates: ['2026-12-24'] },
+  ];
+  const few = upcoming.filter((event) => event.id === 'holt' || event.id === 'cromer' || event.id === 'norwich-festive' || event.id === 'yarmouth');
+  const picked = similarUpcoming(ended, few);
+  assert.deepEqual(picked.map((event) => event.id), ['cromer', 'holt', 'norwich-festive']);
+  const capped = similarUpcoming(ended, upcoming);
+  assert.equal(capped.length, 6);
+  assert.equal(capped.some((event) => event.id === 'yarmouth'), false);
+  assert.equal(capped.some((event) => event.id === 'wells'), false);
+  assert.equal(capped[0]?.hub, 'north-norfolk');
+
+  const hubs = [
+    { slug: 'north-norfolk', name: 'North Norfolk', href: '/areas/north-norfolk/' },
+    { slug: 'south-norfolk', name: 'South Norfolk', href: null },
+  ];
+  const guides = [
+    {
+      name: 'Things to do in Wymondham with kids',
+      href: '/guides/things-to-do-in-wymondham-with-kids',
+      hub: 'south-norfolk',
+      town: 'Wymondham',
+    },
+  ];
+  assert.deepEqual(nearestAreaFallback({ hub: 'north-norfolk', town: 'Wells-next-the-Sea' }, hubs, guides), {
+    href: '/areas/north-norfolk/',
+    label: 'Family days out in North Norfolk',
+  });
+  assert.equal(nearestAreaFallback({ hub: 'south-norfolk', town: 'Wymondham' }, hubs, guides).href, guides[0]?.href);
+  assert.deepEqual(nearestAreaFallback({ hub: 'west-norfolk', town: "King's Lynn" }, hubs, guides), {
+    href: '/areas',
+    label: 'Browse areas of Norfolk',
+  });
+});
+
+test('15 Dec 2026 keeps ended events off current lists and on the published set', () => {
+  const removed = loadRemoved();
+  const occurrences = loadWeekOccurrences().filter((row) => !removed.has(row.id));
+  const retained = loadRetained().filter((row) => !removed.has(row.id));
+  const dates = publishedDates(occurrences, retained);
+  const ended = new Set([...dates].filter(([, eventDates]) => eventHasEnded(eventDates, TODAY)).map(([id]) => id));
+  const listed = new Set(
+    occurrences.filter((row) => isCurrentListing(row.dates, TODAY, row.weekEnd)).map((row) => row.id),
+  );
+  const homeWeek = occurrences.filter((row) => row.weekStart <= TODAY && TODAY <= row.weekEnd);
+  assert.ok(homeWeek.some((row) => row.weekStart === '2026-12-11'));
+  const homepage = new Set(
+    homeWeek.filter((row) => row.list === 'events' && isCurrentListing(row.dates, TODAY)).map((row) => row.id),
+  );
+
+  const mustEnd = [
+    'wells-christmas-tide',
+    'sealife-santa',
+    'luminate-sandringham',
+    'banham-wonderland',
+    'blickling-woolly',
+    'pensthorpe-pole',
+    'mini-athletics-santa-fun-run',
+    'fairhaven-lights',
+    'holkham-christmas-market',
+    'garage-my-first-panto',
+    'eaton-park-tunnel-of-lights',
+    'bressingham-christmas',
+    'cnam-santa',
+    'lynn-museum-medieval-christmas',
+    'sheringham-lantern-parade',
+    'fairhaven-lights-walk',
+    'hunstanton-switch-on',
+    'highlodge-elf',
+    'holkham-carols',
+    'mon-father-christmas',
+    'norwich-castle-family-saturday',
+    'sealife-elf-on-the-shelf',
+    'blicklings-woolly-winter-adventure-first-late-openings',
+    'more-town-switch-ons',
+  ];
+  for (const id of mustEnd) assert.equal(ended.has(id), true, `${id} should be an ended page`);
+  for (const id of ended) assert.equal(listed.has(id), false, `${id} is ended and still listed`);
+  for (const id of ended) assert.equal(homepage.has(id), false, `${id} is ended and still on the homepage`);
+
+  for (const id of ['banham-wild-tots', 'christkindl-norwich-market', 'klce-sleeping-beauty']) {
+    assert.equal(ended.has(id), false, id);
+    assert.equal(listed.has(id), true, id);
+    assert.equal(homepage.has(id), true, id);
+  }
+
+  assert.equal(dates.has('snow-queen-norwich-playhouse'), false);
+  assert.equal(listed.has('snow-queen-norwich-playhouse'), false);
+  assert.equal(homepage.has('snow-queen-norwich-playhouse'), false);
+
+  assert.equal(ended.size, mustEnd.length);
+  assert.equal(dates.size, mustEnd.length + 3);
+  for (const row of occurrences) assert.equal(dates.has(row.id), true, row.id);
+});
+
+test('a removed event stays out when a later week lists it again', () => {
+  const removedFile = JSON.parse(readFileSync(path.join(root, 'src/data/removed-events.json'), 'utf8')) as {
+    id: string;
+    to: string;
+  }[];
+  assert.deepEqual(removedFile, [{ id: 'snow-queen-norwich-playhouse', to: '/areas/norwich/' }]);
+  const removed = removedEventIds(removedFile);
+  const week = omitRemovedEvents(
+    [
+      { id: 'snow-queen-norwich-playhouse', name: 'The Snow Queen, Norwich Playhouse' },
+      { id: 'eaton-park-tunnel-of-lights', name: 'Tunnel of Lights, Eaton Park Miniature Railway' },
+    ],
+    removed,
+  );
+  assert.deepEqual(
+    week.map((event) => event.id),
+    ['eaton-park-tunnel-of-lights'],
+  );
+
+  const retained = JSON.parse(readFileSync(path.join(root, 'src/data/retained-events.json'), 'utf8')) as { id?: string }[];
+  assert.equal(retained.some((event) => event.id === 'snow-queen-norwich-playhouse'), false);
+  assert.equal(existsSync(path.join(root, 'public/event-images/snow-queen-norwich-playhouse.webp')), false);
+
+  const toml = readFileSync(path.join(root, 'netlify.toml'), 'utf8');
+  assert.match(toml, /from = "\/events\/snow-queen-norwich-playhouse"\s+to = "\/areas\/norwich\/"\s+status = 301\s+force = true/);
+  assert.match(toml, /from = "\/events\/snow-queen-norwich-playhouse\/"\s+to = "\/areas\/norwich\/"\s+status = 301\s+force = true/);
+});

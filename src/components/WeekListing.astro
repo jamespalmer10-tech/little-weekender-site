@@ -42,7 +42,7 @@ function useLead() {
 
 <section class="week" id={headingId} aria-labelledby={`${headingId}-heading`}>
   <p class="kicker">This week</p>
-  <h2 id={`${headingId}-heading`}>{week.meta.subject}</h2>
+  <h1 id={`${headingId}-heading`}>{week.meta.subject}</h1>
   <p class="daterange">{range}</p>
   {week.meta.intro && <p class="intro">{week.meta.intro}</p>}
 
@@ -119,7 +119,7 @@ function useLead() {
   {
     showPermalink && (
       <p class="issue-link">
-        <a href={`/archive/${week.slug}`}>Open this issue on its own page</a>
+        <a href={`/archive/${week.slug}/`}>Open this issue on its own page</a>
       </p>
     )
   }

@@ -3,6 +3,7 @@
  * included only when the event record already has them. Nothing here is guessed.
  */
 import { withUtm } from './externalLinks.ts';
+import { resolveVenue } from '../data/venues.ts';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LOCAL_IMAGE = /^\/event-images\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/;
@@ -20,6 +21,7 @@ export interface EventJsonLdSource {
   place?: string;
   area?: string;
   area_label?: string;
+  town?: string;
   price?: string;
   price_band?: string;
   price_tier?: string;
@@ -40,6 +42,13 @@ export interface EventJsonLdSource {
 export interface EventJsonLdOptions {
   site?: string | URL;
   campaign: string;
+}
+
+export interface PostalAddressJsonLd {
+  '@type': 'PostalAddress';
+  addressCountry: 'GB';
+  addressRegion: 'Norfolk';
+  addressLocality?: string;
 }
 
 export interface EventOfferJsonLd {
@@ -66,12 +75,12 @@ export interface EventJsonLd {
   location: {
     '@type': 'Place';
     name: string;
-    address: string;
+    address: PostalAddressJsonLd;
   };
   offers: EventOfferJsonLd;
   isAccessibleForFree: boolean;
   performer?: PerformingGroup | PerformingGroup[];
-  organizer?: {
+  organizer: {
     '@type': 'Organization';
     name: string;
     url: string;
@@ -204,7 +213,17 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
     .filter(Boolean)
     .join(' ');
   const performers = performerNames(event);
-  const organiser = realOrganiser(event.organiser);
+  const venue = resolveVenue([event.place, event.area, event.name].filter((part): part is string => Boolean(part?.trim())));
+  const locality = (venue?.town || event.town || '').trim();
+  const address: PostalAddressJsonLd = {
+    '@type': 'PostalAddress',
+    addressCountry: 'GB',
+    addressRegion: 'Norfolk',
+  };
+  if (locality) address.addressLocality = locality;
+  const placeName = (venue?.name || event.place || event.area_label || event.area || 'Norfolk').trim();
+  const organiserName =
+    realOrganiser(event.organiser) || venue?.name || (event.place || '').trim() || (event.area || '').trim() || placeName;
 
   const offers: EventOfferJsonLd = {
     '@type': priced.lowPrice != null && priced.highPrice != null ? 'AggregateOffer' : 'Offer',
@@ -231,23 +250,21 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
     url: pageUrl,
     location: {
       '@type': 'Place',
-      name: event.place || event.area_label || event.area || 'Norfolk',
-      address: event.place || event.area || event.area_label || 'Norfolk',
+      name: placeName,
+      address,
     },
     offers,
     isAccessibleForFree: isFreeEvent(event),
+    organizer: {
+      '@type': 'Organization',
+      name: organiserName,
+      url: official,
+    },
   };
   if (description) node.description = description;
   if (image) node.image = [image];
   if (performers.length === 1) node.performer = { '@type': 'PerformingGroup', name: performers[0] ?? '' };
   else if (performers.length > 1) node.performer = performers.map((name) => ({ '@type': 'PerformingGroup', name }));
-  if (organiser) {
-    node.organizer = {
-      '@type': 'Organization',
-      name: organiser,
-      url: official,
-    };
-  }
   return node;
 }
 
@@ -328,8 +345,16 @@ export function eventJsonLdProblems(value: unknown, label: string, expectedCampa
     }
   }
   const location = asRecord(event.location);
-  if (location['@type'] !== 'Place' || !nonEmpty(location.address)) {
-    problems.push(`${label} is missing a Place location with an address`);
+  const address = asRecord(location.address);
+  if (location['@type'] !== 'Place' || address['@type'] !== 'PostalAddress') {
+    problems.push(`${label} is missing a Place location with a PostalAddress`);
+  } else {
+    if (address.addressCountry !== 'GB') problems.push(`${label} addressCountry is not GB`);
+    if (address.addressRegion !== 'Norfolk') problems.push(`${label} addressRegion is not Norfolk`);
+  }
+  const organizer = asRecord(event.organizer);
+  if (organizer['@type'] !== 'Organization' || !nonEmpty(organizer.name) || typeof organizer.url !== 'string' || !organizer.url) {
+    problems.push(`${label} is missing an organizer`);
   }
   const offers = asRecord(event.offers);
   if (event.offers == null || Array.isArray(event.offers)) {

@@ -4,6 +4,8 @@
  * wa.me share links open in a new tab and do not get UTMs.
  */
 
+import { withTrailingSlash } from './trailing-slash.ts';
+
 export const UTM_SOURCE = 'littleweekender';
 export const UTM_MEDIUM = 'website';
 
@@ -108,7 +110,7 @@ export function withUtm(href: string, campaign: string): string {
 export function externalAnchor(href: string, campaign: string, extraRel?: string): AnchorAttrs {
   const kind = classifyHref(href);
   if (kind === 'skip' || kind === 'internal') {
-    return { href: kind === 'internal' ? withoutTrackedUtm(href) : href };
+    return { href: kind === 'internal' ? withTrailingSlash(withoutTrackedUtm(href)) : href };
   }
   const rel = joinRel(extraRel, 'noopener', 'noreferrer');
   if (kind === 'share') {
@@ -226,7 +228,7 @@ function rewriteOneAnchor(full: string, attrs: string, campaign: string): string
   if (kind === 'skip') return full;
 
   if (kind === 'internal') {
-    const cleaned = withoutTrackedUtm(href);
+    const cleaned = withTrailingSlash(withoutTrackedUtm(href));
     const blank = (readAttr(attrs, 'target') ?? '').toLowerCase() === '_blank';
     if (cleaned === href && !blank) return full;
     let next = attrs;

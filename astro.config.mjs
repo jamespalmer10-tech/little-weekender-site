@@ -10,6 +10,7 @@ import { rehypeExternalLinks } from './src/lib/rehypeExternalLinks.ts';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://littleweekender.co.uk',
+  trailingSlash: 'always',
   output: 'static',
   build: {
     inlineStylesheets: 'always',

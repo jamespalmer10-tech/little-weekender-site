@@ -152,7 +152,7 @@ test('similar events stay in the same area, hub or type, and the hub is the fall
   });
   assert.equal(nearestAreaFallback({ hub: 'south-norfolk', town: 'Wymondham' }, hubs, guides).href, guides[0]?.href);
   assert.deepEqual(nearestAreaFallback({ hub: 'west-norfolk', town: "King's Lynn" }, hubs, guides), {
-    href: '/areas',
+    href: '/areas/',
     label: 'Browse areas of Norfolk',
   });
 });

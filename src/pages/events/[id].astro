@@ -7,6 +7,7 @@ import Base from '../../layouts/Base.astro';
 import { HUBS } from '../../data/areas';
 import { GUIDES } from '../../data/guides';
 import { hubPageHref } from '../../data/hub-pages';
+import { eventMetaDescription } from '../../lib/event-description';
 import { buildEventJsonLd } from '../../lib/event-jsonld';
 import { campaignFromPathname } from '../../lib/externalLinks';
 import {
@@ -47,8 +48,7 @@ const today = londonISODate();
 const ended = eventHasEnded(event.dates, today);
 const when = formatEventDates(event);
 const price = priceBadge(event);
-const baseDescription = event.blurb || event.when_label || event.name;
-const description = ended ? `This event has ended. ${baseDescription}` : baseDescription;
+const description = eventMetaDescription(event, { ended });
 const schemaEvent = ended ? { ...event, blurb: description } : event;
 const node = buildEventJsonLd(schemaEvent, {
   site: Astro.site ?? 'https://littleweekender.co.uk',
@@ -84,7 +84,7 @@ const fallback =
 ---
 
 <Base title={`${event.name} · Little Weekender`} description={description} wide jsonLd={jsonLd}>
-  <p class="issue-link"><a href="/events">All events</a></p>
+  <p class="issue-link"><a href="/events/">All events</a></p>
   <article class="detail">
     {
       ended && (

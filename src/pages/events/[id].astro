@@ -57,6 +57,9 @@ const node = buildEventJsonLd(schemaEvent, {
 const jsonLd = node ? { '@context': 'https://schema.org', ...node } : undefined;
 
 const surface = brandSurface(event.tags);
+const showHolkhamGuide = /\b(holkham|wells(?:-next-the-sea)?)\b/i.test(
+  [event.id, event.name, event.place, event.area].filter(Boolean).join(' '),
+);
 const facts = [
   ['When', event.when_label || when],
   ['Dates', event.dates.map((date) => formatShortDate(date)).join(', ')],
@@ -124,6 +127,15 @@ const fallback =
       }
     </dl>
     {event.caveat && <p class="caveat">{event.caveat}</p>}
+    {
+      showHolkhamGuide && (
+        <p>
+          Planning more than this event? Our guide to a{' '}
+          <a href="/guides/days-out-in-holkham-with-kids/">day out in Holkham with kids</a> covers the beach,
+          where to park, where to eat and a rainy day.
+        </p>
+      )
+    }
     <div class="hero__actions">
       {
         event.url && (

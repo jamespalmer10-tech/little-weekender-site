@@ -7,107 +7,109 @@ import { campaignFromPathname } from '../../lib/externalLinks';
 import { guideJsonLd } from '../../lib/guide-events';
 import { getUpcomingEvents } from '../../lib/weeks';
 
-const title = 'Christmas things to do with kids in Norfolk 2026';
+const title = 'Norfolk Christmas events for kids 2026';
 const description =
-  'Santa grottos, light trails, pantos and Christmas markets for kids in Norfolk 2026, with dates, prices and ages, checked 30 Nov 2026.';
+  'Santa grotto, panto, Luminate and the Norwich Christkindl market, plus what’s still on near Wells. Dates checked 15 December 2026.';
 
 type FaqPart = string | { t: string; href: string };
 
 const faq: { q: string; parts: FaqPart[]; a: string }[] = [
   {
-    q: 'Where can I see Santa in Norfolk in 2026?',
+    q: 'Where can I find a Santa grotto near me in Norfolk?',
     parts: [
-      'The big ones are ',
-      { t: 'Pensthorpe', href: 'https://pensthorpe.com/events/the-north-norfolk-pole-2026/' },
-      ', ',
+      'Still on after 15 December: ',
+      { t: 'Pensthorpe', href: 'https://pensthorpe.com/events/' },
+      ' until 23 December, ',
       { t: 'Thursford', href: 'https://www.thursford.com/santas-magical-journey/' },
-      ', ',
-      { t: 'ROARR!', href: 'https://roarr.co.uk/events/magical-father-christmas-experience-2026/' },
-      ', ',
+      ' until 23 December, ',
+      { t: 'ROARR!', href: 'https://roarr.co.uk/christmas-at-roarr/' },
+      ' on selected dates until 23 December, ',
       { t: 'Wroxham Barns', href: 'https://www.wroxhambarns.co.uk/plan-your-visit/whats-on/the-christmas-experience/' },
-      ' and the ',
-      { t: 'Museum of Norwich', href: 'https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich' },
-      '. For something different, try a ',
+      ' on 19 to 22 December, and ',
+      { t: 'Father Christmas at the Museum of Norwich', href: 'https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich' },
+      ' on 19 and 20 December. Holkham has ',
+      { t: 'Festive Family Days', href: 'https://www.holkham.co.uk/whats-on/festive-family-day/' },
+      ' on 19 and 20 December. For a grotto on the move, try a ',
       { t: 'Santa train', href: '#santa-trains' },
       ' or the ',
       { t: 'Broads Tours Santa Cruise', href: 'https://www.broadstours.co.uk/santa-cruise-river-trip/' },
-      '. Book early, because weekend slots go first.',
+      '.',
     ],
   },
   {
     q: 'What free Christmas things can kids do in Norfolk?',
     parts: [
-      { t: "Norwich's lights", href: 'https://norwichbid.co.uk/christmas-light-switch-on-2026-all-you-need-to-know/' },
-      ' and the ',
-      { t: 'Forum tree', href: 'https://theforumnorwich.co.uk/whats-on/the-forum-christmas-tree' },
-      ', ',
-      { t: 'Santa Saturdays at Castle Quarter', href: 'https://castlequarternorwich.co.uk/event/naughty-and-nice-weekends/' },
-      ', ',
-      { t: "Holkham's carols", href: 'https://www.holkham.co.uk/whats-on/carols-courtyard/' },
-      ', ',
-      { t: 'Wynterfest', href: 'https://www.wymondhammagazine.co.uk/news/wynterfest-is-here-2026' },
-      ' and the ',
-      { t: 'High Lodge Elf Trail', href: 'https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge' },
-      '. Children are always free at the ',
+      { t: 'Norwich’s lights', href: 'https://norwichbid.co.uk/christmas-light-switch-on-2026-all-you-need-to-know/' },
+      ' stay up until the end of January. ',
+      { t: 'The Forum tree', href: 'https://theforumnorwich.co.uk/whats-on/the-forum-christmas-tree' },
+      ' is listed until 1 January, ',
+      { t: 'Castle Quarter', href: 'https://castlequarternorwich.co.uk/event/naughty-and-nice-weekends/' },
+      ' has a free Nice weekend on 19 December, and children are free at the ',
       { t: 'Christkindl Market', href: 'https://www.christkindlmarketnorwich.co.uk/' },
-      '.',
+      ' until 20 December. The ',
+      { t: 'High Lodge Elf Trail', href: 'https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge' },
+      ' is a free walk.',
     ],
   },
   {
-    q: "What's the best Christmas light trail in Norfolk for families?",
+    q: 'Is Luminate at Sandringham still on?',
     parts: [
-      "For the big night out, it's ",
+      'Yes. ',
       { t: 'Luminate at Sandringham', href: 'https://luminate.live/sandringham-estate' },
-      " or ",
-      { t: "Thursford's Enchanted Journey of Light", href: 'https://www.thursford.com/enchanted-journey-of-light/' },
-      '. For value and little legs, ',
-      { t: "Fairhaven's Christmas Lights Walk", href: 'https://tickets.fairhavengarden.co.uk/#event_40' },
-      ' is £5.95 per child, and under-4s go free.',
+      ' runs until Thursday 24 December, with entry from 4.30pm to 8.30pm. Best-value Monday to Thursday tickets are £19.45 for adults and £14.75 for children aged 3 to 15. For a shorter, cheaper walk, ',
+      { t: 'Fairhaven’s Christmas Lights Walk', href: 'https://www.fairhavengarden.co.uk/copy-of-events-activities' },
+      ' still has nights from 18 to 23 December, at £5.95 for children aged 4 to 15.',
     ],
   },
   {
-    q: 'What pantomimes are on in Norfolk for Christmas 2026?',
+    q: 'What panto is on in Norfolk for Christmas 2026?',
     parts: [
       { t: 'Peter Pan in Norwich', href: 'https://norwichtheatre.org/whats-on/peter-pan/' },
-      ', Sleeping Beauty in ',
+      ' runs until 3 January, Sleeping Beauty is on in ',
       { t: 'Gorleston', href: 'https://www.gorlestonpavilion.co.uk/pantomime' },
       ', ',
-      { t: "King's Lynn", href: 'https://www.kingslynncornexchange.co.uk/theatre/whats-on/childrens/sleeping-beauty/' },
+      { t: 'King’s Lynn', href: 'https://www.kingslynncornexchange.co.uk/theatre/whats-on/childrens/sleeping-beauty/' },
       ' and ',
       { t: 'Sheringham', href: 'https://sheringhamlittletheatre.com/shows/sleeping-beauty-the-pantomime/' },
       ', and ',
-      { t: 'The Wizard of Oz in Great Yarmouth', href: 'https://stgeorgestheatre.ticketsolve.com/shows/873681796/events' },
-      '. ',
-      { t: 'Gorleston', href: 'https://www.gorlestonpavilion.co.uk/whats-on/1173674883' },
-      ' and ',
-      { t: "St George's", href: 'https://stgeorgestheatre.ticketsolve.com/shows/873688232/events' },
-      " also run adults-only versions, so check you're booking the family show.",
+      { t: 'The Wizard of Oz in Great Yarmouth', href: 'https://stgeorgestheatre.com/whats-on/' },
+      ' runs until 30 December. The Cromer Pier Christmas Show runs until 28 December. See the ',
+      { t: 'panto list', href: '#pantomimes' },
+      ' for prices we could confirm.',
+    ],
+  },
+  {
+    q: 'What is still on in Wells at Christmas?',
+    parts: [
+      'Wells Christmas Tide was on 12 and 13 December, and that weekend has finished. Two miles away, ',
+      { t: 'Holkham’s Festive Family Days', href: 'https://www.holkham.co.uk/whats-on/festive-family-day/' },
+      ' are on 19 and 20 December. For the beach and the park on an ordinary day, see our ',
+      { t: 'day out in Holkham with kids', href: '/guides/days-out-in-holkham-with-kids/' },
+      '.',
     ],
   },
   {
     q: 'Where can I take toddlers and babies at Christmas in Norfolk?',
     parts: [
-      "Try ",
-      { t: "Bressingham's Toddler Morning", href: 'https://bressingham.co.uk/bressingham-events/christmas-bressingham-steam-museum-2/' },
-      ' (18 December), the ',
+      'Still to come: ',
+      { t: 'Bressingham’s Toddler Morning', href: 'https://bressingham.co.uk/bressingham-events/christmas-bressingham-steam-museum-2/' },
+      ' on 18 December, the ',
       { t: 'Santa Cruise', href: 'https://www.broadstours.co.uk/santa-cruise-river-trip/' },
-      ', ',
-      { t: "Holkham's Festive Family Days", href: 'https://www.holkham.co.uk/whats-on/festive-family-day/' },
-      ', ',
+      ' (under-3s are £5), ',
+      { t: 'Holkham’s Festive Family Days', href: 'https://www.holkham.co.uk/whats-on/festive-family-day/' },
+      ' (under-2s free), and ',
       { t: 'Blickling', href: 'https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/events/d5194a16-da51-43c8-bd9f-4095bfeac20f' },
-      ' and ',
-      { t: 'Luminate', href: 'https://luminate.live/sandringham-estate' },
-      ', where the youngest go free or cheap.',
+      ', where under-5s are free. At Thursford, an infant under 12 months can have a free ticket, with a paying adult and a paying child.',
     ],
   },
   {
     q: 'What can we do with kids on a rainy day in Norfolk at Christmas?',
     parts: [
-      'Try the ',
-      { t: 'Museum of Norwich', href: 'https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich' },
-      ', ',
+      'Try ',
+      { t: 'Father Christmas at the Museum of Norwich', href: 'https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich' },
+      ' on 19 and 20 December, ',
       { t: 'SEA LIFE Hunstanton', href: 'https://www.visitsealife.com/hunstanton/whats-inside/events/elf-on-the-shelf/' },
-      ' or ',
+      ', ',
       { t: 'SEA LIFE Great Yarmouth', href: 'https://www.visitsealife.com/great-yarmouth/explore/events/christmas-at-sea-life/' },
       ', ',
       { t: 'Norwich Castle', href: 'https://www.norwichcastle.norfolk.gov.uk/article/30296/Admission-prices-at-Norwich-Castle' },
@@ -152,20 +154,18 @@ const jsonLd = guideJsonLd(
   ogType="article"
   author="Little Weekender Norfolk"
   published="2026-12-01"
-  modified="2026-11-30"
+  modified="2026-12-15"
   showSignup={false}
 >
-  <h1>{title}</h1>
-  <p class="guide-byline">By Little Weekender Norfolk · Published 1 December 2026 · Last checked 30 November 2026</p>
+  <h1>Christmas events for kids in Norfolk 2026</h1>
+  <p class="guide-byline">By Little Weekender Norfolk · Published 1 December 2026 · Last checked 15 December 2026</p>
 
   <div class="prose">
     <p>
-      Working out what’s actually on at Christmas can take longer than wrapping the presents, so we’ve done the digging. This guide covers Santa grottos, Christmas lights and light trails, Santa trains, pantos, markets, and the free and rainy-day options, from Norwich to Holkham, Great Yarmouth, King’s Lynn, Wymondham and the Broads.
-
+      A lot of the early December weekends have been and gone. This is what’s still on for children from today, 15 December, through Christmas: a Santa grotto, a panto, Luminate at Sandringham, the Christkindl market in Norwich, and the family days near Wells.
     </p>
     <p>
-      We checked these listings against venue and organiser websites on 30 November 2026. Where we couldn’t confirm a detail, we’ve said so. Prices and slots change fast and Santa sessions sell out, so book early.
-
+      We checked these listings against venue and organiser websites on 15 December 2026. Where a page no longer gave a date or a price, we’ve left that detail out. Slots still sell out, so check the organiser before you set off.
     </p>
   </div>
 
@@ -176,105 +176,93 @@ const jsonLd = guideJsonLd(
   />
 
   <div class="prose">
-    <h2>Quick picks</h2>
+    <h2>Quick picks still on</h2>
     <p><strong>Best free options</strong></p>
     <ul>
       <li><ExternalLink href="https://norwichbid.co.uk/christmas-light-switch-on-2026-all-you-need-to-know/">Norwich city centre Christmas lights</ExternalLink>, up until the end of January</li>
-      <li><ExternalLink href="https://castlequarternorwich.co.uk/event/naughty-and-nice-weekends/">Santa Saturdays at Castle Quarter</ExternalLink>, Norwich, on 5 and 19 December</li>
-      <li><ExternalLink href="https://www.holkham.co.uk/whats-on/carols-courtyard/">Carols in the Courtyard at Holkham</ExternalLink>, Thursday 3 December, 5pm</li>
-      <li><ExternalLink href="https://www.wymondhammagazine.co.uk/news/wynterfest-is-here-2026">Wynterfest in Wymondham</ExternalLink>, Sunday 6 December</li>
-      <li><ExternalLink href="https://www.christkindlmarketnorwich.co.uk/">Christkindl Market, Norwich</ExternalLink>: children are always free, and adults are free on weekdays from 10am to 3pm</li>
+      <li><ExternalLink href="https://castlequarternorwich.co.uk/event/naughty-and-nice-weekends/">Castle Quarter’s Nice weekend</ExternalLink>, Norwich, Saturday 19 December: Santa and his fairies, and it’s free</li>
+      <li><ExternalLink href="https://www.christkindlmarketnorwich.co.uk/">Christkindl Market, Norwich</ExternalLink>, until Sunday 20 December: children are free, and adults are free on weekdays from 10am to 3pm</li>
+      <li><ExternalLink href="https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge">Elf Trail at High Lodge</ExternalLink>, a free 1-mile walk, every day until new year except Christmas Day</li>
     </ul>
     <p><strong>Best for under-3s</strong></p>
     <ul>
       <li><ExternalLink href="https://bressingham.co.uk/bressingham-events/christmas-bressingham-steam-museum-2/">Toddler Morning at Bressingham</ExternalLink>, Friday 18 December</li>
-      <li><ExternalLink href="https://www.broadstours.co.uk/santa-cruise-river-trip/">Broads Tours Santa Cruise</ExternalLink>, Wroxham: under-3s are £5 and still get a present</li>
-      <li><ExternalLink href="https://www.holkham.co.uk/whats-on/festive-family-day/">Holkham Festive Family Days</ExternalLink>, 19 and 20 December: under-2s free</li>
-      <li><ExternalLink href="https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/events/d5194a16-da51-43c8-bd9f-4095bfeac20f">A Woolly Winter Adventure at Blickling</ExternalLink>: under-5s free</li>
+      <li><ExternalLink href="https://www.broadstours.co.uk/santa-cruise-river-trip/">Broads Tours Santa Cruise</ExternalLink>, Wroxham, 19 to 23 December: under-3s are £5 and still get a present</li>
+      <li><ExternalLink href="https://www.holkham.co.uk/whats-on/festive-family-day/">Holkham Festive Family Days</ExternalLink>, 19 and 20 December: under-2s free, and parking is included</li>
+      <li><ExternalLink href="https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/events/d5194a16-da51-43c8-bd9f-4095bfeac20f">A Woolly Winter Adventure at Blickling</ExternalLink>: under-5s free with a visit</li>
     </ul>
     <p><strong>Best for a rainy day</strong></p>
     <ul>
-      <li><ExternalLink href="https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich">Father Christmas at the Museum of Norwich</ExternalLink>, which is all indoors</li>
-      <li><ExternalLink href="https://www.visitsealife.com/hunstanton/whats-inside/events/elf-on-the-shelf/">Elf on the Shelf Sea Star Search at SEA LIFE Hunstanton</ExternalLink></li>
+      <li><ExternalLink href="https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich">Father Christmas at the Museum of Norwich</ExternalLink>, 19 and 20 December, all indoors</li>
+      <li><ExternalLink href="https://www.visitsealife.com/hunstanton/whats-inside/events/elf-on-the-shelf/">Christmas Sea Star Quest at SEA LIFE Hunstanton</ExternalLink>, until 3 January</li>
       <li><ExternalLink href="https://www.norwichcastle.norfolk.gov.uk/article/30296/Admission-prices-at-Norwich-Castle">Norwich Castle’s reopened keep</ExternalLink></li>
       <li>A <a href="#pantomimes">panto matinee</a> (see below)</li>
     </ul>
 
-    <h2>Santa grottos in Norfolk 2026</h2>
-    <h3>North Norfolk and Holkham</h3>
+    <h2 id="santa-grotto">Santa grotto near me in Norfolk</h2>
+    <p>
+      These are the grotto visits whose own pages still list dates on or after 15 December. If you are starting from Wells, Holkham is the closest of them, and our <a href="/guides/days-out-in-holkham-with-kids/">day out in Holkham with kids</a> covers the beach and the park for the rest of the day.
+    </p>
+    <h3>North Norfolk, Holkham and Wells</h3>
     <ListingPhoto id="pensthorpe-flamingos" />
     <p>
       <strong><ExternalLink href="https://pensthorpe.com/events/the-north-norfolk-pole-2026/">The North Norfolk Pole, Pensthorpe</ExternalLink></strong> (Fakenham)<br />
-      A one-to-one Santa visit, a Build-a-Teddy workshop and a festive village to explore.<br />
-      When: Saturday 5 to Wednesday 23 December · Price: from £17.95 · Ages: all ages, and babies need a ticket too · Booking: pre-book only; Pensthorpe expects many dates to sell out
+      A one-to-one Santa visit, a Build-a-Teddy workshop and a festive village. Pensthorpe’s <ExternalLink href="https://pensthorpe.com/events/">events list</ExternalLink> says it runs Saturday 5 to Wednesday 23 December, from £17.95.<br />
+      When: until Wednesday 23 December · Price: from £17.95 on the events list · Ages: every person, including babies, needs a ticket · Booking: pre-book only. The experience closes at 5.30pm, and Pensthorpe expects many dates to sell out
     </p>
     <ListingPhoto id="thursford-christmas-kingdom" />
     <p>
       <strong><ExternalLink href="https://www.thursford.com/santas-magical-journey/">Santa’s Magical Journey, Thursford</ExternalLink></strong> (near Fakenham)<br />
-      A visit to Santa’s house with a gift for every child, plus the <ExternalLink href="https://www.thursford.com/enchanted-journey-of-light/">Enchanted Journey of Light</ExternalLink> trail.<br />
-      When: until Wednesday 23 December · Price: children £25 and adults £18 for slots up to 2.15pm; £32 and £25 from 2.30pm · Ages: all ages, and include babies when you book · Booking: maximum eight per booking
+      A visit to Santa’s house with a gift for every paying child, plus the Enchanted Journey of Light.<br />
+      When: until Wednesday 23 December · Price: children £25 and adults £18 for slots up to 2.15pm; £32 and £25 from 2.30pm. A £3 transaction fee applies per booking. An infant under 12 months can have a free ticket, but only with a paying adult and a paying child who is getting a gift · Ages: include babies on the booking · Booking: maximum eight per booking
     </p>
     <ListingPhoto id="holkham-hall" />
     <p>
-      <strong><ExternalLink href="https://www.holkham.co.uk/whats-on/an-audience-with-father-christmas/">An Audience with Father Christmas, Holkham Hall</ExternalLink></strong><br />
-      A 45 to 60 minute visit to the festive state rooms with Father and Mother Christmas, a small gift and time for photos.<br />
-      When: Monday 21 and Tuesday 22 December · Price: £40 per person; 1s and under free · Ages: designed for children aged 12 and under · Booking: book ahead
+      <strong><ExternalLink href="https://www.holkham.co.uk/whats-on/an-audience-with-father-christmas/">An Audience with Father Christmas, Holkham Hall</ExternalLink></strong> (near Wells)<br />
+      A 45 to 60 minute visit through the festive state rooms with Father and Mother Christmas, a small gift and time for photos. Holkham’s Christmas page lists it on 21 and 22 December. On 15 December the event page said the last ticket was remaining, so it may already have gone.<br />
+      When: Monday 21 and Tuesday 22 December · Price: £40 per person; children aged 1 and under free · Ages: designed for children aged 12 and under · Booking: book ahead
     </p>
     <ListingPhoto id="holkham-park-deer" />
     <p>
       <strong><ExternalLink href="https://www.holkham.co.uk/whats-on/festive-family-day/">Festive Family Days, Holkham Hall</ExternalLink></strong><br />
-      A cheaper way to see the decorated Hall, with festive characters to meet.<br />
-      When: Saturday 19 and Sunday 20 December · Price: adults £32, children (2–16) £16, under-2s free · Ages: all ages · Booking: book a time
+      The decorated Hall, with Father and Mother Christmas and the jingle elves. This is the one aimed at families, and it is an easier price than the private audience.<br />
+      When: Saturday 19 and Sunday 20 December · Price: adults £32, children (2–16) £16, under-2s free. Parking is included · Ages: all ages · Booking: book a time
     </p>
 
-    <h3>Norwich and around</h3>
+    <h3>Norwich and the Broads</h3>
     <ListingPhoto id="bridewell-museum-norwich" />
     <p>
       <strong><ExternalLink href="https://www.museums.norfolk.gov.uk/article/82353/Father-Christmas-at-Museum-of-Norwich">Father Christmas at the Museum of Norwich</ExternalLink></strong> (the Bridewell)<br />
-      Crafts, then Father Christmas and a gift in the Victorian toy shop, plus an Elf Trail.<br />
-      When: Saturdays and Sundays, 5 to 20 December, in slots from 10am · Price: £10 per child, including one adult (£9 with a Museums Pass) · Ages: best for little ones · Booking: book a slot online. There are a few steps on the way to Father Christmas
+      Crafts, then Father Christmas and a gift in the Victorian toy shop, plus an Elf Trail. The museum’s page now lists only this coming weekend.<br />
+      When: Saturday 19 and Sunday 20 December, in slots from 10am · Price: £10 per child, including one adult (£9 with a Museums Pass) · Ages: best for little ones · Booking: book a slot online. There are a few steps on the way to Father Christmas
     </p>
     <ListingPhoto id="dinosaur-adventure-lenwade" />
     <p>
-      <strong><ExternalLink href="https://roarr.co.uk/events/magical-father-christmas-experience-2026/">Magical Father Christmas Experience, ROARR!</ExternalLink></strong> (Lenwade)<br />
-      Gingerbread, a personal visit with Father Christmas and a gift from the Toy Emporium.<br />
-      When: 4, 5, 11, 12 and 17 to 23 December · Price: children £22 including one adult; extra adults £10 · Ages: all ages · Booking: advance booking essential, maximum eight per session
+      <strong><ExternalLink href="https://roarr.co.uk/christmas-at-roarr/">Magical Father Christmas Experience, ROARR!</ExternalLink></strong> (Lenwade)<br />
+      A passport, gingerbread, a personal visit with Father Christmas, a winter trail and a gift from the Toy Emporium. The page does not list a price.<br />
+      When: selected dates from 4 to 23 December · Ages: families · Booking: advance booking essential. Annual passholders get 10% off
     </p>
     <ListingPhoto id="wroxham-barns" />
     <p>
       <strong><ExternalLink href="https://www.wroxhambarns.co.uk/plan-your-visit/whats-on/the-christmas-experience/">The Christmas Experience, Wroxham Barns</ExternalLink></strong> (Hoveton, the Broads)<br />
-      A private grotto visit, Mrs Claus’s show, reindeer food making and the farm. Build-a-Teddy is £20 extra.<br />
-      When: 5–6, 12–13 and 19–22 December, 9am to 5.30pm · Price: children (2+) £25, adults £15, infants £10 · Ages: all ages · Booking: a 25% deposit secures your slot
+      A private grotto visit for your group, Mrs Claus’s show, and the farm. Build-a-Teddy is £20 extra. A baby in a pram or sling is free if they don’t need a gift.<br />
+      When: 19 to 22 December, 9am to 5.30pm. Earlier December weekends are no longer on the page · Price: children (2+) £25, adults £15, under-2s £10 if they are getting a gift · Ages: all ages · Booking: a 25% deposit secures the slot. The grotto takes groups of up to 14
     </p>
 
     <h3>Great Yarmouth</h3>
     <ListingPhoto id="sealife-great-yarmouth-penguins" />
     <p>
       <strong><ExternalLink href="https://www.visitsealife.com/great-yarmouth/explore/events/christmas-at-sea-life/">Santa’s Grotto Under the Sea, SEA LIFE Great Yarmouth</ExternalLink></strong><br />
-      New for 2026: a festive trail and a grotto beside the ray display.<br />
-      When: weekends 28 November to 20 December, plus 21 to 23 December · Price: SEA LIFE’s page says “from £8.50 for adults and £21.50 for children”, so check the exact ticket when you book · Ages: families with children · Booking: pre-book
+      A festive trail and a grotto beside the ray display.<br />
+      When: weekends until 20 December, plus 21 to 23 December · Price: the page says from £8.50 for adults and £21.50 for children. Children under 2 can attend SEA LIFE free; they only get a grotto present if you buy them a child ticket · Ages: families with children · Booking: pre-book a Santa time. You can arrive from 10am, and the attraction closes at 3pm
     </p>
 
-    <h3>King’s Lynn and West Norfolk</h3>
-    <ListingPhoto id="kings-lynn-high-street" />
-    <p>
-      <strong><ExternalLink href="https://www.discoverkingslynn.com/events/stories-with-santa/">Stories with Santa, King’s Lynn</ExternalLink></strong> (52 High Street)<br />
-      Storytime with Santa and Mother Christmas, a gift for every child, and time for your own photos.<br />
-      When: 5, 6, 12 and 13 December, 9.30am to 4pm, in 60-minute slots · Price: not stated, so check when booking · Ages: 10 and under · Booking: through the Discover King’s Lynn app
-    </p>
-
-    <h3>South Norfolk and Wymondham</h3>
+    <h3>South Norfolk</h3>
     <ListingPhoto id="bressingham-steam" />
     <p>
       <strong><ExternalLink href="https://bressingham.co.uk/bressingham-events/christmas-bressingham-steam-museum-2/">Christmas at Bressingham Steam Museum</ExternalLink></strong> (near Diss)<br />
-      A Santa Express steam ride, a grotto with gifts for children aged 12 and under, the Victorian Gallopers and a magic show.<br />
-      When: 6, 12, 13 and 19 to 24 December. There’s an <ExternalLink href="https://bressingham.co.uk/bressingham-events/christmas-bressingham-steam-museum-2/">SEN day</ExternalLink> on Saturday 5 December and a <ExternalLink href="https://bressingham.co.uk/bressingham-events/christmas-bressingham-steam-museum-2/">Toddler Morning</ExternalLink> on Friday 18 December · Price: shown when you book · Ages: all ages · Booking: spaces are limited
-    </p>
-    <ListingPhoto id="wymondham-market-cross" />
-    <p>
-      <strong><ExternalLink href="https://www.wymondhammagazine.co.uk/news/wynterfest-is-here-2026">Wynterfest, Wymondham town centre</ExternalLink></strong><br />
-      Father Christmas arrives by red sleigh at 11.30am, and there’s a grotto at Money Properties from 12pm to 4pm, plus rides, music and stalls.<br />
-      When: Sunday 6 December, 11am to 4.30pm · Price: free to walk round; rides and the grotto may charge · Ages: all ages · Booking: none
+      A Santa Express steam ride, a grotto with a gift for children aged 12 and under, the Victorian Gallopers and a magic show. The page does not show a price.<br />
+      When: Saturday 19 December through to Christmas Eve. The <ExternalLink href="https://bressingham.co.uk/bressingham-events/christmas-bressingham-steam-museum-2/">Toddler Morning</ExternalLink> is Friday 18 December. The 5, 6, 12 and 13 December dates have passed · Price: shown when you book · Ages: all ages · Booking: spaces are limited
     </p>
   </div>
 
@@ -286,56 +274,56 @@ const jsonLd = guideJsonLd(
   />
 
   <div class="prose">
-    <h2 id="santa-trains">Santa trains and boats</h2>
+    <h2 id="santa-trains">Santa trains and a Santa boat</h2>
     <ListingPhoto id="sheringham-station" />
     <p>
       <strong><ExternalLink href="https://nnrailway.co.uk/santa-specials/">Santa Specials, North Norfolk Railway</ExternalLink></strong> (Sheringham)<br />
-      A steam train to Holt and back with hot chocolate, then Santa Land and a gift at Weybourne (about 1 hour 45 minutes).<br />
-      When: selected dates until Wednesday 23 December · Price: standard class from £27.50 per person; under-1s on a lap £8 · Ages: family audiences only, so all-adult groups can’t book · Booking: live availability online
+      A steam train to Holt and back, with mince pie and mulled cider for adults and gingerbread and hot chocolate for children, then Santa Land and a gift at Weybourne. About 1 hour 45 minutes.<br />
+      When: until Wednesday 23 December · Price: standard class from £27.50 per person. An eight-person compartment starts at £24.25 per person. Under-1s on a lap are £8 · Ages: family audiences only, so all-adult groups can’t book · Booking: live availability online
     </p>
     <ListingPhoto id="bure-valley-railway" />
     <p>
       <strong><ExternalLink href="https://www.burevalleyrailway.co.uk/whats-on/festive-express/">Festive Express, Bure Valley Railway</ExternalLink></strong> (Aylsham)<br />
-      A 30-minute steam ride, Santa’s grotto, a personalised gift and a snack box. Parking is free; buggy space is limited.<br />
-      When: 5–6, 12–13 and 19–24 December · Price: shown when you book · Ages: all ages · Booking: pre-booking essential
+      A 30-minute steam ride, Santa’s grotto, a personalised gift and a snack box. Parking at Aylsham station is free. Buggy space on the train is limited, so a collapsible pushchair is easier. The page does not show a price.<br />
+      When: 19 to 24 December. The page no longer lists the earlier December weekends · Ages: all ages · Booking: pre-booking essential
     </p>
     <ListingPhoto id="mid-norfolk-railway" />
     <p>
       <strong><ExternalLink href="https://www.midnorfolkthepolarexpressride.com/">The Polar Express Train Ride, Mid-Norfolk Railway</ExternalLink></strong> (Dereham)<br />
-      The film comes to life, with hot chocolate, a cookie and a silver sleigh bell from Santa.<br />
-      When: selected dates until 23 December · Price: varies by date and seat · Ages: all ages; check the site for the under-2s policy · Booking: online sales close at midday three days before each date
+      Hot chocolate and a cookie are served. The FAQ lists the remaining peak days and their prices.<br />
+      When: peak days 18 to 23 December are the dates still ahead · Price: on those days, standard seating is £46.95, deluxe £56.95 and premium £64.95 · Booking: online sales close at midday three days before each date
     </p>
     <ListingPhoto id="wroxham-bridge" />
     <p>
       <strong><ExternalLink href="https://www.broadstours.co.uk/santa-cruise-river-trip/">Santa Cruise, Broads Tours</ExternalLink></strong> (Wroxham)<br />
-      A 90-minute cruise with an onboard grotto, gift bags, and mulled wine for the grown-ups.<br />
-      When: 5, 6, 12, 13 and 19 to 23 December, mostly 11am and 2pm · Price: £25 per person; under-3s £5 (and they still get a present) · Ages: all ages; not wheelchair accessible · Booking: capacity is limited
+      A 90-minute cruise with an onboard grotto. Children aged 3 and over get an elf gift bag as well as a present. Under-3s get a present, not the gift bag.<br />
+      When: 19 to 23 December, with 11am and 2pm departures listed · Price: £25 per person; under-3s £5 · Ages: all ages; the cruise is not wheelchair accessible · Booking: capacity is limited
     </p>
 
-    <h2>Christmas lights and light trails in Norfolk</h2>
+    <h2 id="luminate">Luminate and other light trails</h2>
     <ListingPhoto id="sandringham-house" />
     <p>
-      <strong><ExternalLink href="https://luminate.live/sandringham-estate">Luminate, Sandringham Estate</ExternalLink></strong> (King’s Lynn area)<br />
-      A 1.95km illuminated trail through the royal estate, taking 60 to 90 minutes.<br />
-      When: until Thursday 24 December, entry 4.30pm to 8.30pm · Price: the best-value Monday to Thursday nights are £19.45 for adults and £13.75 for children (3–15); peak nights cost more. Under-3s free · Ages: all ages · Booking: timed slots, with a booking fee
+      <strong><ExternalLink href="https://luminate.live/sandringham-estate">Luminate, Sandringham Estate</ExternalLink></strong><br />
+      A 1.95km illuminated trail through the royal estate, taking 60 to 90 minutes. It is not a Santa visit.<br />
+      When: until Thursday 24 December, entry 4.30pm to 8.30pm · Price: best-value Monday to Thursday nights are £19.45 for adults and £14.75 for children aged 3 to 15. Other nights cost more, up to £29.95 for adults and £20.75 for children on Saturdays and in Christmas week. The dates-and-prices list says under-3s go free; a FAQ on the same page says children aged 2 and under go free, so check the age when you book. There is a £2.75 booking fee per order · Ages: all ages · Booking: timed slots
     </p>
     <ListingPhoto id="thursford-christmas-kingdom" />
     <p>
       <strong><ExternalLink href="https://www.thursford.com/enchanted-journey-of-light/">Enchanted Journey of Light, Thursford</ExternalLink></strong><br />
-      Indoor Fantasy Land followed by an outdoor lantern trail, with new lanterns for 2026.<br />
-      When: Wednesday 2 to Thursday 24 December (standalone tickets) · Price: £18 off-peak, £25 peak; 2 and under free but need a ticket · Ages: all ages; fully accessible · Booking: book online
+      Indoor Fantasy Land followed by an outdoor lantern trail.<br />
+      When: until Thursday 24 December (standalone tickets) · Price: £18 off-peak, £25 peak. Aged 2 and under free, but they need a ticket · Ages: all ages · Booking: book online. Tickets can’t be bought on the day
     </p>
     <ListingPhoto id="fairhaven-water-garden" />
     <p>
-      <strong><ExternalLink href="https://tickets.fairhavengarden.co.uk/#event_40">Christmas Lights Walk, Fairhaven Woodland and Water Garden</ExternalLink></strong> (South Walsham, the Broads)<br />
-      A woodland light walk, and the best value on this list.<br />
-      When: 4, 5, 11, 12 and 18 to 23 December, 4pm to 8.30pm · Price: adults £8.95, children (4–15) £5.95, under-4s and dogs free · Ages: all ages · Booking: 30-minute arrival slots, selling fast
+      <strong><ExternalLink href="https://www.fairhavengarden.co.uk/copy-of-events-activities">Christmas Lights Walk, Fairhaven Woodland and Water Garden</ExternalLink></strong> (South Walsham, the Broads)<br />
+      A woodland light walk. The café stays open, with hot chocolate by the fire.<br />
+      When: 18 to 23 December, 4pm to 8.30pm. The 4, 5, 11 and 12 December nights have passed · Price: adults £8.95, children (4–15) £5.95, under-4s and dogs free. Members get one free ticket · Ages: all ages · Booking: 30-minute arrival slots. The page says tickets are selling fast
     </p>
     <ListingPhoto id="sheringham-station" />
     <p>
       <strong><ExternalLink href="https://nnrailway.co.uk/the-norfolk-lights-express/">Norfolk Lights Express, North Norfolk Railway</ExternalLink></strong> (Sheringham)<br />
-      An after-dark steam ride past lit-up displays.<br />
-      When: until Sunday 3 January · Price: from £21.25 per person; under-3s free on a lap · Ages: all ages · Booking: advance booking essential
+      An after-dark steam ride past lit-up displays, about 1 hour 45 minutes. The railway asks families with children under 8 to consider the Santa Specials instead.<br />
+      When: until Sunday 3 January · Price: from £21.25 per person for an eight-person compartment; standard seats from £24. Under-3s free on a lap · Ages: all ages, with that note for younger children · Booking: advance booking essential
     </p>
     <ListingPhoto id="norwich-christmas-lights" />
     <p>
@@ -347,93 +335,78 @@ const jsonLd = guideJsonLd(
     <p>
       <strong><ExternalLink href="https://www.nationaltrust.org.uk/visit/norfolk/blickling-estate/events/d5194a16-da51-43c8-bd9f-4095bfeac20f">A Woolly Winter Adventure, Blickling Hall</ExternalLink></strong> (near Aylsham)<br />
       Hunt for mischievous mice through yarn-decked rooms.<br />
-      When: daily until 4 January (closed 24 and 25 December), with later opening on some weekends · Price: free event, normal admission applies; National Trust members and under-5s free · Ages: all ages · Booking: no booking needed
+      When: daily until Monday 4 January, 11am to 3pm. Late opening until 6.30pm runs from Wednesday 16 to Wednesday 23 December, and on those days you get a timed ticket on arrival · Price: free event, normal admission applies; National Trust members and under-5s free · Ages: all ages · Booking: no booking needed, except the timed ticket on late days
     </p>
     <ListingPhoto id="felbrigg-hall" />
     <p>
       <strong><ExternalLink href="https://www.nationaltrust.org.uk/visit/norfolk/felbrigg-hall-gardens-and-estate/christmas-at-felbrigg">Christmas at Felbrigg Hall</ExternalLink></strong> (near Cromer)<br />
-      The hall is dressed for Christmas, and <ExternalLink href="https://www.nationaltrust.org.uk/visit/norfolk/felbrigg-hall-gardens-and-estate/christmas-at-felbrigg">Carols in the Courtyard</ExternalLink> with the Cromer and Sheringham Brass Band is on Sunday 20 December at 2.30pm (no need to book).<br />
-      When: daily until Wednesday 23 December, 11am to 3pm (the house is closed on Thursdays) · Price: normal admission; National Trust members free · Ages: all ages · Booking: not needed, but arrive early for the carols
+      The hall is dressed for Christmas. The upstairs stays closed. <ExternalLink href="https://www.nationaltrust.org.uk/visit/norfolk/felbrigg-hall-gardens-and-estate/christmas-at-felbrigg">Carols in the Courtyard</ExternalLink> with the Cromer and Sheringham Brass Band is on Sunday 20 December at 2.30pm, and you don’t need to book.<br />
+      When: every day until Wednesday 23 December, 11am to 3pm, last entry to the house 2.30pm. The house is closed on Thursdays · Price: normal admission; National Trust members free · Ages: all ages · Booking: not needed. Arrive early for the carols, because the car park fills
     </p>
 
-    <h2 id="pantomimes">Pantomimes and Christmas shows in Norfolk 2026</h2>
+    <h2 id="pantomimes">Panto in Norfolk this Christmas</h2>
     <ListingPhoto id="norwich-theatre-royal" />
     <p>
       <strong><ExternalLink href="https://norwichtheatre.org/whats-on/peter-pan/">Peter Pan, Norwich Theatre Royal</ExternalLink></strong><br />
-      When: 5 December to 3 January · Price: from £10 (most seats are about £30 or more); under-18s £5 off bands A–D · Ages: family show; pick weekends or evenings to avoid schools shows. Sensory-adapted shows on 17 December (1pm) and 29 December (6pm)
+      When: on until 3 January · Price: the booking page shows seats from £10.60. Under-18s get £5 off bands A to D · Ages: family show. There is an over-15s performance, so check the time you pick. Sensory-adapted shows are on 17 December at 1pm and 29 December at 6pm
     </p>
     <ListingPhoto id="gorleston-pavilion" />
     <p>
       <strong><ExternalLink href="https://www.gorlestonpavilion.co.uk/pantomime">Sleeping Beauty, Gorleston Pavilion</ExternalLink></strong> (Great Yarmouth)<br />
-      When: 3 December to 3 January · Price: children (15 and under) £15, adults £19, family of four £60 · Ages: family panto. Don’t book the adults-only <ExternalLink href="https://www.gorlestonpavilion.co.uk/whats-on/1173674883"><em>Sleeping WITH Beauty</em></ExternalLink> by mistake
+      When: until 3 January · Price: children (15 and under) £15, adults £19, concessions £17, family of four £60 · Ages: family panto
     </p>
     <ListingPhoto id="st-georges-theatre-yarmouth" />
     <p>
-      <strong><ExternalLink href="https://stgeorgestheatre.ticketsolve.com/shows/873681796/events">The Wizard of Oz, St George’s Theatre</ExternalLink></strong> (Great Yarmouth)<br />
-      When: Saturday 12 to Wednesday 30 December · Price: local listings say children £12, adults £15, family £50; confirm when booking · Ages: family panto. <ExternalLink href="https://stgeorgestheatre.ticketsolve.com/shows/873688232/events"><em>Wicked &amp; Willing</em></ExternalLink> (31 December to 3 January) is adults only
+      <strong><ExternalLink href="https://stgeorgestheatre.com/whats-on/">The Wizard of Oz, St George’s Theatre</ExternalLink></strong> (Great Yarmouth)<br />
+      When: until Wednesday 30 December · Price: the theatre’s what’s on page doesn’t list a price, so check when you book · Ages: this is the family panto. <em>Wicked &amp; Willing</em> (31 December to 3 January) is the other show
     </p>
     <ListingPhoto id="kings-lynn-corn-exchange" />
     <p>
       <strong><ExternalLink href="https://www.kingslynncornexchange.co.uk/theatre/whats-on/childrens/sleeping-beauty/">Sleeping Beauty, King’s Lynn Corn Exchange</ExternalLink></strong><br />
-      When: 8 December to 3 January · Price: £21 to £27 including the venue levy; super saver shows are £21 · Ages: family panto, with a relaxed performance on 30 December at 5.30pm (book through the box office)
+      The King’s Lynn panto. Prices on the page include a £2 venue levy, and there’s a £2 fee per online transaction. The page doesn’t publish a full price band, apart from the super saver shows.<br />
+      When: until Sunday 3 January · Price: super saver shows are £21, including Thursday 31 December at 10.30am and Saturday 2 January at 5.30pm · Ages: family panto. Large school groups are in on the morning of 16 December (10am and 2pm) and 17 December at 10am. Relaxed performance on Wednesday 30 December at 5.30pm, booked through the box office
     </p>
     <ListingPhoto id="sheringham-little-theatre" />
     <p>
       <strong><ExternalLink href="https://sheringhamlittletheatre.com/shows/sleeping-beauty-the-pantomime/">Sleeping Beauty, Sheringham Little Theatre</ExternalLink></strong><br />
-      When: 12 December to 3 January · Price: see the box office · Ages: family panto
+      When: Saturday 19 December to Sunday 3 January · Price: the page doesn’t list one, so ask the box office · Ages: family panto
     </p>
     <ListingPhoto id="cromer-pier" />
     <p>
       <strong><ExternalLink href="https://www.cromerpier.co.uk/the-cromer-pier-show/cromer-pier-christmas-show/">Cromer Pier Christmas Show</ExternalLink></strong><br />
-      When: until 28 December · Price: from £25, and family tickets are available · Ages: suitable for all ages, though the theatre says to expect some classic seaside innuendo. It runs about 2.5 hours
+      When: until 28 December · Price: from £25, and a family ticket for 2 adults and 2 children is available · Ages: suitable for all ages. The theatre says traditional seaside innuendo shapes a lot of the comedy. It runs about 2 hours 30 minutes, including the interval
     </p>
 
-    <h2>Christmas markets in Norfolk 2026</h2>
-    <ListingPhoto id="kimberley-hall" />
-    <p>
-      <strong><ExternalLink href="https://county-events.co.uk/norfolk-county-christmas-fair/">Norfolk County Christmas Fair, Kimberley Hall</ExternalLink></strong> (Wymondham)<br />
-      When: Friday 4 to Sunday 6 December · Price: booked by 3 December, children (3–15) £5, adults £9, family £23 and under-3s free; prices rise on the day
-    </p>
-    <ListingPhoto id="kings-lynn-tuesday-market" />
-    <p>
-      <strong><ExternalLink href="https://www.discoverkingslynn.com/events/christmas-merchants-market/">Christmas Merchants Market, King’s Lynn</ExternalLink></strong> (Tuesday Market Place)<br />
-      When: Saturday 5 and Sunday 6 December, 10am to 4pm. The <ExternalLink href="https://www.discoverkingslynn.com/events/festive-fun-weekend/">Festive Fun Weekend</ExternalLink> crafts are on nearby (10am to 3pm) · Price: free to browse
-    </p>
-    <ListingPhoto id="holkham-courtyard" />
-    <p>
-      <strong><ExternalLink href="https://www.holkham.co.uk/whats-on/christmas-food-drink-gift-market/">Holkham Christmas Market</ExternalLink></strong><br />
-      When: Friday 11 to Sunday 13 December, 10am to 4pm · Price: free to enter; parking is £12 for the day
-
-    </p>
+    <h2 id="christkindl">Christkindl and the markets still open</h2>
     <ListingPhoto id="chapelfield-gardens" />
     <p>
       <strong><ExternalLink href="https://www.christkindlmarketnorwich.co.uk/">Christkindl Market, Chapelfield Gardens</ExternalLink></strong> (Norwich)<br />
-      When: Friday 11 to Sunday 20 December, 10am to 9pm · Price: children free all the time; adults free Monday to Friday from 10am to 3pm, otherwise £2
+      A German-style market in the park: wooden chalets, food and a bandstand. Fine City Events runs it, and this is the one families can still walk into this week.<br />
+      When: until Sunday 20 December, 10am to 9pm · Price: children free all the time; adults free Monday to Friday from 10am to 3pm, otherwise £2
     </p>
+
+    <h2 id="wells">Wells at Christmas</h2>
     <ListingPhoto id="wells-quay" />
     <p>
-      <strong><ExternalLink href="https://wellschristmastidefestival.co.uk/">Wells Christmas Tide Festival</ExternalLink></strong> (Wells-next-the-Sea)<br />
-      Santa arrives on the quay by boat on Saturday 12 December, with street entertainers and craft stalls across that weekend.<br />
-      Price: see the site
+      <strong><ExternalLink href="https://wellschristmastidefestival.co.uk/">Wells Christmas Tide Festival</ExternalLink></strong> has finished. The organisers’ page says the main event, with Santa arriving by boat, was Saturday 12 December, and the craft stalls ran on Saturday and Sunday 13 December.
+    </p>
+    <p>
+      What is still on, two miles down the coast, is Holkham. Festive Family Days are 19 and 20 December, and Holkham by Candlelight still lists 15, 16, 17, 18 and 23 December, then Twixmas visits on 27 to 30 December (<ExternalLink href="https://www.holkham.co.uk/whats-on/christmas-at-holkham/">Christmas at Holkham</ExternalLink>). The beach, the park and the cafés are open on ordinary days too. Our <a href="/guides/days-out-in-holkham-with-kids/">guide to a day out in Holkham with kids</a> has parking, food and a rainy-day plan.
     </p>
 
     <h2>Free Christmas things to do with kids in Norfolk</h2>
     <ul>
       <li>
         <ListingPhoto id="castle-quarter-norwich" />
-        <strong><ExternalLink href="https://castlequarternorwich.co.uk/event/naughty-and-nice-weekends/">Santa Saturdays at Castle Quarter, Norwich</ExternalLink></strong>: Santa and his fairies on 5 and 19 December, plus a free <ExternalLink href="https://castlequarternorwich.co.uk/event/woodland-christmas-animal-trail/">woodland animal trail</ExternalLink>.
+        <strong><ExternalLink href="https://castlequarternorwich.co.uk/event/naughty-and-nice-weekends/">Castle Quarter, Norwich</ExternalLink></strong>: the Nice weekend on Saturday 19 December has Santa and his fairies, and it’s free. The Naughty weekends, and the 5 December Nice weekend, have passed.
       </li>
       <li>
         <ListingPhoto id="forum-christmas-lights" />
-        <strong><ExternalLink href="https://theforumnorwich.co.uk/whats-on/the-forum-christmas-tree">The Forum Christmas tree, Norwich</ExternalLink></strong>: free from 30 November to 1 January, 8am to 8pm. The <ExternalLink href="https://theforumnorwich.co.uk/whats-on/christmas-carousel">carousel and big wheel</ExternalLink> outside run from 19 December to 3 January (paid, closed 25 and 26 December).
-      </li>
-      <li>
-        <ListingPhoto id="holkham-courtyard" />
-        <strong><ExternalLink href="https://www.holkham.co.uk/whats-on/carols-courtyard/">Carols in the Courtyard, Holkham</ExternalLink></strong>: Thursday 3 December, 5pm to 6pm, with free parking and song sheets provided.
+        <strong><ExternalLink href="https://theforumnorwich.co.uk/whats-on/the-forum-christmas-tree">The Forum Christmas tree, Norwich</ExternalLink></strong>: listed from 30 November to 1 January, 8am to 8pm, free. The <ExternalLink href="https://theforumnorwich.co.uk/whats-on/christmas-carousel">carousel and big wheel</ExternalLink> outside run from 19 December to 3 January, £4 a ride, closed on 25 and 26 December, and weather dependent.
       </li>
       <li>
         <ListingPhoto id="high-lodge-thetford-forest" />
-        <strong><ExternalLink href="https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge">Elf Trail, High Lodge, Thetford Forest</ExternalLink></strong>: a free 1-mile buggy-friendly elf hunt, just over the Suffolk border. Pay-by-plate parking from £3.50.
+        <strong><ExternalLink href="https://www.forestryengland.uk/high-lodge/elf-trail-high-lodge">Elf Trail, High Lodge, Thetford Forest</ExternalLink></strong>: a free 1-mile trail that suits wheelchairs and pushchairs, just over the Suffolk border at Brandon. Pick up the sheet at the Information Point, open 9am to 4pm. It runs every day until new year, except Christmas Day. The trail page doesn’t give a parking price.
       </li>
     </ul>
   </div>
@@ -450,7 +423,7 @@ const jsonLd = guideJsonLd(
     <ul>
       <li>
         <ListingPhoto id="sealife-hunstanton" />
-        <strong><ExternalLink href="https://www.visitsealife.com/hunstanton/whats-inside/events/elf-on-the-shelf/">Elf on the Shelf Sea Star Search, SEA LIFE Hunstanton</ExternalLink></strong>: 28 November to 3 January, included with admission, all ages.
+        <strong><ExternalLink href="https://www.visitsealife.com/hunstanton/whats-inside/events/elf-on-the-shelf/">Christmas Sea Star Quest, SEA LIFE Hunstanton</ExternalLink></strong>: 28 November to 3 January. The page doesn’t say whether the trail is included in admission, so check tickets before you go.
       </li>
       <li>
         <ListingPhoto id="norwich-castle-keep" />
@@ -458,16 +431,24 @@ const jsonLd = guideJsonLd(
       </li>
       <li>
         <ListingPhoto id="time-and-tide-museum" />
-        <strong><ExternalLink href="https://www.timeandtide.norfolk.gov.uk/article/30572/Time-and-Tide-opening-times">Time and Tide, Great Yarmouth</ExternalLink></strong>: open 10am to 4pm on weekdays and 12pm to 4pm at weekends. It’s open until 2pm on Christmas Eve and closed on 25 and 26 December.
+        <strong><ExternalLink href="https://www.timeandtide.norfolk.gov.uk/article/30572/Time-and-Tide-opening-times">Time and Tide, Great Yarmouth</ExternalLink></strong>: open 10am to 4pm on weekdays and 12pm to 4pm at weekends, until 21 March 2027. Christmas Eve is 10am to 2pm. Closed on 25 and 26 December and on New Year’s Day.
       </li>
       <li>
         <ListingPhoto id="banham-zoo-meerkats" />
-        <strong><ExternalLink href="https://www.banhamzoo.co.uk/christmas">Wild Wonderland, Banham Zoo</ExternalLink></strong>: 1 to 24 December, with a Christmas train, penguin trail and keeper talks included with zoo entry (cheaper online). It’s mostly outdoors, so pack wellies.
+        <strong><ExternalLink href="https://www.banhamzoo.co.uk/christmas">Wild Wonderland, Banham Zoo</ExternalLink></strong>: the Christmas page invites you to ride the Christmas train and see the new penguin habitat. It also says that habitat may not be open on the day you visit. It’s a zoo, so dress for the weather. Book ahead for the best price. The same page lists Wild Tot Weekdays, a £15 weekday visit, until 18 December.
       </li>
-      <li>
-        <ListingPhoto id="gressenhall-workhouse" />
-        <strong><ExternalLink href="https://www.norfolkandsuffolkattractions.co.uk/local_events/victorian-family-christmas/">Victorian Family Christmas, Gressenhall</ExternalLink></strong> (near Dereham): Monday 21 December. Listed by Norfolk and Suffolk Tourist Attractions, but not yet on the museum’s own site, so check prices and times first.
-      </li>
+    </ul>
+
+    <h2>Already finished</h2>
+    <p>These were in the guide at the end of November. Their own pages still describe them, and the dates have passed. Don’t travel for them.</p>
+    <ul>
+      <li><ExternalLink href="https://www.holkham.co.uk/whats-on/carols-courtyard/">Carols in the Courtyard, Holkham</ExternalLink>: Thursday 3 December.</li>
+      <li><ExternalLink href="https://www.wymondhammagazine.co.uk/news/wynterfest-is-here-2026">Wynterfest, Wymondham</ExternalLink>: Sunday 6 December.</li>
+      <li><ExternalLink href="https://county-events.co.uk/norfolk-county-christmas-fair/">Norfolk County Christmas Fair, Kimberley Hall</ExternalLink>: 4 to 6 December.</li>
+      <li><ExternalLink href="https://www.discoverkingslynn.com/events/christmas-merchants-market/">Christmas Merchants Market, King’s Lynn</ExternalLink>: 5 and 6 December.</li>
+      <li><ExternalLink href="https://www.discoverkingslynn.com/events/stories-with-santa/">Stories with Santa, King’s Lynn</ExternalLink>: 5, 6, 12 and 13 December.</li>
+      <li><ExternalLink href="https://www.holkham.co.uk/whats-on/christmas-food-drink-gift-market/">Holkham Christmas Market</ExternalLink>: 11 to 13 December. Entry was free and parking was £12.</li>
+      <li><ExternalLink href="https://wellschristmastidefestival.co.uk/">Wells Christmas Tide Festival</ExternalLink>: Saturday 12 and Sunday 13 December.</li>
     </ul>
   </div>
 
@@ -481,14 +462,13 @@ const jsonLd = guideJsonLd(
             {item.parts.map((part) =>
               typeof part === 'string' ? (
                 part
-              ) : part.href.startsWith('#') ? (
+              ) : part.href.startsWith('#') || part.href.startsWith('/') ? (
                 <a href={part.href}>{part.t}</a>
               ) : (
                 <ExternalLink href={part.href}>{part.t}</ExternalLink>
               )
             )}
-
-    </p>
+          </p>
         </>
       ))
     }
@@ -501,7 +481,6 @@ const jsonLd = guideJsonLd(
   />
 
   <p class="fine">
-    Last checked 30 November 2026. Spotted something that’s changed, or running an event we’ve missed? Reply to any of our emails and let us know.
-
-    </p>
+    Last checked 15 December 2026. Spotted something that’s changed, or running an event we’ve missed? Reply to any of our emails and let us know.
+  </p>
 </Guide>

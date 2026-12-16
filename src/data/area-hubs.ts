@@ -99,7 +99,7 @@ const northNorfolk: HubContent = {
       name: 'Holkham',
       photo: 'holkham-hall',
       note: 'Beach, park and hall.',
-      href: '/guides/days-out-in-holkham-with-kids',
+      href: '/guides/days-out-in-holkham-with-kids/',
     },
     {
       name: 'Wells-next-the-Sea',
@@ -255,6 +255,30 @@ const northNorfolk: HubContent = {
         },
       ],
     },
+    {
+      id: 'holkham',
+      title: 'A day out in Holkham',
+      paragraphs: [
+        [
+          { text: 'Holkham is the big beach and deer park on this coast, two miles from Wells-next-the-Sea. For ' },
+          {
+            text: 'what to do at Holkham with kids',
+            href: '/guides/days-out-in-holkham-with-kids/',
+          },
+          {
+            text: ', including Holkham beach with children, where to park, where to eat and a rainy day, use the guide. It was checked against Holkham’s own pages.',
+          },
+        ],
+      ],
+      places: [
+        {
+          name: 'Days out in Holkham with kids',
+          photo: 'holkham-beach',
+          text: 'The beach, the park, the Woodland Play Area, parking costs and rainy-day backups.',
+          href: '/guides/days-out-in-holkham-with-kids/',
+        },
+      ],
+    },
   ],
   faq: [
     {
@@ -262,6 +286,16 @@ const northNorfolk: HubContent = {
       a: [
         {
           text: 'On this site, North Norfolk is the coast from Holme-next-the-Sea to Happisburgh, including Brancaster, Burnham Market, Burnham Overy Staithe, Holkham, Wells-next-the-Sea, Blakeney, Morston, Cley, Sheringham, Cromer, Overstrand and Mundesley, plus inland Holt, Fakenham, Aylsham and Walsingham. Broads villages such as Wroxham, Hoveton and Horning are in The Norfolk Broads, not on this page.',
+        },
+      ],
+    },
+    {
+      q: 'Where is a good day out in Holkham with kids?',
+      a: [
+        { text: 'Start with the beach or the park, depending on the weather and how small the children are. ' },
+        { text: 'What to do at Holkham with kids', href: '/guides/days-out-in-holkham-with-kids/' },
+        {
+          text: ' covers Holkham beach with children, Wells beach, where to park, where to eat and a rainy day.',
         },
       ],
     },

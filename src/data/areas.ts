@@ -126,7 +126,7 @@ const ROWS: readonly Row[] = [
   ['Thetford', 'breckland', 52.4132, 0.7492, 'Thetford', 'thetford|ip24', true],
   ['Watton', 'breckland', 52.5712, 0.8274, 'Watton', 'watton|ip25', true],
   ['Attleborough', 'breckland', 52.5182, 1.0192, 'Attleborough', 'attleborough|nr17', true],
-  ['Banham', 'breckland', 52.4462, 1.0254, 'Banham', 'banham|banham zoo|nr16', true],
+  ['Banham', 'south-norfolk', 52.4462, 1.0254, 'Banham', 'banham|banham zoo|nr16', true],
   ['Brandon', 'breckland', 52.4488, 0.6735, 'Brandon', 'brandon|high lodge|ip27', true],
   ['Feltwell', 'breckland', 52.4866, 0.5182, 'Feltwell', 'feltwell|ip26', true],
   ['Narborough', 'breckland', 52.6852, 0.5834, 'Narborough', 'narborough|pe32', true],

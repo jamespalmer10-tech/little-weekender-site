@@ -12,11 +12,11 @@ const dayOuts = [...eventsToDayOuts(getUpcomingEvents()), ...guidesToDayOuts()];
 const description =
   'The best family days out and events in Norfolk for children aged 0–10, picked every week. Free weekly email.';
 const chips = [
-  { href: '/events?when=weekend', label: 'This weekend', tone: 'sun' },
-  { href: '/events?price=free', label: 'Free', tone: 'plain' },
-  { href: '/events?age=under5', label: 'Under 5s', tone: 'plain' },
-  { href: '/events?tag=indoor&tag=rainy-day', label: 'Rainy-day ideas', tone: 'sea' },
-  { href: '/events?tag=outdoor', label: 'Outdoor', tone: 'leaf' },
+  { href: '/this-weekend/', label: 'This weekend', tone: 'sun' },
+  { href: '/events/?price=free', label: 'Free', tone: 'plain' },
+  { href: '/events/?age=under5', label: 'Under 5s', tone: 'plain' },
+  { href: '/events/?tag=indoor&tag=rainy-day', label: 'Rainy-day ideas', tone: 'sea' },
+  { href: '/events/?tag=outdoor', label: 'Outdoor', tone: 'leaf' },
 ];
 ---
 
@@ -38,7 +38,7 @@ const chips = [
       }
     </ul>
     <p class="hero__weekend">
-      <a href="/events?when=weekend">See what’s on this weekend</a>
+      <a href="/this-weekend/">See what’s on this weekend</a>
     </p>
     <p class="guide-link">
       Planning a <a href="/guides/days-out-in-holkham-with-kids/">day out in Holkham</a>? The guide covers the beach, where to park, where to eat and a rainy day.
@@ -67,7 +67,7 @@ const chips = [
           )
         }
       </div>
-      <a href="/events">All upcoming events</a>
+      <a href="/events/">All upcoming events</a>
     </div>
 
     {
@@ -81,7 +81,7 @@ const chips = [
         <div class="empty">
           <p>Nothing is listed for this week yet.</p>
           <p>
-            <a class="button" href="/events">
+            <a class="button" href="/events/">
               Browse upcoming events
             </a>
           </p>

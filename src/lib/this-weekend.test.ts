@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { groupWeekendEvents, weekendDates } from './this-weekend.ts';
+
+test('the current issue’s Friday to Sunday is the weekend, and past days drop off', () => {
+  assert.deepEqual(weekendDates('2026-12-11'), ['2026-12-11', '2026-12-12', '2026-12-13']);
+  assert.deepEqual(weekendDates('2026-12-15'), ['2026-12-11', '2026-12-12', '2026-12-13']);
+  assert.deepEqual(
+    groupWeekendEvents('2026-12-15', [{ id: 'past', dates: ['2026-12-12', '2026-12-13'] }]),
+    [],
+  );
+  assert.deepEqual(
+    groupWeekendEvents('2026-12-13', [
+      { id: 'both', dates: ['2026-12-12', '2026-12-13'] },
+      { id: 'friday', dates: ['2026-12-11'] },
+    ]).map((day) => ({ date: day.date, ids: day.events.map((event) => event.id) })),
+    [{ date: '2026-12-13', ids: ['both'] }],
+  );
+});
+
+test('Thursday uses the next issue’s Friday to Sunday', () => {
+  assert.deepEqual(weekendDates('2026-12-17'), ['2026-12-18', '2026-12-19', '2026-12-20']);
+  const grouped = groupWeekendEvents('2026-12-17', [
+    { id: 'sat', dates: ['2026-12-19'] },
+    { id: 'weekday', dates: ['2026-12-21'] },
+  ]);
+  assert.deepEqual(
+    grouped.map((day) => day.events.map((event) => event.id)),
+    [[], ['sat'], []],
+  );
+});
+
+test('a Friday still lists every remaining weekend day an event runs', () => {
+  const grouped = groupWeekendEvents('2026-12-11', [{ id: 'span', dates: ['2026-12-11', '2026-12-12'] }]);
+  assert.deepEqual(
+    grouped.map((day) => [day.date, day.events.length]),
+    [
+      ['2026-12-11', 1],
+      ['2026-12-12', 1],
+      ['2026-12-13', 0],
+    ],
+  );
+});

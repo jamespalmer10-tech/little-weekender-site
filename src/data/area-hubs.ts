@@ -6,6 +6,7 @@
  */
 
 import { HUB_SLUGS, type HubSlug } from './areas.ts';
+import { breckland, greatYarmouth, southNorfolk, westNorfolk } from './area-hubs-remaining.ts';
 import { HOLT_ANCHOR, HUB_PAGES, NORWICH_ANCHOR, WROXHAM_ANCHOR } from './hub-pages.ts';
 
 export interface TextRun {
@@ -815,6 +816,10 @@ export const HUB_CONTENT: Partial<Record<HubSlug, HubContent>> = {
   norwich,
   'north-norfolk': northNorfolk,
   broads,
+  'great-yarmouth-east-coast': greatYarmouth,
+  'west-norfolk': westNorfolk,
+  breckland,
+  'south-norfolk': southNorfolk,
 };
 
 const INDEX_COPY: Record<HubSlug, { title: string; photo: string; summary?: string }> = {
@@ -833,10 +838,26 @@ const INDEX_COPY: Record<HubSlug, { title: string; photo: string; summary?: stri
     photo: 'wroxham-bridge',
     summary: 'Wroxham and Hoveton, boat trips, BeWILDerwood and the northern Broads villages.',
   },
-  'great-yarmouth-east-coast': { title: 'Great Yarmouth & East Coast', photo: 'great-yarmouth-beach' },
-  'west-norfolk': { title: 'West Norfolk', photo: 'hunstanton-green-bandstand' },
-  breckland: { title: 'Breckland & Thetford Forest', photo: 'high-lodge-thetford-forest' },
-  'south-norfolk': { title: 'South Norfolk', photo: 'wymondham-abbey' },
+  'great-yarmouth-east-coast': {
+    title: 'Great Yarmouth & East Coast',
+    photo: 'great-yarmouth-beach',
+    summary: 'The seafront, Gorleston beach, and the coast up to Horsey.',
+  },
+  'west-norfolk': {
+    title: 'West Norfolk',
+    photo: 'hunstanton-green-bandstand',
+    summary: 'King’s Lynn, Hunstanton, Sandringham, Castle Rising and Oxburgh.',
+  },
+  breckland: {
+    title: 'Breckland & Thetford Forest',
+    photo: 'high-lodge-thetford-forest',
+    summary: 'High Lodge, Thetford, Watton and Dereham.',
+  },
+  'south-norfolk': {
+    title: 'South Norfolk',
+    photo: 'wymondham-abbey',
+    summary: 'Wymondham, Diss, Banham Zoo and Bressingham.',
+  },
 };
 
 export function areaIndex(): AreaIndexTile[] {

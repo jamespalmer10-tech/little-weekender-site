@@ -101,6 +101,7 @@ const EVENT_KEYS = [
   'price_from',
   'on_sale_date',
   'publish_date',
+  'validFrom',
   'performer',
   'organiser',
   'ages',
@@ -1378,6 +1379,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   if (optional.fields.price_from != null) event.price_from = optional.fields.price_from;
   if (optional.fields.on_sale_date) event.on_sale_date = optional.fields.on_sale_date;
   if (optional.fields.publish_date) event.publish_date = optional.fields.publish_date;
+  if (optional.fields.validFrom) event.validFrom = optional.fields.validFrom;
   if (optional.fields.performer.length === 1) event.performer = optional.fields.performer[0];
   else if (optional.fields.performer.length > 1) event.performer = optional.fields.performer;
   if (optional.fields.organiser) event.organiser = optional.fields.organiser;

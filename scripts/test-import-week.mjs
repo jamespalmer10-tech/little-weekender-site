@@ -466,7 +466,14 @@ test('optional price, on-sale date, performer and organiser are not required', a
         performer: ['YourChoir', 'Town band'],
         organizer: 'Holkham',
       }),
-      botEvent({ id: 'plain', title: 'Plain event', day: '2026-12-04' }),
+      botEvent({
+        id: 'ada',
+        title: 'A show with Ada',
+        day: '2026-12-04',
+        performer: { name: 'Ada Lark', type: 'Person', url: 'https://example.com/ada' },
+        validFrom: '2026-11-03T10:00',
+      }),
+      botEvent({ id: 'plain', title: 'Plain event', day: '2026-12-05' }),
     ]),
   );
   const choir = imported.week.events[0];
@@ -475,10 +482,15 @@ test('optional price, on-sale date, performer and organiser are not required', a
   assert.equal(choir.publish_date, '2026-11-02T09:00:00');
   assert.deepEqual(choir.performer, ['YourChoir', 'Town band']);
   assert.equal(choir.organiser, 'Holkham');
-  const plain = imported.week.events[1];
+  assert.equal(Object.hasOwn(choir, 'validFrom'), false);
+  const ada = imported.week.events[1];
+  assert.deepEqual(ada.performer, { name: 'Ada Lark', type: 'Person', url: 'https://example.com/ada' });
+  assert.equal(ada.validFrom, '2026-11-03T10:00:00');
+  const plain = imported.week.events[2];
   assert.equal(Object.hasOwn(plain, 'price_from'), false);
   assert.equal(Object.hasOwn(plain, 'on_sale_date'), false);
   assert.equal(Object.hasOwn(plain, 'publish_date'), false);
+  assert.equal(Object.hasOwn(plain, 'validFrom'), false);
   assert.equal(Object.hasOwn(plain, 'performer'), false);
   assert.equal(Object.hasOwn(plain, 'organiser'), false);
 
@@ -489,16 +501,19 @@ test('optional price, on-sale date, performer and organiser are not required', a
         title: 'Bad optional fields',
         price_from: 'about a tenner',
         on_sale_date: 'next week',
-        performer: [1],
+        validFrom: 'soon',
+        performer: [1, { name: 'Ada Lark', type: 'Robot', url: 'notaurl' }],
       }),
     ]),
   );
   const bad = warned.week.events[0];
   assert.equal(Object.hasOwn(bad, 'price_from'), false);
   assert.equal(Object.hasOwn(bad, 'on_sale_date'), false);
-  assert.equal(Object.hasOwn(bad, 'performer'), false);
+  assert.equal(Object.hasOwn(bad, 'validFrom'), false);
+  assert.equal(bad.performer, 'Ada Lark');
   assert.equal(warned.warnings.some((warning) => warning.includes('price_from')), true);
   assert.equal(warned.warnings.some((warning) => warning.includes('on_sale_date')), true);
+  assert.equal(warned.warnings.some((warning) => warning.includes('validFrom')), true);
   assert.equal(warned.warnings.some((warning) => warning.includes('performer')), true);
 });
 

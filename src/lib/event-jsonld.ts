@@ -1,6 +1,7 @@
 /**
  * Event JSON-LD for Google. Prices, performers, and on-sale dates are
  * included only when the event record already has them. Nothing here is guessed.
+ * An upcoming EventScheduled offer defaults to InStock. An ended event does not.
  */
 import { withUtm } from './externalLinks.ts';
 import { resolveVenue } from '../data/venues.ts';
@@ -28,7 +29,10 @@ export interface EventJsonLdSource {
   price_from?: number | null;
   on_sale_date?: string;
   publish_date?: string;
-  performer?: string | string[];
+  /** Offer start, when the record stores validFrom. Not guessed from other dates. */
+  validFrom?: string;
+  /** A name, or `{ name, type?, url? }`. The venue is never used as a performer. */
+  performer?: EventPerformerInput | EventPerformerInput[];
   organiser?: string;
   blurb?: string;
   caveat?: string;
@@ -39,9 +43,20 @@ export interface EventJsonLdSource {
   image?: { src?: string } | null;
 }
 
+/** Named performer. `type` omitted means PerformingGroup. `url` is an http(s) link. */
+export interface EventPerformer {
+  name: string;
+  type?: 'Person' | 'PerformingGroup';
+  url?: string;
+}
+
+export type EventPerformerInput = string | EventPerformer;
+
 export interface EventJsonLdOptions {
   site?: string | URL;
   campaign: string;
+  /** Europe/London calendar day (YYYY-MM-DD) used for offer availability. Defaults to today. */
+  today?: string;
 }
 
 export interface PostalAddressJsonLd {
@@ -79,7 +94,7 @@ export interface EventJsonLd {
   };
   offers: EventOfferJsonLd;
   isAccessibleForFree: boolean;
-  performer?: PerformingGroup | PerformingGroup[];
+  performer?: PerformerJsonLd | PerformerJsonLd[];
   organizer: {
     '@type': 'Organization';
     name: string;
@@ -87,16 +102,18 @@ export interface EventJsonLd {
   };
 }
 
-interface PerformingGroup {
-  '@type': 'PerformingGroup';
+export interface PerformerJsonLd {
+  '@type': 'Person' | 'PerformingGroup';
   name: string;
+  url?: string;
 }
 
 export interface OptionalEventFields {
   price_from: number | null;
   on_sale_date: string;
   publish_date: string;
-  performer: string[];
+  validFrom: string;
+  performer: EventPerformerInput[];
   organiser: string;
 }
 
@@ -116,6 +133,7 @@ export function readOptionalEventFields(
       price_from: readPriceFrom(row, warnings, label),
       on_sale_date: readSchemaDate(row, 'on_sale_date', warnings, label),
       publish_date: readSchemaDate(row, 'publish_date', warnings, label),
+      validFrom: readSchemaDate(row, 'validFrom', warnings, label),
       performer: readPerformers(row, warnings, label),
       organiser: readOrganiser(row, warnings, label),
     },
@@ -206,13 +224,12 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
   const official = event.url ? withUtm(event.url, options.campaign) : pageUrl;
   const priced = offerPrice(event);
   const validFrom = offerValidFrom(event);
-  const availability = schemaAvailability(event.availability_status) || schemaAvailability(event.availability);
+  const availability = offerAvailability(event, calendarDay(options.today));
   const image = absoluteImage(event.image?.src, site);
   const description = [event.blurb, event.caveat]
     .map((part) => (part ?? '').trim())
     .filter(Boolean)
     .join(' ');
-  const performers = performerNames(event);
   const venue = resolveVenue([event.place, event.area, event.name].filter((part): part is string => Boolean(part?.trim())));
   const locality = (venue?.town || event.town || '').trim();
   const address: PostalAddressJsonLd = {
@@ -224,6 +241,7 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
   const placeName = (venue?.name || event.place || event.area_label || event.area || 'Norfolk').trim();
   const organiserName =
     realOrganiser(event.organiser) || venue?.name || (event.place || '').trim() || (event.area || '').trim() || placeName;
+  const performers = performerNodes(event, options.campaign, [venue?.name, placeName]);
 
   const offers: EventOfferJsonLd = {
     '@type': priced.lowPrice != null && priced.highPrice != null ? 'AggregateOffer' : 'Offer',
@@ -263,8 +281,8 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
   };
   if (description) node.description = description;
   if (image) node.image = [image];
-  if (performers.length === 1) node.performer = { '@type': 'PerformingGroup', name: performers[0] ?? '' };
-  else if (performers.length > 1) node.performer = performers.map((name) => ({ '@type': 'PerformingGroup', name }));
+  if (performers.length === 1) node.performer = performers[0];
+  else if (performers.length > 1) node.performer = performers;
   return node;
 }
 
@@ -329,7 +347,7 @@ export function eventNodesFromHtml(html: string): { nodes: unknown[]; errors: st
   return { nodes, errors };
 }
 
-export function eventJsonLdProblems(value: unknown, label: string, expectedCampaign?: string): string[] {
+export function eventJsonLdProblems(value: unknown, label: string, expectedCampaign?: string, today?: string): string[] {
   if (!value || typeof value !== 'object') return [`${label} is not an object`];
   const event = value as Record<string, unknown>;
   const problems: string[] = [];
@@ -383,8 +401,39 @@ export function eventJsonLdProblems(value: unknown, label: string, expectedCampa
     ) {
       problems.push(`${label} offers.availability is not a structured status`);
     }
+    const day = (today ?? '').trim();
+    if (isRealIsoDate(day) && typeof event.endDate === 'string' && event.endDate) {
+      const ended = event.endDate.slice(0, 10) < day;
+      if (ended && offers.availability === 'https://schema.org/InStock') {
+        problems.push(`${label} offers.availability claims InStock after the event ended`);
+      }
+      if (
+        !ended &&
+        offers.availability !== 'https://schema.org/InStock' &&
+        offers.availability !== 'https://schema.org/SoldOut'
+      ) {
+        problems.push(`${label} offers.availability is missing for an event that has not ended`);
+      }
+    }
+    if ('validFrom' in offers && (typeof offers.validFrom !== 'string' || !isSchemaDate(offers.validFrom))) {
+      problems.push(`${label} offers.validFrom is not a date`);
+    }
     if (typeof offers.url === 'string' && isExternalHttp(offers.url)) {
-      problems.push(...offerUrlProblems(offers.url, label, expectedCampaign));
+      problems.push(...trackedUrlProblems(offers.url, label, 'offers.url', expectedCampaign));
+    }
+  }
+  if ('performer' in event && event.performer != null) {
+    const performers = Array.isArray(event.performer) ? event.performer : [event.performer];
+    if (performers.length === 0) problems.push(`${label} performer is empty`);
+    for (const performer of performers) {
+      const row = asRecord(performer);
+      if ((row['@type'] !== 'Person' && row['@type'] !== 'PerformingGroup') || typeof row.name !== 'string' || !row.name.trim()) {
+        problems.push(`${label} performer is not a Person or PerformingGroup`);
+      }
+      if ('url' in row) {
+        if (typeof row.url !== 'string' || !httpUrl(row.url)) problems.push(`${label} performer url is not a link`);
+        else if (isExternalHttp(row.url)) problems.push(...trackedUrlProblems(row.url, label, 'performer.url', expectedCampaign));
+      }
     }
   }
   if (event.eventStatus !== 'https://schema.org/EventScheduled') problems.push(`${label} eventStatus is missing`);
@@ -401,20 +450,20 @@ export function eventJsonLdProblems(value: unknown, label: string, expectedCampa
   return problems;
 }
 
-function offerUrlProblems(url: string, label: string, expectedCampaign?: string): string[] {
+function trackedUrlProblems(url: string, label: string, field: string, expectedCampaign?: string): string[] {
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
-    return [`${label} offers.url is not a URL`];
+    return [`${label} ${field} is not a URL`];
   }
   const problems: string[] = [];
-  if (parsed.searchParams.get('utm_source') !== 'littleweekender') problems.push(`${label} offers.url is missing utm_source`);
-  if (parsed.searchParams.get('utm_medium') !== 'website') problems.push(`${label} offers.url is missing utm_medium`);
+  if (parsed.searchParams.get('utm_source') !== 'littleweekender') problems.push(`${label} ${field} is missing utm_source`);
+  if (parsed.searchParams.get('utm_medium') !== 'website') problems.push(`${label} ${field} is missing utm_medium`);
   const campaign = parsed.searchParams.get('utm_campaign');
-  if (!campaign) problems.push(`${label} offers.url is missing utm_campaign`);
+  if (!campaign) problems.push(`${label} ${field} is missing utm_campaign`);
   else if (expectedCampaign && campaign !== expectedCampaign) {
-    problems.push(`${label} offers.url campaign is ${campaign}, expected ${expectedCampaign}`);
+    problems.push(`${label} ${field} campaign is ${campaign}, expected ${expectedCampaign}`);
   }
   return problems;
 }
@@ -432,20 +481,43 @@ function collectEvents(value: unknown, nodes: unknown[]): void {
   if (Array.isArray(record['@graph'])) collectEvents(record['@graph'], nodes);
 }
 
-function performerNames(event: EventJsonLdSource): string[] {
+function performerNodes(event: EventJsonLdSource, campaign: string, extraBanned: Array<string | undefined>): PerformerJsonLd[] {
   const source = Array.isArray(event.performer) ? event.performer : event.performer ? [event.performer] : [];
   const banned = new Set(
-    [event.place, event.area, event.area_label, event.organiser]
+    [event.place, event.area, event.area_label, event.organiser, ...extraBanned]
       .map((value) => (value ?? '').trim().toLowerCase())
       .filter(Boolean),
   );
-  const names: string[] = [];
+  const nodes: PerformerJsonLd[] = [];
   for (const value of source) {
-    const name = value.trim();
-    if (!name || banned.has(name.toLowerCase())) continue;
-    if (!names.some((existing) => existing.toLowerCase() === name.toLowerCase())) names.push(name);
+    const parsed = performerValue(value);
+    if (!parsed || banned.has(parsed.name.toLowerCase())) continue;
+    if (nodes.some((existing) => existing.name.toLowerCase() === parsed.name.toLowerCase())) continue;
+    const node: PerformerJsonLd = {
+      '@type': parsed.type === 'Person' ? 'Person' : 'PerformingGroup',
+      name: parsed.name,
+    };
+    const url = parsed.url ? httpUrl(parsed.url) : '';
+    if (url) node.url = isExternalHttp(url) ? withUtm(url, campaign) : url;
+    nodes.push(node);
   }
-  return names;
+  return nodes;
+}
+
+function performerValue(value: EventPerformerInput): EventPerformer | null {
+  if (typeof value === 'string') {
+    const name = value.trim();
+    return name ? { name } : null;
+  }
+  if (!value || typeof value !== 'object') return null;
+  const name = value.name.trim();
+  if (!name) return null;
+  const performer: EventPerformer = { name };
+  const type = performerType(value.type);
+  if (type) performer.type = type;
+  const url = value.url ? httpUrl(value.url) : '';
+  if (url) performer.url = url;
+  return performer;
 }
 
 function realOrganiser(value: string | undefined): string {
@@ -455,10 +527,40 @@ function realOrganiser(value: string | undefined): string {
 }
 
 function offerValidFrom(event: EventJsonLdSource): string {
-  for (const value of [event.on_sale_date, event.publish_date]) {
-    if (value && isSchemaDate(value)) return value;
+  for (const value of [event.validFrom, event.on_sale_date, event.publish_date]) {
+    if (value && isSchemaDate(value)) return value.length === 10 ? value : normalizeDateTime(value);
   }
   return '';
+}
+
+/** Europe/London calendar day, YYYY-MM-DD. */
+export function londonCalendarDate(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/London',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+function calendarDay(value: string | undefined): string {
+  const text = (value ?? '').trim();
+  return isRealIsoDate(text) ? text : londonCalendarDate();
+}
+
+const SOLD_OUT = 'https://schema.org/SoldOut';
+const IN_STOCK = 'https://schema.org/InStock';
+
+/**
+ * SoldOut when the record says the whole event is sold out.
+ * InStock for an EventScheduled date that has not passed.
+ * An ended event never claims InStock.
+ */
+function offerAvailability(event: EventJsonLdSource, today: string): string {
+  const explicit = schemaAvailability(event.availability_status) || schemaAvailability(event.availability);
+  if (explicit === SOLD_OUT) return SOLD_OUT;
+  if (!eventIsCurrent(event, today)) return '';
+  return IN_STOCK;
 }
 
 const STRUCTURED_SOLD_OUT =
@@ -567,7 +669,12 @@ function readPriceFrom(row: Record<string, unknown>, warnings: string[], label: 
   return null;
 }
 
-function readSchemaDate(row: Record<string, unknown>, key: 'on_sale_date' | 'publish_date', warnings: string[], label: string): string {
+function readSchemaDate(
+  row: Record<string, unknown>,
+  key: 'on_sale_date' | 'publish_date' | 'validFrom',
+  warnings: string[],
+  label: string,
+): string {
   if (!hasValue(row, key)) return '';
   const text = typeof row[key] === 'string' ? row[key].trim() : '';
   if (isSchemaDate(text)) return text.length === 10 ? text : normalizeDateTime(text);
@@ -575,17 +682,79 @@ function readSchemaDate(row: Record<string, unknown>, key: 'on_sale_date' | 'pub
   return '';
 }
 
-function readPerformers(row: Record<string, unknown>, warnings: string[], label: string): string[] {
+function readPerformers(row: Record<string, unknown>, warnings: string[], label: string): EventPerformerInput[] {
   if (!hasValue(row, 'performer')) return [];
   const source = Array.isArray(row.performer) ? row.performer : [row.performer];
-  const names: string[] = [];
+  const performers: EventPerformerInput[] = [];
   let invalid = false;
+  let badType = false;
+  let badUrl = false;
   for (const item of source) {
-    if (typeof item === 'string' && item.trim()) names.push(item.trim());
-    else invalid = true;
+    const parsed = readPerformerEntry(item);
+    if (!parsed) {
+      invalid = true;
+      continue;
+    }
+    if (parsed.badType) badType = true;
+    if (parsed.badUrl) badUrl = true;
+    performers.push(parsed.value);
   }
   if (invalid) warnings.push(`${label} performer has an entry that is not a name; left that entry out.`);
-  return names;
+  if (badType) warnings.push(`${label} performer type is not Person or PerformingGroup; left the type out.`);
+  if (badUrl) warnings.push(`${label} performer url is not a link; left it out.`);
+  return performers;
+}
+
+function readPerformerEntry(item: unknown): { value: EventPerformerInput; badType: boolean; badUrl: boolean } | null {
+  if (typeof item === 'string') {
+    const name = item.trim();
+    return name ? { value: name, badType: false, badUrl: false } : null;
+  }
+  if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
+  const record = item as Record<string, unknown>;
+  const name = typeof record.name === 'string' ? record.name.trim() : '';
+  if (!name) return null;
+  let badType = false;
+  let badUrl = false;
+  const typeSource = record.type ?? record['@type'];
+  const type = typeSource == null || typeSource === '' ? '' : performerType(typeof typeSource === 'string' ? typeSource : '');
+  if (typeSource != null && typeSource !== '' && !type) badType = true;
+  let url = '';
+  if (hasValue(record, 'url')) {
+    url = typeof record.url === 'string' ? httpUrl(record.url) : '';
+    if (!url) badUrl = true;
+  }
+  if (type === 'Person' || url) {
+    const performer: EventPerformer = { name };
+    if (type === 'Person') performer.type = 'Person';
+    if (url) performer.url = url;
+    return { value: performer, badType, badUrl };
+  }
+  return { value: name, badType, badUrl };
+}
+
+function performerType(value: string | undefined): 'Person' | 'PerformingGroup' | '' {
+  const key = (value ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+  if (key === 'person' || key === 'https://schema.org/person') return 'Person';
+  if (
+    key === 'performinggroup' ||
+    key === 'musicgroup' ||
+    key === 'https://schema.org/performinggroup' ||
+    key === 'https://schema.org/musicgroup'
+  ) {
+    return 'PerformingGroup';
+  }
+  return '';
+}
+
+function httpUrl(value: string): string {
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+  } catch {
+    return '';
+  }
+  return '';
 }
 
 function readOrganiser(row: Record<string, unknown>, warnings: string[], label: string): string {

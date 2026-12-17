@@ -16,7 +16,7 @@
 import removedRaw from '../data/removed-events.json';
 import retainedRaw from '../data/retained-events.json';
 import { resolveEventCoords } from './coords.ts';
-import { mainPriceAmount, readOptionalEventFields } from './event-jsonld.ts';
+import { mainPriceAmount, readOptionalEventFields, schemaAvailability, type EventPerformerInput } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
 import { isCurrentListing, mergeIsoDates, omitRemovedEvents, parseLooseDates, removedEventIds, slugify } from './published-events.ts';
 import { featuredFirst } from './listing-order.ts';
@@ -64,8 +64,10 @@ export interface NewsletterEvent {
   on_sale_date: string;
   /** Publish date, when the newsletter stored one. Not the date we checked the listing. */
   publish_date: string;
-  /** Named performers. Empty when the listing does not name one. */
-  performer: string[];
+  /** Offer validFrom, when the newsletter stored one. Not copied from other dates. */
+  validFrom: string;
+  /** Named performers. A string, or `{ name, type?, url? }`. Empty when the listing does not name one. */
+  performer: EventPerformerInput[];
   /** Organiser name, when the newsletter stored one. */
   organiser: string;
   ages: string;
@@ -74,6 +76,8 @@ export interface NewsletterEvent {
   age_label: string;
   booking: string;
   availability: string;
+  /** Structured sales status such as SoldOut or on_sale. Empty when the file has none. */
+  availability_status: string;
   blurb: string;
   caveat: string;
   url: string;
@@ -130,6 +134,11 @@ const weekFiles = import.meta.glob('../data/weeks/*.json', {
   eager: true,
   import: 'default',
 }) as Record<string, unknown>;
+
+function structuredAvailability(value: unknown): string {
+  const text = asString(value);
+  return text && schemaAvailability(text) ? text : '';
+}
 
 function asString(value: unknown): string {
   if (typeof value === 'string') return value.trim();
@@ -370,11 +379,13 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
         price_from: null,
         on_sale_date: '',
         publish_date: '',
+        validFrom: '',
         performer: [],
         organiser: '',
         ages: '',
         booking: '',
         availability: '',
+        availability_status: '',
         blurb: '',
         caveat: '',
         url: '',
@@ -407,11 +418,13 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
       price_from: optional.fields.price_from,
       on_sale_date: optional.fields.on_sale_date,
       publish_date: optional.fields.publish_date,
+      validFrom: optional.fields.validFrom,
       performer: optional.fields.performer,
       organiser: optional.fields.organiser,
       ages: asString(row.ages) || asString(row.age_range) || asString(row.age),
       booking: asString(row.booking),
       availability: asString(row.availability),
+      availability_status: structuredAvailability(row.availability_status),
       blurb: asString(row.blurb) || asString(row.description) || asString(row.summary),
       caveat: asString(row.caveat),
       url: safeUrl(row.url) || safeUrl(row.link),

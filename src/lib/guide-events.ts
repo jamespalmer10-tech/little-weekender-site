@@ -19,5 +19,5 @@ export function guideJsonLd<T extends Record<string, unknown>>(
 ): T | { '@context': 'https://schema.org'; '@graph': unknown[] } {
   const source = readFileSync(path.join(process.cwd(), relativePage), 'utf8');
   const linked = eventsLinkedInText(source, events).filter((event) => eventIsCurrent(event, today));
-  return withEventNodes(jsonLd, linked, options);
+  return withEventNodes(jsonLd, linked, { ...options, today });
 }

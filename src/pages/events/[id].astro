@@ -53,6 +53,7 @@ const schemaEvent = ended ? { ...event, blurb: description } : event;
 const node = buildEventJsonLd(schemaEvent, {
   site: Astro.site ?? 'https://littleweekender.co.uk',
   campaign: campaignFromPathname(Astro.url.pathname),
+  today,
 });
 const jsonLd = node ? { '@context': 'https://schema.org', ...node } : undefined;
 

@@ -9,9 +9,11 @@ import {
   eventIsCurrent,
   eventJsonLdProblems,
   eventsLinkedInText,
+  londonCalendarDate,
   numericOfferPrice,
   publicPrice,
   readOptionalEventFields,
+  schemaAvailability,
   type EventJsonLd,
   type EventJsonLdSource,
 } from './event-jsonld.ts';
@@ -56,12 +58,14 @@ function sourceFrom(raw: Record<string, unknown>): RawEvent {
     price_from: optional.price_from,
     on_sale_date: optional.on_sale_date,
     publish_date: optional.publish_date,
+    validFrom: optional.validFrom,
     performer: optional.performer,
     organiser: optional.organiser,
     blurb: text(raw.blurb),
     caveat: text(raw.caveat),
     url: text(raw.url),
     availability: text(raw.availability),
+    availability_status: text(raw.availability_status),
     image: image && typeof image.src === 'string' ? { src: image.src } : null,
   };
 }
@@ -70,8 +74,11 @@ function text(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function built(event: EventJsonLdSource, campaign = 'events'): EventJsonLd {
-  const node = buildEventJsonLd(event, { site: 'https://littleweekender.co.uk', campaign });
+const IN_STOCK = 'https://schema.org/InStock';
+const SOLD_OUT = 'https://schema.org/SoldOut';
+
+function built(event: EventJsonLdSource, campaign = 'events', today?: string): EventJsonLd {
+  const node = buildEventJsonLd(event, { site: 'https://littleweekender.co.uk', campaign, today });
   assert.ok(node, `${event.id} should produce Event JSON-LD`);
   return node;
 }
@@ -88,21 +95,29 @@ function eventById(id: string): RawEvent {
 test('every dated event JSON-LD has an end date, a place, and a GBP offer', () => {
   const dated = events.filter((event) => event.dates.length > 0);
   assert.ok(dated.length > 0);
+  const today = londonCalendarDate();
   let price = 0;
   let endDate = 0;
   let validFrom = 0;
   let performer = 0;
+  let inStock = 0;
   for (const event of dated) {
-    const node = built(event);
-    const problems = eventJsonLdProblems(node, event.id, 'events');
+    const node = built(event, 'events', today);
+    const problems = eventJsonLdProblems(node, event.id, 'events', today);
     assert.deepEqual(problems, [], problems.join('\n'));
     assert.equal(node.startDate.slice(0, 10), [...event.dates].sort()[0]);
     assert.equal(node.endDate.slice(0, 10), [...event.dates].sort().at(-1));
     assert.equal(node.startDate.includes('T'), node.endDate.includes('T'));
     assert.equal(node.offers.priceCurrency, 'GBP');
     assert.equal(node.offers.url, withUtm(event.url ?? '', 'events'));
-    assert.equal('validFrom' in node.offers, false);
-    assert.equal('availability' in node.offers, false);
+    assert.equal('validFrom' in node.offers, Boolean(event.validFrom || event.on_sale_date || event.publish_date));
+    const soldOut =
+      schemaAvailability(event.availability_status) === SOLD_OUT || schemaAvailability(event.availability) === SOLD_OUT;
+    if (soldOut) assert.equal(node.offers.availability, SOLD_OUT);
+    else if (eventIsCurrent(event, today)) {
+      assert.equal(node.offers.availability, IN_STOCK);
+      inStock += 1;
+    } else assert.equal(node.offers.availability, undefined);
     assert.equal(node.performer, undefined);
     assert.equal(node.organizer['@type'], 'Organization');
     assert.ok(node.organizer.name.trim(), `${event.id} organizer name`);
@@ -127,6 +142,7 @@ test('every dated event JSON-LD has an end date, a place, and a GBP offer', () =
   assert.equal(endDate, dated.length);
   assert.equal(validFrom, 0);
   assert.equal(performer, 0);
+  assert.ok(inStock > 0, 'at least one upcoming event should be InStock');
   assert.equal(price, 33);
   assert.equal(dated.length, 37);
   assert.equal(undated.length, 2);
@@ -155,13 +171,14 @@ test('prices come only from a free tier or a real amount in the price field', ()
 test('ended events keep EventScheduled and the published dates', () => {
   for (const id of ['wells-christmas-tide', 'sealife-santa'] as const) {
     const event = eventById(id);
-    const node = built(event);
+    const node = built(event, 'events', '2026-12-17');
     const last = [...event.dates].sort().at(-1) ?? '';
     assert.ok(last < '2026-12-15', id);
     assert.equal(node.eventStatus, 'https://schema.org/EventScheduled');
     assert.equal(node.endDate.slice(0, 10), last);
     assert.equal(node.startDate.slice(0, 10), [...event.dates].sort()[0]);
-    assert.deepEqual(eventJsonLdProblems(node, id, 'events'), []);
+    assert.equal(node.offers.availability, undefined);
+    assert.deepEqual(eventJsonLdProblems(node, id, 'events', '2026-12-17'), []);
   }
 });
 
@@ -241,13 +258,26 @@ test('sold out is only a structured whole-event status', () => {
     'Free street event; grotto sessions selling out: Sat 6.50pm and 7.40pm were sold out; Sat 8.30pm still bookable',
     'Wed 16 and Thu 17 Dec 1pm bookable on 8 Dec; Sun 20 sold out',
   ];
+  const upcoming = '2026-12-01';
+  const past = '2026-12-20';
   for (const availability of partials) {
-    const node = built({ ...base, availability });
-    assert.equal('availability' in node.offers, false, availability);
+    assert.equal(built({ ...base, availability }, 'events', upcoming).offers.availability, IN_STOCK, availability);
+    assert.equal(built({ ...base, availability }, 'events', past).offers.availability, undefined, availability);
   }
-  assert.equal(built({ ...base, availability: 'SoldOut' }).offers.availability, 'https://schema.org/SoldOut');
-  assert.equal(built({ ...base, availability_status: 'on_sale', availability: 'Sun 20 sold out' }).offers.availability, 'https://schema.org/InStock');
-  assert.equal(built({ ...base, availability: 'InStock' }).offers.availability, 'https://schema.org/InStock');
+  assert.equal(built({ ...base, availability: 'SoldOut' }, 'events', upcoming).offers.availability, SOLD_OUT);
+  assert.equal(built({ ...base, availability: 'SoldOut' }, 'events', past).offers.availability, SOLD_OUT);
+  assert.equal(
+    built({ ...base, availability_status: 'on_sale', availability: 'Sun 20 sold out' }, 'events', upcoming).offers.availability,
+    IN_STOCK,
+  );
+  assert.equal(
+    built({ ...base, availability_status: 'on_sale', availability: 'Sun 20 sold out' }, 'events', past).offers.availability,
+    undefined,
+  );
+  assert.equal(built({ ...base, availability: 'InStock' }, 'events', upcoming).offers.availability, IN_STOCK);
+  assert.equal(built({ ...base, availability: 'InStock' }, 'events', past).offers.availability, undefined);
+  assert.equal(built(base, 'events', upcoming).offers.availability, IN_STOCK);
+  assert.equal(built(base, 'events', past).offers.availability, undefined);
 });
 
 test('performer, organiser and validFrom are emitted only from stored fields', () => {
@@ -285,6 +315,127 @@ test('performer, organiser and validFrom are emitted only from stored fields', (
 
   const checked = { ...eventById('banham-wonderland'), verified_on: '2026-11-29' };
   assert.equal(built(checked).offers.validFrom, undefined);
+
+  const person = built(
+    {
+      id: 'ada-show',
+      name: 'A show with Ada',
+      dates: ['2026-12-20'],
+      price: '£8',
+      place: 'The Garage',
+      url: 'https://example.com/ada-show',
+      performer: { name: 'Ada Lark', type: 'Person', url: 'https://example.com/ada' },
+      validFrom: '2026-12-01T09:00',
+    },
+    'events',
+    '2026-12-17',
+  );
+  assert.deepEqual(person.performer, {
+    '@type': 'Person',
+    name: 'Ada Lark',
+    url: withUtm('https://example.com/ada', 'events'),
+  });
+  assert.equal(person.offers.validFrom, '2026-12-01T09:00:00');
+  assert.equal(person.offers.availability, IN_STOCK);
+
+  const group = built(
+    {
+      id: 'band-show',
+      name: 'A band night',
+      dates: ['2026-12-20'],
+      price: '£8',
+      place: 'The Garage',
+      performer: { name: 'Town band', type: 'PerformingGroup' },
+    },
+    'events',
+    '2026-12-17',
+  );
+  assert.deepEqual(group.performer, { '@type': 'PerformingGroup', name: 'Town band' });
+  assert.equal(group.offers.validFrom, undefined);
+  assert.equal(group.performer && 'url' in group.performer ? group.performer.url : undefined, undefined);
+
+  const venueNamed = built(
+    {
+      id: 'venue-show',
+      name: 'Open day',
+      dates: ['2026-12-20'],
+      price: 'Free',
+      place: 'Holt Hall',
+      performer: 'Holt Hall',
+    },
+    'events',
+    '2026-12-17',
+  );
+  assert.equal(venueNamed.performer, undefined);
+
+  const omitted = built(
+    {
+      id: 'plain-show',
+      name: 'Plain show',
+      dates: ['2026-12-20'],
+      price: '£4',
+      place: 'Holt',
+    },
+    'events',
+    '2026-12-17',
+  );
+  assert.equal(omitted.performer, undefined);
+  assert.equal(omitted.offers.validFrom, undefined);
+  assert.equal(omitted.offers.availability, IN_STOCK);
+
+  const endedPlain = built(
+    {
+      id: 'plain-ended',
+      name: 'Plain ended show',
+      dates: ['2026-12-01'],
+      price: '£4',
+      place: 'Holt',
+    },
+    'events',
+    '2026-12-17',
+  );
+  assert.equal(endedPlain.offers.availability, undefined);
+  assert.equal(endedPlain.performer, undefined);
+  assert.equal(endedPlain.offers.validFrom, undefined);
+
+  const parsed = readOptionalEventFields({
+    performer: [{ name: 'Ada Lark', type: 'Person', url: 'https://example.com/ada' }, 'Town band', { name: 'Holt Hall' }],
+    validFrom: '2026-11-03',
+    on_sale_date: '2026-11-01',
+  });
+  assert.deepEqual(parsed.warnings, []);
+  assert.deepEqual(parsed.fields.performer, [
+    { name: 'Ada Lark', type: 'Person', url: 'https://example.com/ada' },
+    'Town band',
+    'Holt Hall',
+  ]);
+  assert.equal(parsed.fields.validFrom, '2026-11-03');
+  assert.equal(parsed.fields.on_sale_date, '2026-11-01');
+
+  const invalid = readOptionalEventFields(
+    {
+      performer: [{ type: 'Robot' }, { name: 'Ada Lark', type: 'Robot', url: 'notaurl' }],
+      validFrom: 'next week',
+    },
+    'sample',
+  );
+  assert.deepEqual(invalid.fields.performer, ['Ada Lark']);
+  assert.equal(invalid.fields.validFrom, '');
+  assert.equal(invalid.warnings.some((warning) => warning.includes('performer has an entry that is not a name')), true);
+  assert.equal(invalid.warnings.some((warning) => warning.includes('performer type')), true);
+  assert.equal(invalid.warnings.some((warning) => warning.includes('performer url')), true);
+  assert.equal(invalid.warnings.some((warning) => warning.includes('validFrom')), true);
+
+  const falselyInStock = {
+    ...endedPlain,
+    offers: { ...endedPlain.offers, availability: IN_STOCK },
+  };
+  assert.ok(eventJsonLdProblems(falselyInStock, 'plain-ended', 'events', '2026-12-17').some((problem) => problem.includes('InStock')));
+  const missing = { ...omitted, offers: { ...omitted.offers } };
+  delete missing.offers.availability;
+  assert.ok(
+    eventJsonLdProblems(missing, 'plain-show', 'events', '2026-12-17').some((problem) => problem.includes('availability')),
+  );
 });
 
 test('the Christmas guide links to the events it can describe', () => {

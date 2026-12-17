@@ -9,8 +9,9 @@ interface Props {
 
 const { event } = Astro.props;
 const site = Astro.site ?? 'https://littleweekender.co.uk';
-const jsonLd = eventIsCurrent(event, londonISODate())
-  ? eventJsonLdDocument(event, { site, campaign: campaignFromPathname(Astro.url.pathname) })
+const today = londonISODate();
+const jsonLd = eventIsCurrent(event, today)
+  ? eventJsonLdDocument(event, { site, campaign: campaignFromPathname(Astro.url.pathname), today })
   : null;
 const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
 ---

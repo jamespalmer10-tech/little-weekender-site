@@ -19,7 +19,8 @@ import { resolveEventCoords } from './coords.ts';
 import { mainPriceAmount, readOptionalEventFields } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
 import { isCurrentListing, mergeIsoDates, omitRemovedEvents, parseLooseDates, removedEventIds, slugify } from './published-events.ts';
-import { addDays, formatWeekRange, placeEventDates, selectCurrentWeek } from './week-range.ts';
+import { featuredFirst } from './listing-order.ts';
+import { addDays, formatWeekRange, placeEventDates, selectHomepageWeek } from './week-range.ts';
 
 export { addDays, formatWeekRange };
 
@@ -79,6 +80,8 @@ export interface NewsletterEvent {
   tags: string[];
   indoor: boolean | null;
   image: EventImage | null;
+  /** Set when this event is the issue’s lead. Absent on every other event. */
+  featured?: boolean;
 }
 
 export interface WeekMeta {
@@ -375,6 +378,7 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
         blurb: '',
         caveat: '',
         url: '',
+        featured: false,
       },
       {},
     );
@@ -411,6 +415,7 @@ function normalizeEvent(raw: unknown, index: number): NewsletterEvent | null {
       blurb: asString(row.blurb) || asString(row.description) || asString(row.summary),
       caveat: asString(row.caveat),
       url: safeUrl(row.url) || safeUrl(row.link),
+      featured: row.featured === true,
     },
     row,
   );
@@ -527,12 +532,14 @@ export function getWeeks(): NewsletterWeek[] {
 }
 
 /**
- * The issue whose window contains today in Europe/London.
- * A gap before the next file, with no week in between, shows that next issue.
- * If every issue is in the past, the latest file stays up.
+ * The homepage issue for today in Europe/London.
+ * A published issue that starts today or tomorrow is shown at build time,
+ * so a Thursday deploy shows the issue that starts on Friday.
+ * Further ahead, the window that contains today wins. A gap before the next
+ * file shows that next issue. If every issue is in the past, the latest stays up.
  */
 export function getCurrentWeek(now = new Date()): NewsletterWeek | null {
-  return selectCurrentWeek(getWeeks(), londonISODate(now));
+  return selectHomepageWeek(getWeeks(), londonISODate(now));
 }
 
 /** Events for the current week. Same list the homepage renders. */
@@ -540,7 +547,7 @@ export function getEvents(now = new Date()): NewsletterEvent[] {
   return getHomepageEvents(now);
 }
 
-/** Current week's featured events that have not already finished, Friday first when the issue starts on Friday. */
+/** Current week's events that have not already finished. A featured event leads, then Friday first when the issue starts on Friday. */
 export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
   const week = getCurrentWeek(now);
   if (!week) return [];
@@ -550,7 +557,7 @@ export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
   const events = week.events
     .filter((event) => isCurrentListing(event.dates, today))
     .map((event, index) => ({ event, index }))
-    .sort((a, b) => sortKey(a.event).localeCompare(sortKey(b.event)) || a.index - b.index)
+    .sort((a, b) => featuredFirst(a.event, b.event) || sortKey(a.event).localeCompare(sortKey(b.event)) || a.index - b.index)
     .map((item) => item.event);
   assertCoordinates(events, 'Current events');
   assertMappedHubs(events, 'Current events');
@@ -582,7 +589,8 @@ export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
   }
 
   const upcoming = [...byId.values()].sort(
-    (a, b) => (a.dates[0] ?? '9999').localeCompare(b.dates[0] ?? '9999') || a.name.localeCompare(b.name),
+    (a, b) =>
+      featuredFirst(a, b) || (a.dates[0] ?? '9999').localeCompare(b.dates[0] ?? '9999') || a.name.localeCompare(b.name),
   );
   assertCoordinates(upcoming, 'Current events');
   assertMappedHubs(upcoming, 'Current events');

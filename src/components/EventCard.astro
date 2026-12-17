@@ -9,9 +9,11 @@ interface Props {
   compact?: boolean;
   /** The first card on the page, which can sit above the fold. */
   priority?: boolean;
+  /** The issue’s featured event, shown as the lead card. */
+  lead?: boolean;
 }
 
-const { event, compact = false, priority = false } = Astro.props;
+const { event, compact = false, priority = false, lead = false } = Astro.props;
 const photo = event.image;
 if (!photo?.src || !photo.alt) {
   throw new Error(`Event “${event.name}” is missing a local image with alt text.`);
@@ -27,7 +29,7 @@ const note = [event.booking, event.availability].filter(Boolean).join(' · ');
 const surface = brandSurface(event.tags);
 ---
 
-<article class="event-card" style={`--card:${surface.card};--accent:${surface.accent}`}>
+<article class:list={['event-card', lead && 'event-card--lead']} style={`--card:${surface.card};--accent:${surface.accent}`}>
   <div class="event-card__media">
     <img
       src={photo.src}

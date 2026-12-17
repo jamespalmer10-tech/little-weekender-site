@@ -13,7 +13,11 @@ interface Props {
 }
 
 const { week, headingId = 'this-week', showPermalink = false } = Astro.props;
-const { allWeek, days } = groupEventsByDay(week);
+const featuredEvents = week.events.filter((event) => event.featured);
+const { allWeek, days } = groupEventsByDay({
+  ...week,
+  events: week.events.filter((event) => !event.featured),
+});
 const opening = new Set(openingWeekendDates(week.meta.week_start));
 const leadDays = days.filter((day) => opening.has(day.date));
 const laterDays = days.filter((day) => !opening.has(day.date));
@@ -45,6 +49,19 @@ function useLead() {
   <h1 id={`${headingId}-heading`}>{week.meta.subject}</h1>
   <p class="daterange">{range}</p>
   {week.meta.intro && <p class="intro">{week.meta.intro}</p>}
+
+  {
+    featuredEvents.length > 0 && (
+      <div class="day day--lead">
+        <h3>Our pick</h3>
+        <div class="cards">
+          {featuredEvents.map((event) => (
+            <EventCard event={event} lead priority={useLead()} />
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   {
     sections.map((section) =>

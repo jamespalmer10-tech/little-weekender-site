@@ -127,8 +127,8 @@ test('every dated event JSON-LD has an end date, a place, and a GBP offer', () =
   assert.equal(endDate, dated.length);
   assert.equal(validFrom, 0);
   assert.equal(performer, 0);
-  assert.equal(price, 21);
-  assert.equal(dated.length, 25);
+  assert.equal(price, 33);
+  assert.equal(dated.length, 37);
   assert.equal(undated.length, 2);
 });
 
@@ -313,8 +313,11 @@ test('the Christmas guide links to the events it can describe', () => {
     'bressingham-christmas',
     'christkindl-norwich-market',
     'fairhaven-lights',
+    'forum-christmas-carousel',
+    'high-lodge-elf-trail',
     'highlodge-elf',
     'holkham-christmas-market',
+    'holkham-festive-family-days',
     'klce-sleeping-beauty',
     'luminate-sandringham',
     'mon-father-christmas',

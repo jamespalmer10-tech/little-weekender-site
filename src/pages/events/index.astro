@@ -189,7 +189,9 @@ const types = [
       <div id="active-filters" class="active-filters" hidden></div>
       <p id="events-nearby" class="events-nearby" role="status" hidden></p>
       <div class="card-grid" data-events>
-        {events.map((event) => <DiscoveryCard event={event} />)}
+        {events.map((event, index) => (
+          <DiscoveryCard event={event} priority={index === 0} lead={event.featured === true} />
+        ))}
       </div>
       <div class="empty empty--results" id="no-results" hidden>
         <p class="empty__mark" aria-hidden="true">🗺️</p>

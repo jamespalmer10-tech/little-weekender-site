@@ -19,6 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveEventCoords } from '../src/lib/coords.ts';
 import { mainPriceAmount, readOptionalEventFields, schemaAvailability } from '../src/lib/event-jsonld.ts';
+import { featuredFirst } from '../src/lib/listing-order.ts';
 import { formatWeekRange, fridayThursdayContaining } from '../src/lib/week-range.ts';
 
 const PALETTE = [
@@ -82,6 +83,7 @@ const META_KEYS = [
 const EVENT_KEYS = [
   'id',
   'pick',
+  'featured',
   'area',
   'emoji',
   'colour',
@@ -343,11 +345,26 @@ const INTERNAL_SENTENCE = new RegExp(
     '\\bticket calendar\\b',
     '\\blive slot availability\\b',
     '\\bthe card says\\b',
+    '\\bcard says\\b',
     '\\bpage (?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\\b',
     `\\b(?:checked|updated|update)\\s+\\d{1,2}\\s+(?:${CHECK_MONTH})\\b`,
     `\\(\\s*\\d{1,2}\\s+(?:${CHECK_MONTH})(?:\\s+\\d{4})?\\s*\\)`,
     `\\bpage\\b[^.]{0,40}\\b\\d{1,2}\\s+(?:${CHECK_MONTH})\\b`,
     `\\b\\d{1,2}\\s+(?:${CHECK_MONTH})\\b[^.]{0,24}\\bpage\\b`,
+    '\\bnot stated\\b',
+    '\\bcould not be fetched\\b',
+    '\\bthe link is\\b',
+    '\\bofficial events listing\\b',
+    '\\breturns 403\\b',
+    '\\bto the box\\b',
+    '\\bchild suitability\\b',
+    '\\bnot described as\\b',
+    '\\boffertor(?:y|ies)\\b',
+    '\\bmentioned on any\\b',
+    '\\bno booking or charge mentioned\\b',
+    "\\borganiser(?:'s|’s)? reply\\b",
+    '\\bstatus\\s+[\'"“”‘’](?:available|on_sale|sold ?out|instock)',
+    '\\bfacebook\\b',
     '\\bevidence\\b',
     '\\bsource page\\b',
     '\\bvenue page\\b',
@@ -481,12 +498,93 @@ function cleanSentence(sentence) {
   return kept.join(' ');
 }
 
+const PHONE_NUMBER = /\b(?:\+44\s?|0)\d(?:[\d\s()-]{8,14})\d\b/g;
+const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/;
+
+/** Long quotations are source extracts. An apostrophe inside a word, as in Children's, is not a quote mark. */
+function stripSourceQuotes(text) {
+  const marks = "'‘’\"“”";
+  let out = '';
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text[index];
+    if (!marks.includes(ch)) {
+      out += ch;
+      continue;
+    }
+    const prev = text[index - 1] || '';
+    const next = text[index + 1] || '';
+    if (/[A-Za-z]/.test(prev) && /[A-Za-z]/.test(next)) {
+      out += ch;
+      continue;
+    }
+    let cursor = index + 1;
+    let content = '';
+    while (cursor < text.length) {
+      const current = text[cursor];
+      if (marks.includes(current)) {
+        const before = text[cursor - 1] || '';
+        const after = text[cursor + 1] || '';
+        if (/[A-Za-z]/.test(before) && /[A-Za-z]/.test(after)) {
+          content += current;
+          cursor += 1;
+          continue;
+        }
+        break;
+      }
+      content += current;
+      cursor += 1;
+    }
+    if (cursor < text.length && marks.includes(text[cursor]) && content.trim().length >= 24) {
+      out += ' ';
+      index = cursor;
+      continue;
+    }
+    out += ch;
+  }
+  return out.replace(/['‘’"“”]Book now['‘’"“”]/gi, ' ');
+}
+
+function stripPhoneNumbers(text) {
+  return text.replace(PHONE_NUMBER, ' ').replace(/\s+([,.;:])/g, '$1').replace(/;\s*(?=[.]|$)/g, '').replace(/\s{2,}/g, ' ');
+}
+
+/** A street address with a postcode, for the place line. */
+export function extractPostalAddress(text) {
+  const source = asString(text);
+  const match = source.match(POSTCODE);
+  if (!match || match.index == null) return '';
+  const before = source.slice(Math.max(0, match.index - 90), match.index);
+  const tail = (before.split(/['‘’"“”:(;.]/).pop() || '').replace(/^[\s,.-]+/, '').trim();
+  const line = `${tail} ${match[0]}`.replace(/\s+/g, ' ').trim();
+  if (!/,/.test(line) || line.length > 90 || line.length < 8 || !/^[A-Z0-9]/.test(line)) return '';
+  return line;
+}
+
+function dropPlaceLine(text, address) {
+  if (!text || !address) return text;
+  const key = address.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const kept = splitSentences(text).filter((sentence) => {
+    const bare = sentence.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!bare) return false;
+    if (bare === key) return false;
+    if (key.length > 12 && bare.includes(key) && bare.length < key.length + 12) return false;
+    return true;
+  });
+  if (kept.length === splitSentences(text).length) return text;
+  return finishPublicText(kept.join(' '));
+}
+
 function rewriteCaveatNotes(text) {
-  return text.replace(
-    /start time differs between listings \(([^)]+)\)(?:,\s*so\s+([^.?!]+))?\.?/gi,
-    (_, times, so) =>
-      `Listings give different start times (${times.replace(/\s+vs\.?\s+/gi, ' or ')}), so ${so ? so.trim() : 'aim for the afternoon'}.`,
-  );
+  return stripPhoneNumbers(stripSourceQuotes(text))
+    .replace(
+      /start time differs between listings \(([^)]+)\)(?:,\s*so\s+([^.?!]+))?\.?/gi,
+      (_, times, so) =>
+        `Listings give different start times (${times.replace(/\s+vs\.?\s+/gi, ' or ')}), so ${so ? so.trim() : 'aim for the afternoon'}.`,
+    )
+    .replace(/\bno tickets, booking or charge mentioned\b[^;]*;\s*/gi, '')
+    .replace(/\bthe leaflet says\s+/gi, '')
+    .replace(/\s*\(\s*\d+\s+of\s+\d+\s*\)/g, '')
+    .replace(/\bno booking or charge mentioned\.?/gi, '');
 }
 
 function bracketsBalanced(text) {
@@ -504,6 +602,8 @@ function bracketsBalanced(text) {
 function finishPublicText(text) {
   let value = text
     .replace(/\s+/g, ' ')
+    .replace(/^[,;:\s]+/, '')
+    .replace(/,\s*\./g, '.')
     .replace(/\s+([,.;:])/g, '$1')
     .replace(/\(\s*\)/g, '')
     .replace(/\s+/g, ' ')
@@ -515,7 +615,7 @@ function finishPublicText(text) {
   value = value.replace(/^slot availability not shown on (?:the )?organiser(?:['’]s)? page\s*/i, '');
   if (/^weekdays\b/i.test(value)) value = `Runs ${value.charAt(0).toLowerCase()}${value.slice(1)}`;
   if (/^[a-z]/.test(value)) value = value.charAt(0).toUpperCase() + value.slice(1);
-  if (!/[.!?]$/.test(value)) value += '.';
+  if (!/[.!?]['’"”]?$/.test(value)) value += '.';
   value = value.replace(/([.?!]\s+)([a-z])/g, (_, gap, letter) => gap + letter.toUpperCase());
   return value.replace(/\s+/g, ' ').trim();
 }
@@ -529,25 +629,32 @@ export function cleanPublicCaveat(value) {
   const text = asString(value);
   if (!text) return '';
   const rewritten = rewriteCaveatNotes(text);
-  const sentences = splitSentences(rewritten);
+  const originalSentences = splitSentences(rewritten);
+  const sentences = originalSentences.map((sentence) => stripAttributionLead(sentence));
   const cleaned = sentences.map(cleanSentence).filter(Boolean);
-  if (rewritten === text && cleaned.length === sentences.length && cleaned.every((sentence, index) => sentence === sentences[index])) {
-    return text;
-  }
+  const untouched =
+    rewritten === text &&
+    sentences.every((sentence, index) => sentence === originalSentences[index]) &&
+    cleaned.length === sentences.length &&
+    cleaned.every((sentence, index) => sentence === sentences[index]);
+  if (untouched) return text;
   return finishPublicText(cleaned.join(' '));
 }
 
 const CHECK_BIT =
   /^(?:['"]?book now['"]?|page live|instock|on_sale|soldout)$/i;
 const CHECK_BIT_PHRASE =
-  /\b(?:could not|not checked|not shown|not checkable|re-?checked|javascript|ticket calendar|official page|organiser(?:['’]s)? (?:page|site)|eventbrite availability|page live|live availability|live slot)\b/i;
+  /\b(?:could not|not checked|not shown|not visible|not checkable|re-?checked|javascript|ticket calendar|official page|events listing|organiser(?:['’]s)? (?:page|site)|eventbrite availability|page live|live availability|live slot)\b/i;
 
 function parenHasCheck(inner) {
   return (
     CHECK_BIT_PHRASE.test(inner) ||
     /\b(?:instock|on_sale|soldout)\b/i.test(inner) ||
     /^\s*\d{1,2}\s+[A-Za-z]+\s*:/.test(inner) ||
-    /\b(?:page|site)\s+\d{1,2}\s+[A-Za-z]+/i.test(inner)
+    /\b(?:page|site)\s+\d{1,2}\s+[A-Za-z]+/i.test(inner) ||
+    BARE_CHECK_DATE.test(inner) ||
+    /\b\d+\s*(?:[–-]\s*\d+\s+)?left\b/i.test(inner) ||
+    /\b\d+\s+of\s+\d+\b/i.test(inner)
   );
 }
 
@@ -556,6 +663,9 @@ function isCheckBit(clause) {
   if (!text) return true;
   if (CHECK_BIT.test(text)) return true;
   if (/^\d{1,2}\s+[A-Za-z]+$/.test(text)) return true;
+  if (BARE_CHECK_DATE.test(text)) return true;
+  if (/\b\d+\s*(?:[–-]\s*\d+\s+)?left\b/i.test(text)) return true;
+  if (/\b\d+\s+of\s+\d+\b/i.test(text)) return true;
   return CHECK_BIT_PHRASE.test(text);
 }
 
@@ -611,17 +721,52 @@ function clauseIsCheckOnly(clause) {
   return isCheckBit(text) || /\bcould not be read\b/i.test(text);
 }
 
+const ATTRIBUTION_LEAD =
+  /\b(?:official|digi ?tickets|ticketsolve|ticket calendar|booking system|events listing|holiday-club|activities page|facebook post)\b/i;
+
+/** Drop "Official page:" / "Ticket calendar 17 Dec:" and keep the visitor fact after the colon. */
+function stripAttributionLead(text) {
+  let depth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text[index];
+    if (ch === '(') depth += 1;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (ch === ':' && depth === 0) {
+      const lead = text.slice(0, index);
+      if (ATTRIBUTION_LEAD.test(lead)) return text.slice(index + 1).trim();
+      return text;
+    }
+  }
+  return text;
+}
+
 function rewriteAvailabilityNotes(text) {
-  return text
+  return stripAttributionLead(text)
     .replace(
       /slots from\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s+to\s+(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s+were listed on the organiser(?:['’]s)? page on \d{1,2}\s+\w+\.?/gi,
       'Slots $1–$2; book ahead.',
     )
     .replace(/all listed performances showed ['']book now[''](?:\s+on\s+\d{1,2}\s+\w+)?/gi, 'All listed performances can be booked')
+    .replace(
+      /available on ticketsolve\s+\d{1,2}\s+\w+\s*\(([^)]*)\)/gi,
+      (_, inner) => {
+        const other = String(inner)
+          .replace(/\bin-window\b/gi, '')
+          .replace(/\bno new dates released\b/gi, '')
+          .replace(/[;,\s]+/g, ' ')
+          .trim();
+        return other ? `Available. ${other.charAt(0).toUpperCase()}${other.slice(1)}` : 'Available';
+      },
+    )
+    .replace(/\ball other (.+?) sold out/gi, 'The other $1 are sold out')
     .replace(/\bbookable on \d{1,2}\s+[A-Za-z]+/gi, 'bookable')
     .replace(/\bon sale on \d{1,2}\s+[A-Za-z]+/gi, 'On sale')
     .replace(/\bon \d{1,2}\s+Dec(?=\s+(?:Sat|Sun|Mon|Tue|Wed|Thu|Fri)\b)/gi, '')
-    .replace(/^checked live on [^:]{0,90}:\s*/i, '');
+    .replace(/^checked live on [^:]{0,90}:\s*/i, '')
+    .replace(/\ball marked\s+(['"])([^'"]+)\1\s+but\s+bookable/gi, '$2, but bookable')
+    .replace(/\s+showing\b(?=\s*[.;,]|$)/gi, '')
+    .replace(/\b\d+\s+of\s+\d+\s+spaces\b/gi, 'spaces')
+    .replace(/\blimited,?\s+spaces\b/gi, 'Limited spaces');
 }
 
 /**
@@ -1096,7 +1241,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   }
 
   const name = firstString(raw.name, raw.title);
-  const { area, place } = locationOf(raw);
+  let { area, place } = locationOf(raw);
   const when = asString(raw.when);
   const whenShort = asString(raw.when_short);
   const whenLabel = firstString(raw.when_label, when, whenShort);
@@ -1177,6 +1322,12 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   if (resolved.dates.length === 0) warnings.push(`${label} has no dates.`);
   if (resolved.source === 'facts') warnings.push(`${label} dates were read from research notes.`);
 
+  const address = extractPostalAddress(`${asString(raw.facts)}\n${caveat}`);
+  let visitorCaveat = caveat;
+  if (address && !POSTCODE.test(place)) {
+    place = address;
+    visitorCaveat = dropPlaceLine(caveat, address);
+  }
   const event = {
     id,
     area,
@@ -1197,11 +1348,12 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
     booking,
     availability: publishedAvailability(raw.availability),
     blurb,
-    caveat,
+    caveat: visitorCaveat,
     url,
     tags: tags.tags,
   };
   if (raw.pick === true) event.pick = true;
+  if (raw.featured === true) event.featured = true;
   if (typeof tags.indoor === 'boolean') event.indoor = tags.indoor;
   const status = firstString(raw.availability_status, raw.sales_status);
   if (schemaAvailability(status)) event.availability_status = status.trim();
@@ -1327,6 +1479,8 @@ function sortByFirstDate(events, weekStart) {
   return events
     .map((event, index) => ({ event, index }))
     .sort((a, b) => {
+      const featured = featuredFirst(a.event, b.event);
+      if (featured) return featured;
       const aKey = a.event.dates?.[0] || weekStart;
       const bKey = b.event.dates?.[0] || weekStart;
       return aKey.localeCompare(bKey) || a.index - b.index;

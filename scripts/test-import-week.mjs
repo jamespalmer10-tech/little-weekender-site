@@ -11,6 +11,7 @@ import {
   ImportWeekError,
   cleanPublicAvailability,
   cleanPublicCaveat,
+  extractPostalAddress,
   importWeek as importWeekRaw,
   stripDatedCheckNotes,
 } from './import-week.mjs';
@@ -886,4 +887,97 @@ test('keeps an explicit irregular window and label, and still accepts a Monday w
   assert.equal(kept.week.meta.week_end, '2026-12-06');
   assert.equal(Object.hasOwn(kept.week.meta, 'label'), false);
   assert.deepEqual(kept.week.events.map((event) => event.id), archived.events.map((event) => event.id));
+});
+
+test('research notes stay out of the published caveat and availability', () => {
+  assert.equal(
+    cleanPublicAvailability('Open service; no booking listed (rechecked 17 Dec)'),
+    'Open service; no booking listed.',
+  );
+  assert.equal(
+    cleanPublicAvailability(
+      'DigiTickets calendars 17 Dec: Toddler Morning Fri 18 bookable; Christmas days Sat 19–Thu 24 all bookable (slot-level counts not shown)',
+    ),
+    'Toddler Morning Fri 18 bookable; Christmas days Sat 19–Thu 24 all bookable.',
+  );
+  assert.equal(
+    cleanPublicAvailability(
+      'Available on Ticketsolve 17 Dec (all other in-window Kids Go Free screenings sold out; no new dates released)',
+    ),
+    'Available. The other Kids Go Free screenings are sold out.',
+  );
+  assert.equal(
+    cleanPublicAvailability("Listed with 'Book now' on the official events listing 17 Dec; slot availability not visible"),
+    '',
+  );
+  assert.equal(cleanPublicAvailability('Limited, 12 of 20 spaces (17 Dec)'), 'Limited spaces.');
+  assert.equal(
+    cleanPublicAvailability(
+      'Booking system 17 Dec: Sat 19 – 11am and 4.30pm full, other slots 11.15am–6pm available (some with 1–6 left)',
+    ),
+    'Sat 19 – 11am and 4.30pm full, other slots 11.15am–6pm available.',
+  );
+  assert.equal(
+    cleanPublicCaveat('Event article URL could not be fetched (site returns 403 to the box), so the link is the official events listing.'),
+    '',
+  );
+  assert.equal(
+    cleanPublicCaveat("Price from the museum's own Facebook post (17 Nov): under-4s go free."),
+    'Under-4s go free.',
+  );
+  assert.equal(cleanPublicCaveat('Duration not stated.'), '');
+  assert.equal(cleanPublicCaveat("Status 'available'."), '');
+});
+
+test('quoted source text and phone numbers stay off the card', async () => {
+  const source =
+    "'Sunday 20th December 5pm Christmas Carol Service – Join us for our annual Town Christmas Carol Service, a glorious festival of lessons and carols.' Wymondham Abbey, Church Street, Wymondham NR18 0PH; 01953 605671. The Abbey does not take service offertories (donations welcome at giving stations).";
+  const cleaned = cleanPublicCaveat(source);
+  assert.equal(cleaned.includes('glorious festival'), false);
+  assert.equal(cleaned.includes('605671'), false);
+  assert.equal(cleaned.includes('offertories'), false);
+  assert.equal(cleaned.includes('donations welcome'), false);
+  assert.equal(extractPostalAddress(source), 'Wymondham Abbey, Church Street, Wymondham NR18 0PH');
+
+  const { week } = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'abbey-carols',
+        title: 'Town Christmas Carol Service, Wymondham Abbey',
+        town: 'Wymondham',
+        facts: source,
+        hook: 'Sing along at the Abbey.',
+      }),
+    ]),
+  );
+  const event = week.events[0];
+  assert.equal(event.place, 'Wymondham Abbey, Church Street, Wymondham NR18 0PH');
+  assert.equal(event.caveat, undefined);
+  assert.equal(JSON.stringify(event).includes('605671'), false);
+  assert.equal(JSON.stringify(event).includes('glorious festival'), false);
+  assert.equal(
+    cleanPublicCaveat("'Saturday 19th December 3pm Children's Christingle – A happy, fun service in aid of the Children's Society.'"),
+    '',
+  );
+});
+
+test('a featured event is kept and sorted ahead of an earlier day', async () => {
+  const { week } = await importWeek(
+    botWeek([
+      botEvent({ id: 'friday-fair', day: '2026-12-04', title: 'Friday fair', when: 'Fri 4 Dec', featured: false }),
+      botEvent({ id: 'sunday-carols', day: '2026-12-06', title: 'Sunday carols', when: 'Sun 6 Dec', featured: true, pick: true }),
+      botEvent({ id: 'saturday-trail', day: '2026-12-05', title: 'Saturday trail', when: 'Sat 5 Dec' }),
+    ]),
+  );
+  assert.deepEqual(
+    week.events.map((event) => event.id),
+    ['sunday-carols', 'friday-fair', 'saturday-trail'],
+  );
+  assert.equal(week.events[0].featured, true);
+  assert.equal(week.events[0].pick, true);
+  assert.equal(Object.hasOwn(week.events[1], 'featured'), false);
+  assert.equal(Object.hasOwn(week.events[2], 'featured'), false);
+  const again = await importWeek(week);
+  assert.equal(again.week.events[0].id, 'sunday-carols');
+  assert.equal(again.week.events[0].featured, true);
 });

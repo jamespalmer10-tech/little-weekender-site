@@ -485,6 +485,14 @@ main.column {
   box-shadow: var(--shadow);
 }
 
+.day--lead h3 {
+  border-bottom-color: var(--sun);
+}
+
+.event-card--lead {
+  box-shadow: 0 0 0 2px var(--ink), var(--shadow);
+}
+
 .event-card__media {
   margin: -1.1rem -1.1rem 0.55rem;
   aspect-ratio: 16 / 10;
@@ -1210,6 +1218,19 @@ html.events-wait .d-card {
   line-height: 1.25;
 }
 
+.d-card__pick {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.d-card--lead {
+  box-shadow: 0 0 0 2px var(--ink), var(--shadow);
+}
+
 .badges {
   display: flex;
   flex-wrap: wrap;
@@ -1557,6 +1578,18 @@ html.events-wait .d-card {
 @media (min-width: 40rem) {
   .card-grid {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .card-grid > .d-card--lead:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .card-grid > .d-card--lead:first-child .d-card__media {
+    aspect-ratio: 16 / 7;
+  }
+
+  .card-grid > .d-card--lead:first-child h3 {
+    font-size: 1.45rem;
   }
 }
 

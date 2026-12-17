@@ -7,9 +7,11 @@ interface Props {
   event: NewsletterEvent;
   /** First card on the homepage, where the photo can be the largest paint. */
   priority?: boolean;
+  /** The issue’s featured event, shown as the lead card. */
+  lead?: boolean;
 }
 
-const { event, priority = false } = Astro.props;
+const { event, priority = false, lead = false } = Astro.props;
 const photo = event.image;
 if (!photo?.src || !photo.alt) {
   throw new Error(`Event “${event.name}” is missing a local image with alt text.`);
@@ -24,8 +26,9 @@ const surface = brandSurface(event.tags);
 ---
 
 <article
-  class="d-card"
+  class:list={['d-card', lead && 'd-card--lead']}
   style={`--card:${surface.card};--accent:${surface.accent}`}
+  data-featured={lead ? 'true' : undefined}
   data-id={event.id}
   data-search={search}
   data-area={event.area_slug}
@@ -52,6 +55,7 @@ const surface = brandSurface(event.tags);
       />
     </div>
     <div class="d-card__body">
+      {lead && <p class="d-card__pick">Our pick</p>}
       <p class="d-card__meta">
         <span>{when}</span>
         {event.area_label && <span>{event.area_label}</span>}

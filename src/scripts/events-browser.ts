@@ -1,5 +1,6 @@
 import { distanceMiles, matchTown } from '../data/areas.ts';
 import { eventsSearchEvent, formatMiles, nearbyFallback } from '../lib/location-search.ts';
+import { featuredFirst } from '../lib/listing-order.ts';
 import { eventsThisWeek } from '../lib/week-range.ts';
 import { fillNearbyNote } from './nearby-note';
 import { trackUmami } from './umami';
@@ -161,7 +162,11 @@ function sortCards(cards: HTMLElement[], sort: string) {
   const ranked = [...cards].sort((a, b) => {
     if (sort === 'name') return (a.dataset.sortName ?? '').localeCompare(b.dataset.sortName ?? '');
     if (sort === 'price') return Number(a.dataset.sortPrice ?? 2) - Number(b.dataset.sortPrice ?? 2) || (a.dataset.sortName ?? '').localeCompare(b.dataset.sortName ?? '');
-    return (a.dataset.sortDate ?? '').localeCompare(b.dataset.sortDate ?? '') || (a.dataset.sortName ?? '').localeCompare(b.dataset.sortName ?? '');
+    const featured = featuredFirst(
+      { featured: a.dataset.featured === 'true' },
+      { featured: b.dataset.featured === 'true' },
+    );
+    return featured || (a.dataset.sortDate ?? '').localeCompare(b.dataset.sortDate ?? '') || (a.dataset.sortName ?? '').localeCompare(b.dataset.sortName ?? '');
   });
   for (const card of ranked) parent.append(card);
 }

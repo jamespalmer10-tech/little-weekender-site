@@ -345,6 +345,7 @@ const INTERNAL_SENTENCE = new RegExp(
     '\\bticket calendar\\b',
     '\\blive slot availability\\b',
     '\\bthe card says\\b',
+    '\\bcard says\\b',
     '\\bpage (?:said|says|notes|noted|showed|shows|lists|listed|confirms|confirmed)\\b',
     `\\b(?:checked|updated|update)\\s+\\d{1,2}\\s+(?:${CHECK_MONTH})\\b`,
     `\\(\\s*\\d{1,2}\\s+(?:${CHECK_MONTH})(?:\\s+\\d{4})?\\s*\\)`,
@@ -358,6 +359,7 @@ const INTERNAL_SENTENCE = new RegExp(
     '\\bto the box\\b',
     '\\bchild suitability\\b',
     '\\bnot described as\\b',
+    '\\boffertor(?:y|ies)\\b',
     '\\bmentioned on any\\b',
     '\\bno booking or charge mentioned\\b',
     "\\borganiser(?:'s|’s)? reply\\b",
@@ -496,8 +498,84 @@ function cleanSentence(sentence) {
   return kept.join(' ');
 }
 
+const PHONE_NUMBER = /\b(?:\+44\s?|0)\d(?:[\d\s()-]{8,14})\d\b/g;
+const POSTCODE = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/;
+
+/** Long quotations are source extracts. An apostrophe inside a word, as in Children's, is not a quote mark. */
+function stripSourceQuotes(text) {
+  const marks = "'‘’\"“”";
+  let out = '';
+  for (let index = 0; index < text.length; index += 1) {
+    const ch = text[index];
+    if (!marks.includes(ch)) {
+      out += ch;
+      continue;
+    }
+    const prev = text[index - 1] || '';
+    const next = text[index + 1] || '';
+    if (/[A-Za-z]/.test(prev) && /[A-Za-z]/.test(next)) {
+      out += ch;
+      continue;
+    }
+    let cursor = index + 1;
+    let content = '';
+    while (cursor < text.length) {
+      const current = text[cursor];
+      if (marks.includes(current)) {
+        const before = text[cursor - 1] || '';
+        const after = text[cursor + 1] || '';
+        if (/[A-Za-z]/.test(before) && /[A-Za-z]/.test(after)) {
+          content += current;
+          cursor += 1;
+          continue;
+        }
+        break;
+      }
+      content += current;
+      cursor += 1;
+    }
+    if (cursor < text.length && marks.includes(text[cursor]) && content.trim().length >= 24) {
+      out += ' ';
+      index = cursor;
+      continue;
+    }
+    out += ch;
+  }
+  return out.replace(/['‘’"“”]Book now['‘’"“”]/gi, ' ');
+}
+
+function stripPhoneNumbers(text) {
+  return text.replace(PHONE_NUMBER, ' ').replace(/\s+([,.;:])/g, '$1').replace(/;\s*(?=[.]|$)/g, '').replace(/\s{2,}/g, ' ');
+}
+
+/** A street address with a postcode, for the place line. */
+export function extractPostalAddress(text) {
+  const source = asString(text);
+  const match = source.match(POSTCODE);
+  if (!match || match.index == null) return '';
+  const before = source.slice(Math.max(0, match.index - 90), match.index);
+  const tail = (before.split(/['‘’"“”:(;.]/).pop() || '').replace(/^[\s,.-]+/, '').trim();
+  const line = `${tail} ${match[0]}`.replace(/\s+/g, ' ').trim();
+  if (!/,/.test(line) || line.length > 90 || line.length < 8 || !/^[A-Z0-9]/.test(line)) return '';
+  return line;
+}
+
+function dropPlaceLine(text, address) {
+  if (!text || !address) return text;
+  const key = address.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const kept = splitSentences(text).filter((sentence) => {
+    const bare = sentence.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!bare) return false;
+    if (bare === key) return false;
+    if (key.length > 12 && bare.includes(key) && bare.length < key.length + 12) return false;
+    return true;
+  });
+  if (kept.length === splitSentences(text).length) return text;
+  return finishPublicText(kept.join(' '));
+}
+
 function rewriteCaveatNotes(text) {
-  return text
+  return stripPhoneNumbers(stripSourceQuotes(text))
     .replace(
       /start time differs between listings \(([^)]+)\)(?:,\s*so\s+([^.?!]+))?\.?/gi,
       (_, times, so) =>
@@ -524,6 +602,8 @@ function bracketsBalanced(text) {
 function finishPublicText(text) {
   let value = text
     .replace(/\s+/g, ' ')
+    .replace(/^[,;:\s]+/, '')
+    .replace(/,\s*\./g, '.')
     .replace(/\s+([,.;:])/g, '$1')
     .replace(/\(\s*\)/g, '')
     .replace(/\s+/g, ' ')
@@ -1161,7 +1241,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   }
 
   const name = firstString(raw.name, raw.title);
-  const { area, place } = locationOf(raw);
+  let { area, place } = locationOf(raw);
   const when = asString(raw.when);
   const whenShort = asString(raw.when_short);
   const whenLabel = firstString(raw.when_label, when, whenShort);
@@ -1242,6 +1322,12 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
   if (resolved.dates.length === 0) warnings.push(`${label} has no dates.`);
   if (resolved.source === 'facts') warnings.push(`${label} dates were read from research notes.`);
 
+  const address = extractPostalAddress(`${asString(raw.facts)}\n${caveat}`);
+  let visitorCaveat = caveat;
+  if (address && !POSTCODE.test(place)) {
+    place = address;
+    visitorCaveat = dropPlaceLine(caveat, address);
+  }
   const event = {
     id,
     area,
@@ -1262,7 +1348,7 @@ function normaliseEvent(raw, index, listName, weekStart, weekEnd, warnings, erro
     booking,
     availability: publishedAvailability(raw.availability),
     blurb,
-    caveat,
+    caveat: visitorCaveat,
     url,
     tags: tags.tags,
   };

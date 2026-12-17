@@ -20,7 +20,7 @@ import { mainPriceAmount, readOptionalEventFields } from './event-jsonld.ts';
 import { assertMappedHubs } from './hub-guard.ts';
 import { isCurrentListing, mergeIsoDates, omitRemovedEvents, parseLooseDates, removedEventIds, slugify } from './published-events.ts';
 import { featuredFirst } from './listing-order.ts';
-import { addDays, formatWeekRange, placeEventDates, selectCurrentWeek } from './week-range.ts';
+import { addDays, formatWeekRange, placeEventDates, selectHomepageWeek } from './week-range.ts';
 
 export { addDays, formatWeekRange };
 
@@ -532,12 +532,14 @@ export function getWeeks(): NewsletterWeek[] {
 }
 
 /**
- * The issue whose window contains today in Europe/London.
- * A gap before the next file, with no week in between, shows that next issue.
- * If every issue is in the past, the latest file stays up.
+ * The homepage issue for today in Europe/London.
+ * A published issue that starts today or tomorrow is shown at build time,
+ * so a Thursday deploy shows the issue that starts on Friday.
+ * Further ahead, the window that contains today wins. A gap before the next
+ * file shows that next issue. If every issue is in the past, the latest stays up.
  */
 export function getCurrentWeek(now = new Date()): NewsletterWeek | null {
-  return selectCurrentWeek(getWeeks(), londonISODate(now));
+  return selectHomepageWeek(getWeeks(), londonISODate(now));
 }
 
 /** Events for the current week. Same list the homepage renders. */

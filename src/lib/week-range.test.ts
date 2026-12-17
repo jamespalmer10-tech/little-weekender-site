@@ -8,6 +8,7 @@ import {
   openingWeekendDates,
   placeEventDates,
   selectCurrentWeek,
+  selectHomepageWeek,
   type DatedWeek,
 } from './week-range.ts';
 
@@ -88,4 +89,19 @@ test('2026-12-11 is current across the gap after 2026-11-30, with no 2026-12-07 
   assert.equal(selectCurrentWeek(withLater, '2026-12-12')?.slug, '2026-12-11');
   assert.equal(selectCurrentWeek(withLater, '2026-12-18')?.slug, '2026-12-18');
   assert.equal(selectCurrentWeek([], '2026-12-11'), null);
+});
+
+test('a Thursday build shows the published issue that starts tomorrow', () => {
+  const published = [
+    ...withFirstThursday,
+    week('2026-12-18', '2026-12-18', '2026-12-22'),
+  ];
+  assert.equal(selectHomepageWeek(published, '2026-12-17')?.slug, '2026-12-18');
+  assert.equal(selectHomepageWeek(published, '2026-12-18')?.slug, '2026-12-18');
+  assert.equal(selectHomepageWeek(published, '2026-12-12')?.slug, '2026-12-11');
+  assert.equal(selectHomepageWeek(published, '2026-12-10')?.slug, '2026-12-11');
+  assert.equal(selectHomepageWeek(published, '2026-12-08')?.slug, '2026-12-11');
+  assert.equal(selectHomepageWeek(published, '2026-12-23')?.slug, '2026-12-18');
+  assert.equal(selectHomepageWeek([], '2026-12-17'), null);
+  assert.equal(selectCurrentWeek(published, '2026-12-17')?.slug, '2026-12-11');
 });

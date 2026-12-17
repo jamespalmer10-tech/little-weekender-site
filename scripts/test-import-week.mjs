@@ -11,6 +11,7 @@ import {
   ImportWeekError,
   cleanPublicAvailability,
   cleanPublicCaveat,
+  extractPostalAddress,
   importWeek as importWeekRaw,
   stripDatedCheckNotes,
 } from './import-week.mjs';
@@ -926,6 +927,38 @@ test('research notes stay out of the published caveat and availability', () => {
   );
   assert.equal(cleanPublicCaveat('Duration not stated.'), '');
   assert.equal(cleanPublicCaveat("Status 'available'."), '');
+});
+
+test('quoted source text and phone numbers stay off the card', async () => {
+  const source =
+    "'Sunday 20th December 5pm Christmas Carol Service – Join us for our annual Town Christmas Carol Service, a glorious festival of lessons and carols.' Wymondham Abbey, Church Street, Wymondham NR18 0PH; 01953 605671. The Abbey does not take service offertories (donations welcome at giving stations).";
+  const cleaned = cleanPublicCaveat(source);
+  assert.equal(cleaned.includes('glorious festival'), false);
+  assert.equal(cleaned.includes('605671'), false);
+  assert.equal(cleaned.includes('offertories'), false);
+  assert.equal(cleaned.includes('donations welcome'), false);
+  assert.equal(extractPostalAddress(source), 'Wymondham Abbey, Church Street, Wymondham NR18 0PH');
+
+  const { week } = await importWeek(
+    botWeek([
+      botEvent({
+        id: 'abbey-carols',
+        title: 'Town Christmas Carol Service, Wymondham Abbey',
+        town: 'Wymondham',
+        facts: source,
+        hook: 'Sing along at the Abbey.',
+      }),
+    ]),
+  );
+  const event = week.events[0];
+  assert.equal(event.place, 'Wymondham Abbey, Church Street, Wymondham NR18 0PH');
+  assert.equal(event.caveat, undefined);
+  assert.equal(JSON.stringify(event).includes('605671'), false);
+  assert.equal(JSON.stringify(event).includes('glorious festival'), false);
+  assert.equal(
+    cleanPublicCaveat("'Saturday 19th December 3pm Children's Christingle – A happy, fun service in aid of the Children's Society.'"),
+    '',
+  );
 });
 
 test('a featured event is kept and sorted ahead of an earlier day', async () => {

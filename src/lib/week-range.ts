@@ -153,3 +153,21 @@ export function selectCurrentWeek<T extends DatedWeek>(weeks: T[], today: string
   if (upcoming) return upcoming;
   return ordered[ordered.length - 1] ?? null;
 }
+
+/**
+ * Homepage issue at build time (Europe/London).
+ * A published file whose start is today or tomorrow is shown straight away,
+ * including a Thursday build for the issue that starts on Friday.
+ * If the newest file is further off than that, the usual rule applies:
+ * the window that contains today, the next issue in a gap, or the latest file.
+ */
+export function selectHomepageWeek<T extends DatedWeek>(weeks: T[], today: string): T | null {
+  if (!ISO_DATE.test(today)) return selectCurrentWeek(weeks, today);
+  const tomorrow = addDays(today, 1);
+  const ordered = [...weeks].sort(
+    (a, b) => a.meta.week_start.localeCompare(b.meta.week_start) || a.slug.localeCompare(b.slug),
+  );
+  const newest = [...ordered].reverse().find((week) => week.meta.week_start <= tomorrow);
+  if (newest && (newest.meta.week_start > today || today <= newest.meta.week_end)) return newest;
+  return selectCurrentWeek(weeks, today);
+}

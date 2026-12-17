@@ -5,6 +5,7 @@ import { resetRates } from '../../netlify/functions/_shared/http.ts';
 import leaderboard, { clearLeaderboardCache } from '../../netlify/functions/referral-leaderboard.ts';
 import status from '../../netlify/functions/referral-status.ts';
 import subscribe, { subscribeRateKey } from '../../netlify/functions/subscribe.ts';
+import { SIGNUP_RATE_LIMIT } from '../../netlify/functions/_shared/subscribe-rate.ts';
 import webhook from '../../netlify/functions/referral-webhook.ts';
 import { isValidReferralCode } from './referral.ts';
 
@@ -233,8 +234,18 @@ test('a single opt-in signup credits the referrer once', async () => {
   const instant = await webhook(
     new Request('https://preview.example.com/.netlify/functions/referral-webhook', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ email: 'instant@example.com', firstName: 'Ivy', ref: 'abcd2345', consent: true }),
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        origin: 'https://littleweekender.co.uk',
+      },
+      body: JSON.stringify({
+        email: 'instant@example.com',
+        firstName: 'Ivy',
+        ref: 'abcd2345',
+        consent: true,
+        loaded_at: String(Date.now() - 5_000),
+      }),
     }),
   );
   assert.equal(instant.status, 200);
@@ -344,8 +355,18 @@ test('signup honeypot and repeat posts do not credit, and the rate limit hides t
   const created = await subscribe(
     new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ EMAIL: 'friend@example.com', FIRSTNAME: 'Ned', consent: true, ref: 'abcd2345' }),
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        origin: 'https://littleweekender.co.uk',
+      },
+      body: JSON.stringify({
+        EMAIL: 'friend@example.com',
+        FIRSTNAME: 'Ned',
+        consent: true,
+        ref: 'abcd2345',
+        loaded_at: String(Date.now() - 5_000),
+      }),
     }),
     { ip: '203.0.113.21' },
   );
@@ -360,8 +381,17 @@ test('signup honeypot and repeat posts do not credit, and the rate limit hides t
   const repeat = await subscribe(
     new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ EMAIL: 'friend@example.com', consent: 'yes', REFERRED_BY: 'ABCD2345' }),
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        origin: 'https://littleweekender.co.uk',
+      },
+      body: JSON.stringify({
+        EMAIL: 'friend@example.com',
+        consent: 'yes',
+        REFERRED_BY: 'ABCD2345',
+        loaded_at: String(Date.now() - 5_000),
+      }),
     }),
     { ip: '203.0.113.22' },
   );
@@ -371,12 +401,20 @@ test('signup honeypot and repeat posts do not credit, and the rate limit hides t
   assert.equal(store.get('owner@example.com')?.attributes.REFERRAL_COUNT, 1);
 
   const ip = '198.51.100.8';
-  for (let i = 0; i < 10; i += 1) {
+  for (let i = 0; i < SIGNUP_RATE_LIMIT; i += 1) {
     const res = await subscribe(
       new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ EMAIL: `limit${i}@example.com`, consent: 'yes' }),
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json',
+          origin: 'https://littleweekender.co.uk',
+        },
+        body: JSON.stringify({
+          EMAIL: `limit${i}@example.com`,
+          consent: 'yes',
+          loaded_at: String(Date.now() - 5_000),
+        }),
       }),
       { ip },
     );
@@ -385,12 +423,21 @@ test('signup honeypot and repeat posts do not credit, and the rate limit hides t
   const blocked = await subscribe(
     new Request('https://littleweekender.co.uk/.netlify/functions/subscribe', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ EMAIL: 'limit-last@example.com', consent: 'yes' }),
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        origin: 'https://littleweekender.co.uk',
+      },
+      body: JSON.stringify({
+        EMAIL: 'limit-last@example.com',
+        consent: 'yes',
+        loaded_at: String(Date.now() - 5_000),
+      }),
     }),
     { ip },
   );
   assert.equal(blocked.status, 429);
+  assert.equal(store.has('limit-last@example.com'), false);
   const key = subscribeRateKey(ip);
   assert.equal(key.includes(ip), false);
   assert.equal(key.length, 64);
@@ -445,11 +492,18 @@ async function captureWarnings(run: () => Promise<void>): Promise<string[]> {
 }
 
 function postForm(fields: Record<string, string>): Promise<Response> {
+  const body = {
+    loaded_at: String(Date.now() - 5_000),
+    ...fields,
+  };
   return webhook(
     new Request('https://preview.example.com/.netlify/functions/referral-webhook', {
       method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams(fields),
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        origin: 'https://littleweekender.co.uk',
+      },
+      body: new URLSearchParams(body),
     }),
   );
 }

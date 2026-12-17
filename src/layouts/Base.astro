@@ -165,7 +165,20 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
       (function () {
         var THANKS = '/thank-you/';
         var GENERIC = 'We couldn’t subscribe that email just now. Please try again.';
+        // The server rejects a post under 2 seconds. Wait a little longer so a fast tap still gets through.
+        var MIN_MS = 3500;
+        var startedAt = Date.now();
         document.documentElement.setAttribute('data-signup-ready', '1');
+        stampForms();
+        window.addEventListener('pageshow', function (event) {
+          if (!event.persisted) return;
+          var field = document.querySelector('[data-signup-loaded]');
+          var age = field ? Date.now() - Number(field.value) : 0;
+          if (!field || !field.value || !(age >= 0) || age > 20 * 60 * 60 * 1000) {
+            startedAt = Date.now();
+            stampForms();
+          }
+        });
         document.addEventListener(
           'submit',
           function (event) {
@@ -183,43 +196,49 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
             }
             form.setAttribute('aria-busy', 'true');
             if (button) button.disabled = true;
-            var params = new URLSearchParams();
-            try {
-              new FormData(form).forEach(function (value, key) {
-                if (typeof value === 'string') params.append(key, value);
-              });
-            } catch (formError) {
-              fail(GENERIC);
-              return;
-            }
-            fetch(action, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/x-www-form-urlencoded',
-                Accept: 'application/json',
-              },
-              body: params.toString(),
-              credentials: 'omit',
-              mode: 'cors',
-            })
-              .then(function (res) {
-                return res.text().then(function (text) {
-                  var data = null;
-                  try {
-                    data = text && text.trim() ? JSON.parse(text) : null;
-                  } catch (parseError) {
-                    data = null;
-                  }
-                  if (res.ok && data && (data.ok === true || data.success === true)) {
-                    window.location.assign(thanksFor(data.code));
-                    return;
-                  }
-                  fail(safeMessage(data && (data.message || data.error)));
+            stampForms();
+            var waitMs = MIN_MS - (Date.now() - startedAt);
+            var send = function () {
+              var params = new URLSearchParams();
+              try {
+                new FormData(form).forEach(function (value, key) {
+                  if (typeof value === 'string') params.append(key, value);
                 });
+              } catch (formError) {
+                fail(GENERIC);
+                return;
+              }
+              fetch(action, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                  Accept: 'application/json',
+                },
+                body: params.toString(),
+                credentials: 'omit',
+                mode: 'cors',
               })
-              .catch(function () {
-                fail('We couldn’t reach the signup service. Check your connection and try again.');
-              });
+                .then(function (res) {
+                  return res.text().then(function (text) {
+                    var data = null;
+                    try {
+                      data = text && text.trim() ? JSON.parse(text) : null;
+                    } catch (parseError) {
+                      data = null;
+                    }
+                    if (res.ok && data && (data.ok === true || data.success === true)) {
+                      window.location.assign(thanksFor(data.code));
+                      return;
+                    }
+                    fail(safeMessage(data && (data.message || data.error)));
+                  });
+                })
+                .catch(function () {
+                  fail('We couldn’t reach the signup service. Check your connection and try again.');
+                });
+            };
+            if (waitMs > 0) setTimeout(send, waitMs);
+            else send();
             function fail(message) {
               form.removeAttribute('aria-busy');
               if (button) button.disabled = false;
@@ -230,6 +249,13 @@ const bingVerification = verification(import.meta.env.PUBLIC_BING_SITE_VERIFICAT
           },
           true,
         );
+        function stampForms() {
+          var forms = document.querySelectorAll('form[data-signup-location]');
+          for (var i = 0; i < forms.length; i++) {
+            var field = forms[i].querySelector('[data-signup-loaded]');
+            if (field) field.value = String(startedAt);
+          }
+        }
         function thanksFor(code) {
           var value = String(code || '').trim().toUpperCase();
           if (!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{7,8}$/.test(value)) return THANKS;

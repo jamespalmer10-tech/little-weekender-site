@@ -1,16 +1,8 @@
 import { escapeHtml, referralUrl } from '../../src/lib/referral.ts';
+import { evaluateSignup } from '../../src/lib/subscribe-guard.ts';
 import { BrevoError, processConfirmedContact, subscribeContact } from './_shared/brevo.ts';
-import {
-  clientIp,
-  demo,
-  hasApiKey,
-  json,
-  rateLimited,
-  readEnv,
-  redirect,
-  secretsMatch,
-  upstream,
-} from './_shared/http.ts';
+import { clientIp, demo, hasApiKey, json, readEnv, redirect, secretsMatch, upstream } from './_shared/http.ts';
+import { openSubscribeRateStore, signupRateLimited, subscribeRateKey } from './_shared/subscribe-rate.ts';
 
 export const config = {
   method: ['POST'],
@@ -18,6 +10,7 @@ export const config = {
 
 interface FunctionContext {
   ip?: string;
+  deploy?: { context?: string };
 }
 
 export default async function handler(req: Request, context?: FunctionContext): Promise<Response> {
@@ -54,11 +47,7 @@ export default async function handler(req: Request, context?: FunctionContext): 
       return json({ ok: true, credited: result.credited, reason: result.reason });
     }
 
-    if (rateLimited(`proxy:${clientIp(req, context)}`, 8, 10 * 60 * 1000)) {
-      const message = 'Too many requests. Please wait a minute and try again.';
-      return html ? htmlMessage(message, 429) : json({ ok: false, error: message }, 429);
-    }
-    return await handleSubscribe(req, record, html);
+    return await handleSubscribe(req, record, html, context);
   } catch (error) {
     if (error instanceof BrevoError) {
       console.error(`referral webhook upstream (${error.status})`);
@@ -128,19 +117,34 @@ async function handleEvent(body: Record<string, unknown>): Promise<{ credited: b
   return processConfirmedContact(email, { eventName, eventListIds: eventListIds(body) });
 }
 
-async function handleSubscribe(req: Request, body: Record<string, unknown>, html: boolean): Promise<Response> {
-  const email = stringField(body, ['EMAIL', 'email', 'Email']).toLowerCase();
-  if (!isPlausibleEmail(email)) {
-    const message = 'Enter a valid email address.';
-    return html ? htmlMessage(message, 400) : json({ ok: false, error: message }, 400);
+async function handleSubscribe(
+  req: Request,
+  body: Record<string, unknown>,
+  html: boolean,
+  context?: FunctionContext,
+): Promise<Response> {
+  const decision = evaluateSignup({
+    body,
+    origin: req.headers.get('origin'),
+    referer: req.headers.get('referer'),
+  });
+  if (decision.action === 'silent') {
+    if (!html) return json({ ok: true });
+    return redirect(new URL('/thank-you/', new URL(req.url).origin).toString());
   }
-  if (!hasConsent(body)) {
-    const message = 'Tick the box to get the weekly email.';
-    return html ? htmlMessage(message, 400) : json({ ok: false, error: message }, 400);
+  if (decision.action === 'reject') {
+    return html ? htmlMessage(decision.error, decision.status) : json({ ok: false, error: decision.error }, decision.status);
   }
+
+  const store = await openSubscribeRateStore(context?.deploy?.context);
+  if (await signupRateLimited(subscribeRateKey(clientIp(req, context)), store)) {
+    const message = 'Please wait a while and try again.';
+    return html ? htmlMessage(message, 429) : json({ ok: false, error: message }, 429);
+  }
+
   const result = await subscribeContact({
-    email,
-    firstName: stringField(body, ['FIRSTNAME', 'firstName', 'firstname']),
+    email: decision.email,
+    firstName: decision.firstName,
     referredBy: stringField(body, ['REFERRED_BY', 'ref', 'referredBy']),
     origin: new URL(req.url).origin,
   });
@@ -189,11 +193,6 @@ function stringField(body: Record<string, unknown>, keys: string[]): string {
     if (typeof value === 'string' && value.trim()) return value.trim();
   }
   return '';
-}
-
-function hasConsent(body: Record<string, unknown>): boolean {
-  const value = body.consent ?? body.CONSENT ?? body.optIn;
-  return value === true || value === 'yes' || value === 'on' || value === '1' || value === 'true';
 }
 
 function isPlausibleEmail(email: string): boolean {

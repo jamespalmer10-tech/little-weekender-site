@@ -57,6 +57,24 @@ export function openingWeekendDates(weekStart: string): string[] {
   return [weekStart, addDays(weekStart, 1), addDays(weekStart, 2)];
 }
 
+/**
+ * Friday–Sunday dates that fall inside an issue window.
+ * A Wednesday-start festive issue still has its first Friday inside the window.
+ */
+export function weekendDatesInWindow(weekStart: string, weekEnd: string): string[] {
+  if (!ISO_DATE.test(weekStart) || !ISO_DATE.test(weekEnd) || weekEnd < weekStart) return [];
+  const dates: string[] = [];
+  let cursor = weekStart;
+  let guard = 0;
+  while (cursor <= weekEnd && guard < 400) {
+    const day = weekdayIndex(cursor);
+    if (day === 5 || day === 6 || day === 0) dates.push(cursor);
+    cursor = addDays(cursor, 1);
+    guard += 1;
+  }
+  return dates;
+}
+
 function isWeekendDate(iso: string): boolean {
   const day = weekdayIndex(iso);
   return day === 5 || day === 6 || day === 0;

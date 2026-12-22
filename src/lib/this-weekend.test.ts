@@ -41,3 +41,25 @@ test('a Friday still lists every remaining weekend day an event runs', () => {
     ],
   );
 });
+
+test('a Tuesday festive publish lists the issue’s coming Friday to Sunday', () => {
+  const festive = { week_start: '2026-12-23', week_end: '2027-01-07' };
+  assert.deepEqual(weekendDates('2026-12-22', festive), ['2026-12-25', '2026-12-26', '2026-12-27']);
+  assert.deepEqual(weekendDates('2026-12-23', festive), ['2026-12-25', '2026-12-26', '2026-12-27']);
+  const grouped = groupWeekendEvents(
+    '2026-12-22',
+    [
+      { id: 'christmas-eve', dates: ['2026-12-24'] },
+      { id: 'boxing-day', dates: ['2026-12-26'] },
+    ],
+    festive,
+  );
+  assert.deepEqual(
+    grouped.map((day) => ({ date: day.date, ids: day.events.map((event) => event.id) })),
+    [
+      { date: '2026-12-25', ids: [] },
+      { date: '2026-12-26', ids: ['boxing-day'] },
+      { date: '2026-12-27', ids: [] },
+    ],
+  );
+});

@@ -147,7 +147,7 @@ test('maps the 30 Nov 2026 newsletter export and strips internal fields', async 
   assert.equal(woolly.booking, 'No booking needed');
   assert.equal(woolly.url, raw.events[0].url);
   assert.deepEqual(woolly.dates, WEEK);
-  assert.equal(woolly.image.src, '/event-images/blickling-woolly.webp');
+  assert.equal(woolly.image.src, '/event-images/blickling-woolly-2026-11-30.webp');
   assert.equal(Object.hasOwn(woolly.image, 'url'), false);
   assert.equal(woolly.image.alt, raw.events[0].img.alt);
   assert.equal(woolly.image.credit, 'Photo: Philip Halling / CC BY-SA 2.0');
@@ -644,13 +644,13 @@ test('requires a local image: valid photo, missing url, missing alt, failed down
       }),
     ]),
   );
-  assert.equal(valid.week.events[0].image.src, '/event-images/picnic.webp');
+  assert.equal(valid.week.events[0].image.src, '/event-images/picnic-2026-11-30.webp');
   assert.equal(valid.week.events[0].image.alt, 'Children at a picnic on the green');
   assert.equal(valid.week.events[0].image.credit, 'Photo: Ada Lovelace / CC BY 4.0');
   assert.equal(valid.week.events[0].image.width, 24);
   assert.equal(valid.week.events[0].image.height, 16);
   assert.equal(Object.hasOwn(valid.week.events[0].image, 'url'), false);
-  assert.equal(valid.images[0].filename, 'picnic.webp');
+  assert.equal(valid.images[0].filename, 'picnic-2026-11-30.webp');
   assert.equal(valid.images[0].bytes.slice(0, 4).toString('ascii'), 'RIFF');
   assert.equal(JSON.stringify(valid.week).includes('example.com/picnic'), false);
 
@@ -734,7 +734,7 @@ test('the CLI writes a local WebP and exits non-zero on bad input', async () => 
   const server = await listen(tinyPng);
   const port = server.address().port;
   const photo = `http://127.0.0.1:${port}/photo.png`;
-  const imageFile = path.join(root, 'public/event-images/cli-picnic.webp');
+  const imageFile = path.join(root, 'public/event-images/cli-picnic-2026-11-30.webp');
   try {
     const out = path.join(dir, 'week.json');
     const payload = botWeek([
@@ -757,7 +757,7 @@ test('the CLI writes a local WebP and exits non-zero on bad input', async () => 
     const parsed = JSON.parse(text);
     const imported = await importWeekRaw(payload);
     assert.deepEqual(parsed, imported.week);
-    assert.equal(parsed.events[0].image.src, '/event-images/cli-picnic.webp');
+    assert.equal(parsed.events[0].image.src, '/event-images/cli-picnic-2026-11-30.webp');
     assert.equal(parsed.events[0].image.alt, 'A picnic on the green');
     assert.equal(Object.hasOwn(parsed.events[0].image, 'url'), false);
     assert.equal(text.includes(photo), false);
@@ -814,7 +814,9 @@ test('the CLI writes a local WebP and exits non-zero on bad input', async () => 
   } finally {
     server.close();
     fs.rmSync(imageFile, { force: true });
+    fs.rmSync(path.join(root, 'public/event-images/cli-picnic-2026-11-30.webp'), { force: true });
     fs.rmSync(path.join(root, 'public/event-images/cli-picnic.webp'), { force: true });
+    fs.rmSync(path.join(root, 'public/event-images/test-event-2026-11-30.webp'), { force: true });
     fs.rmSync(path.join(root, 'public/event-images/test-event.webp'), { force: true });
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -973,6 +975,10 @@ test('quoted source text and phone numbers stay off the card', async () => {
   assert.equal(
     cleanPublicCaveat("'Saturday 19th December 3pm Children's Christingle – A happy, fun service in aid of the Children's Society.'"),
     '',
+  );
+  assert.equal(
+    cleanPublicCaveat("Added 21 Dec at James's request for 2 more free events. Some clues are inside shops."),
+    'Some clues are inside shops.',
   );
 });
 

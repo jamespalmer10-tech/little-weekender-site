@@ -88,6 +88,14 @@ export const VENUES: readonly Venue[] = [
     aliases: ['sea life great yarmouth', 'sealife great yarmouth', 'marine parade'],
   },
   {
+    id: 'time-and-tide',
+    name: 'Time and Tide Museum',
+    town: 'Great Yarmouth',
+    lat: 52.6017,
+    lng: 1.7313,
+    aliases: ['time and tide museum', 'time and tide', 'blackfriars road'],
+  },
+  {
     id: 'sheringham',
     name: 'Sheringham town centre',
     town: 'Sheringham',

@@ -4,10 +4,11 @@ import DiscoveryCard from '../components/DiscoveryCard.astro';
 import LocationSearch from '../components/LocationSearch.astro';
 import SignupSection from '../components/SignupSection.astro';
 import { eventsToDayOuts, guidesToDayOuts } from '../lib/day-outs';
-import { formatWeekRange, getCurrentWeek, getHomepageEvents, getUpcomingEvents } from '../lib/weeks';
+import { formatWeekRange, getCurrentWeek, getHomepageDailyEvents, getHomepageEvents, getUpcomingEvents } from '../lib/weeks';
 
 const week = getCurrentWeek();
 const events = getHomepageEvents();
+const dailyEvents = getHomepageDailyEvents();
 const dayOuts = [...eventsToDayOuts(getUpcomingEvents()), ...guidesToDayOuts()];
 const description =
   'The best family days out and events in Norfolk for children aged 0–10, picked every week. Free weekly email.';
@@ -89,6 +90,25 @@ const chips = [
       )
     }
   </section>
+
+  {
+    dailyEvents.length > 0 && (
+      <section class="week-block" aria-labelledby="daily-additions-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="daily-additions-heading">More upcoming events</h2>
+            <p class="daterange">Added since the weekly list</p>
+          </div>
+          <a href="/events/">All upcoming events</a>
+        </div>
+        <div class="card-grid">
+          {dailyEvents.map((event) => (
+            <DiscoveryCard event={event} />
+          ))}
+        </div>
+      </section>
+    )
+  }
 
   <SignupSection location="home" />
 </Base>

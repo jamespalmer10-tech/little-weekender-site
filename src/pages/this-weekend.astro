@@ -5,11 +5,12 @@ import SignupSection from '../components/SignupSection.astro';
 import Base from '../layouts/Base.astro';
 import { areaIndex } from '../data/area-hubs';
 import { groupWeekendEvents, weekendDates } from '../lib/this-weekend';
-import { formatDay, getUpcomingEvents, londonISODate } from '../lib/weeks';
+import { formatDay, getCurrentWeek, getUpcomingEvents, londonISODate } from '../lib/weeks';
 
 const today = londonISODate();
-const weekend = weekendDates(today);
-const days = groupWeekendEvents(today, getUpcomingEvents()).map((day) => ({
+const week = getCurrentWeek();
+const weekend = weekendDates(today, week?.meta);
+const days = groupWeekendEvents(today, getUpcomingEvents(), week?.meta).map((day) => ({
   ...day,
   label: formatDay(day.date),
 }));

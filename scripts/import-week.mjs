@@ -577,6 +577,7 @@ function dropPlaceLine(text, address) {
 
 function rewriteCaveatNotes(text) {
   return stripPhoneNumbers(stripSourceQuotes(text))
+    .replace(/\bAdded\s+\d{1,2}\s+\w+\s+at\s+James(?:\s+Palmer)?['’]s request[^.]*\.\s*/gi, '')
     .replace(
       /start time differs between listings \(([^)]+)\)(?:,\s*so\s+([^.?!]+))?\.?/gi,
       (_, times, so) =>
@@ -1111,8 +1112,9 @@ function composeCredit(credit, author, licence) {
   return '';
 }
 
-function imageFilename(id) {
-  return `${slugify(id)}.webp`;
+function imageFilename(id, weekStart) {
+  const slug = slugify(id);
+  return weekStart ? `${slug}-${weekStart}.webp` : `${slug}.webp`;
 }
 
 /** Remote image_url / image.url / img.url, or an image that is already local. */
@@ -1538,6 +1540,7 @@ function imageGap(label, picture, allowMissingImages) {
 
 async function attachImages(items, listName, warnings, options) {
   const allowMissingImages = Boolean(options.allowMissingImages);
+  const weekStart = asString(options.weekStart);
   const plan = [];
   const gaps = [];
   const errors = [];
@@ -1578,7 +1581,7 @@ async function attachImages(items, listName, warnings, options) {
       }
       try {
         const webp = await downloadEventImage(item.picture.remote, options.fetchImage);
-        const filename = imageFilename(item.event.id);
+        const filename = imageFilename(item.event.id, weekStart);
         return {
           event: {
             ...item.event,
@@ -1664,8 +1667,9 @@ export async function importWeek(input, options = {}) {
   }
   const featured = deduped.events.map((event, index) => ({ event, picture: events[index].picture }));
   const extras = deduped.also_this_week.map((event, index) => ({ event, picture: also[index].picture }));
-  const featuredImages = await attachImages(featured, 'events', warnings, options);
-  const extraImages = await attachImages(extras, 'also_this_week', warnings, options);
+  const imageOptions = { ...options, weekStart: meta.week_start };
+  const featuredImages = await attachImages(featured, 'events', warnings, imageOptions);
+  const extraImages = await attachImages(extras, 'also_this_week', warnings, imageOptions);
   const imageErrors = [...featuredImages.errors, ...extraImages.errors];
   if (imageErrors.length > 0) {
     throw new ImportWeekError(imageErrors.length === 1 ? imageErrors[0] : `Invalid week file:\n${imageErrors.map((error) => `- ${error}`).join('\n')}`);

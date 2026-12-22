@@ -7,6 +7,7 @@ import {
   isMondaySundayWeek,
   openingWeekendDates,
   placeEventDates,
+  weekendDatesInWindow,
   selectCurrentWeek,
   selectHomepageWeek,
   type DatedWeek,
@@ -74,6 +75,11 @@ test('weekday-only spans stay off the All week block and the weekend leads a Fri
   assert.deepEqual(openingWeekendDates('2026-12-11'), ['2026-12-11', '2026-12-12', '2026-12-13']);
   assert.deepEqual(openingWeekendDates('2026-11-30'), []);
   assert.equal(openingWeekendDates('2026-12-11').includes('2026-12-14'), false);
+  assert.deepEqual(weekendDatesInWindow('2026-12-23', '2027-01-07').slice(0, 3), [
+    '2026-12-25',
+    '2026-12-26',
+    '2026-12-27',
+  ]);
 });
 
 test('2026-12-11 is current across the gap after 2026-11-30, with no 2026-12-07 issue', () => {
@@ -104,4 +110,16 @@ test('a Thursday build shows the published issue that starts tomorrow', () => {
   assert.equal(selectHomepageWeek(published, '2026-12-23')?.slug, '2026-12-18');
   assert.equal(selectHomepageWeek([], '2026-12-17'), null);
   assert.equal(selectCurrentWeek(published, '2026-12-17')?.slug, '2026-12-11');
+});
+
+test('a Tuesday build shows a published issue that starts tomorrow', () => {
+  const published = [
+    ...withFirstThursday,
+    week('2026-12-18', '2026-12-18', '2026-12-22'),
+    week('2026-12-23', '2026-12-23', '2027-01-07'),
+  ];
+  assert.equal(selectHomepageWeek(published, '2026-12-21')?.slug, '2026-12-18');
+  assert.equal(selectHomepageWeek(published, '2026-12-22')?.slug, '2026-12-23');
+  assert.equal(selectHomepageWeek(published, '2026-12-23')?.slug, '2026-12-23');
+  assert.equal(selectCurrentWeek(published, '2026-12-22')?.slug, '2026-12-18');
 });

@@ -181,7 +181,6 @@ test('15 Dec 2026 keeps ended events off current lists and on the published set'
     'pensthorpe-pole',
     'mini-athletics-santa-fun-run',
     'holkham-christmas-market',
-    'garage-my-first-panto',
     'eaton-park-tunnel-of-lights',
     'cnam-santa',
     'lynn-museum-medieval-christmas',
@@ -192,7 +191,6 @@ test('15 Dec 2026 keeps ended events off current lists and on the published set'
     'holkham-carols',
     'mon-father-christmas',
     'norwich-castle-family-saturday',
-    'sealife-elf-on-the-shelf',
     'blicklings-woolly-winter-adventure-first-late-openings',
     'more-town-switch-ons',
   ];
@@ -206,9 +204,9 @@ test('15 Dec 2026 keeps ended events off current lists and on the published set'
     assert.equal(homepage.has(id), true, id);
   }
 
-  // These run again in the 18 Dec issue, so the page is not ended on 15 Dec.
-  // That week's own dates are still in the future, and the 11 Dec homepage does not list them.
-  for (const id of ['bressingham-christmas', 'fairhaven-lights']) {
+  // These run again in a later issue, so the page is not ended on 15 Dec.
+  // That later week's own dates are still in the future, and the 11 Dec homepage does not list them.
+  for (const id of ['bressingham-christmas', 'fairhaven-lights', 'garage-my-first-panto', 'sealife-elf-on-the-shelf']) {
     assert.equal(ended.has(id), false, id);
     assert.equal(listed.has(id), true, id);
     assert.equal(homepage.has(id), false, id);
@@ -219,7 +217,7 @@ test('15 Dec 2026 keeps ended events off current lists and on the published set'
   assert.equal(homepage.has('snow-queen-norwich-playhouse'), false);
 
   assert.equal(ended.size, mustEnd.length);
-  assert.equal(dates.size, mustEnd.length + 14);
+  assert.equal(dates.size, mustEnd.length + 24);
   for (const row of occurrences) assert.equal(dates.has(row.id), true, row.id);
 });
 

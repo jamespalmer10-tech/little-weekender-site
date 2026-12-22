@@ -143,8 +143,8 @@ test('every dated event JSON-LD has an end date, a place, and a GBP offer', () =
   assert.equal(validFrom, 0);
   assert.equal(performer, 0);
   assert.ok(inStock > 0, 'at least one upcoming event should be InStock');
-  assert.equal(price, 33);
-  assert.equal(dated.length, 37);
+  assert.equal(price, 46);
+  assert.equal(dated.length, 50);
   assert.equal(undated.length, 2);
 });
 
@@ -160,7 +160,7 @@ test('prices come only from a free tier or a real amount in the price field', ()
   assert.equal(priceOf('luminate-sandringham'), 15.95);
   assert.equal(priceOf('fairhaven-lights-walk'), 5.95);
   assert.equal(priceOf('norwich-castle-family-saturday'), 13.05);
-  assert.equal(priceOf('sealife-elf-on-the-shelf'), 8.5);
+  assert.equal(priceOf('sealife-elf-on-the-shelf'), 16);
   assert.equal(priceOf('blickling-woolly'), undefined);
   assert.equal(priceOf('banham-wonderland'), undefined);
   assert.equal(priceOf('sealife-santa'), undefined);
@@ -472,6 +472,7 @@ test('the Christmas guide links to the events it can describe', () => {
     'klce-sleeping-beauty',
     'luminate-sandringham',
     'mon-father-christmas',
+    'norwich-peter-pan',
     'pensthorpe-pole',
     'sealife-santa',
   ]);

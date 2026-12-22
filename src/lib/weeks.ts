@@ -9,10 +9,14 @@
  * Old week files stay in the repo. getPublishedEvents() is every event
  * those files have ever listed, so /events/<id>/ is not deleted when the
  * week ends. Listings use getUpcomingEvents() and getHomepageEvents().
+ * Daily additions live in src/data/daily-events.json, separate from the
+ * weekly newsletter issues. They appear on upcoming listings and keep
+ * their own event pages, and they stay off archive issue pages.
  * Ids in src/data/removed-events.json are left out of weeks, listings,
  * and pages, including when a later week file names them again.
  */
 
+import dailyRaw from '../data/daily-events.json';
 import removedRaw from '../data/removed-events.json';
 import retainedRaw from '../data/retained-events.json';
 import { resolveEventCoords } from './coords.ts';
@@ -577,10 +581,29 @@ export function getHomepageEvents(now = new Date()): NewsletterEvent[] {
   return events;
 }
 
+function absorbUpcoming(
+  byId: Map<string, NewsletterEvent>,
+  event: NewsletterEvent,
+  today: string,
+  weekEnd?: string,
+): void {
+  if (!isCurrentListing(event.dates, today, weekEnd)) return;
+  const dates = event.dates.filter((date) => date >= today).sort();
+  const next = { ...event, dates: dates.length > 0 ? dates : event.dates };
+  const existing = byId.get(event.id);
+  if (!existing) {
+    byId.set(event.id, next);
+    return;
+  }
+  const merged = [...new Set([...existing.dates, ...next.dates])].filter((date) => date >= today).sort();
+  byId.set(event.id, { ...next, dates: merged.length > 0 ? merged : next.dates });
+}
+
 /**
- * Every event still to come, from every week file. Same id keeps one record
- * and the union of upcoming dates. Past dates are dropped here, at build time.
- * Retained events are not listed: they were taken out of the issue on purpose.
+ * Every event still to come, from every week file and from daily additions.
+ * Same id keeps one record and the union of upcoming dates. Past dates are
+ * dropped here, at build time. Retained events are not listed: they were
+ * taken out of the issue on purpose.
  */
 export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
   const today = londonISODate(now);
@@ -588,17 +611,17 @@ export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
 
   for (const week of getWeeks()) {
     for (const event of [...week.events, ...week.also_this_week]) {
-      if (!isCurrentListing(event.dates, today, week.meta.week_end)) continue;
-      const dates = event.dates.filter((date) => date >= today).sort();
-      const next = { ...event, dates: dates.length > 0 ? dates : event.dates };
-      const existing = byId.get(event.id);
-      if (!existing) {
-        byId.set(event.id, next);
-        continue;
-      }
-      const merged = [...new Set([...existing.dates, ...next.dates])].filter((date) => date >= today).sort();
-      byId.set(event.id, { ...next, dates: merged.length > 0 ? merged : next.dates });
+      absorbUpcoming(byId, event, today, week.meta.week_end);
     }
+  }
+
+  for (const event of loadDailyEvents()) {
+    const existing = byId.get(event.id);
+    if (existing) {
+      absorbUpcoming(byId, { ...event, ...existing, dates: event.dates }, today);
+      continue;
+    }
+    absorbUpcoming(byId, event, today);
   }
 
   const upcoming = [...byId.values()].sort(
@@ -608,6 +631,22 @@ export function getUpcomingEvents(now = new Date()): NewsletterEvent[] {
   assertCoordinates(upcoming, 'Current events');
   assertMappedHubs(upcoming, 'Current events');
   return upcoming;
+}
+
+/** Daily additions that have not ended. Kept off the weekly homepage issue. */
+export function getHomepageDailyEvents(now = new Date()): NewsletterEvent[] {
+  const today = londonISODate(now);
+  const weekIds = new Set(getHomepageEvents(now).map((event) => event.id));
+  const events = loadDailyEvents()
+    .filter((event) => isCurrentListing(event.dates, today) && !weekIds.has(event.id))
+    .map((event) => {
+      const dates = event.dates.filter((date) => date >= today).sort();
+      return { ...event, dates: dates.length > 0 ? dates : event.dates };
+    })
+    .sort((a, b) => (a.dates[0] ?? '9999').localeCompare(b.dates[0] ?? '9999') || a.name.localeCompare(b.name));
+  assertCoordinates(events, 'Daily additions');
+  assertMappedHubs(events, 'Daily additions');
+  return events;
 }
 
 export function getUpcomingEvent(id: string, now = new Date()): NewsletterEvent | undefined {
@@ -628,12 +667,23 @@ function loadRetainedEvents(): NewsletterEvent[] {
   );
 }
 
+function loadDailyEvents(): NewsletterEvent[] {
+  const rows = Array.isArray(dailyRaw) ? dailyRaw : [];
+  return omitRemovedEvents(
+    rows
+      .map((item, index) => normalizeEvent(item, index))
+      .filter((item): item is NewsletterEvent => item !== null),
+    removedIds(),
+  );
+}
+
 /**
  * Every published event, oldest week first, one record per id.
  * Dates are the union of every week that listed it. A newer week wins
- * the other fields. retained-events.json can keep an event whose week
- * file was deleted. removed-events.json is applied first, so a removed
- * id is not published from either source.
+ * the other fields. daily-events.json adds listings that were never in
+ * an issue. retained-events.json can keep an event whose week file was
+ * deleted. removed-events.json is applied first, so a removed id is not
+ * published from either source.
  */
 export function getPublishedEvents(): NewsletterEvent[] {
   const byId = new Map<string, NewsletterEvent>();
@@ -656,6 +706,22 @@ export function getPublishedEvents(): NewsletterEvent[] {
 
   for (const week of getWeeks()) {
     for (const event of [...week.events, ...week.also_this_week]) absorbWeek(event);
+  }
+
+  for (const event of loadDailyEvents()) {
+    const existing = byId.get(event.id);
+    if (!existing) {
+      byId.set(event.id, event);
+      continue;
+    }
+    byId.set(event.id, {
+      ...existing,
+      dates: mergeIsoDates(existing.dates, event.dates),
+      image: existing.image ?? event.image,
+      url: existing.url || event.url,
+      blurb: existing.blurb || event.blurb,
+      caveat: existing.caveat || event.caveat,
+    });
   }
 
   for (const event of loadRetainedEvents()) {

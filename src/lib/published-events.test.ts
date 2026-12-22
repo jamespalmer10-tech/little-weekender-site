@@ -221,6 +221,51 @@ test('15 Dec 2026 keeps ended events off current lists and on the published set'
   for (const row of occurrences) assert.equal(dates.has(row.id), true, row.id);
 });
 
+test('daily additions stay off the festive issue and keep upcoming listings', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    name?: string;
+    dates?: string[];
+    image?: { src?: string; alt?: string; credit?: string };
+    url?: string;
+  }[];
+  assert.equal(daily.length, 2);
+  const ids = daily.map((event) => event.id);
+  assert.deepEqual(ids, [
+    'museum-of-norwich-make-room-for-christmas',
+    'time-and-tide-wheelie-sparkly-winter',
+  ]);
+
+  const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
+    events?: { id?: string; featured?: boolean }[];
+  };
+  const festiveIds = new Set((festive.events ?? []).map((event) => event.id));
+  assert.equal(festiveIds.has('bressingham-christmas'), true);
+  assert.equal((festive.events ?? []).some((event) => event.featured === true && event.id === 'bressingham-christmas'), true);
+  for (const id of ids) {
+    assert.equal(festiveIds.has(id), false, `${id} should stay out of the festive issue`);
+  }
+
+  const today = '2026-12-22';
+  for (const event of daily) {
+    const dates = event.dates ?? [];
+    assert.equal(isCurrentListing(dates, today), true, event.id);
+    assert.equal(eventHasEnded(dates, today), false, event.id);
+    const last = dates[dates.length - 1] ?? '';
+    assert.equal(eventHasEnded(dates, last), false, event.id);
+    const endedOn = last === '2027-01-03' ? '2027-01-04' : last === '2027-01-02' ? '2027-01-03' : '';
+    assert.ok(endedOn, `${event.id} last date ${last}`);
+    assert.equal(eventHasEnded(dates, endedOn), true, event.id);
+    assert.equal(isCurrentListing(dates, endedOn), false, event.id);
+    assert.match(event.image?.src ?? '', /^\/event-images\/[a-z0-9-]+\.webp$/);
+    assert.ok(event.image?.alt);
+    assert.ok(event.image?.credit);
+    assert.equal(existsSync(path.join(root, 'public', (event.image?.src ?? '').replace(/^\//, ''))), true);
+    assert.match(event.url ?? '', /^https:\/\/www\.museums\.norfolk\.gov\.uk\/article\//);
+    assert.equal(/facebook/i.test(JSON.stringify(event)), false);
+  }
+});
+
 test('a removed event stays out when a later week lists it again', () => {
   const removedFile = JSON.parse(readFileSync(path.join(root, 'src/data/removed-events.json'), 'utf8')) as {
     id: string;

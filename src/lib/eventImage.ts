@@ -1,7 +1,8 @@
 /**
- * Every event in week data, and every retained event, must already have
- * a local WebP under public/event-images/. The build stops when one is
- * missing, so a blank card cannot be published. Remote hotlinks are not accepted.
+ * Every event in week data, daily additions, and retained events, must
+ * already have a local WebP under public/event-images/. The build stops
+ * when one is missing, so a blank card cannot be published. Remote
+ * hotlinks are not accepted.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -34,6 +35,19 @@ export function auditEventImages(root = process.cwd()): string[] {
     for (const listName of ['events', 'also_this_week'] as const) {
       auditImageList(problems, publicDir, week[listName], `${file} ${listName}`);
     }
+  }
+
+  const dailyPath = path.join(root, 'src/data/daily-events.json');
+  if (existsSync(dailyPath)) {
+    let daily: unknown;
+    try {
+      daily = JSON.parse(readFileSync(dailyPath, 'utf8'));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      problems.push(`daily-events.json: could not parse (${message})`);
+      return problems;
+    }
+    auditImageList(problems, publicDir, daily, 'daily-events.json');
   }
 
   const retainedPath = path.join(root, 'src/data/retained-events.json');

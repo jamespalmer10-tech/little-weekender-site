@@ -96,6 +96,22 @@ export const VENUES: readonly Venue[] = [
     aliases: ['time and tide museum', 'time and tide', 'blackfriars road'],
   },
   {
+    id: 'hippodrome-circus',
+    name: 'Hippodrome Circus',
+    town: 'Great Yarmouth',
+    lat: 52.6029,
+    lng: 1.7353,
+    aliases: ['hippodrome circus', 'yarmouth hippodrome', 'hippodrome'],
+  },
+  {
+    id: 'norwich-puppet-theatre',
+    name: 'Norwich Puppet Theatre',
+    town: 'Norwich',
+    lat: 52.6360,
+    lng: 1.3003,
+    aliases: ['norwich puppet theatre', 'puppet theatre'],
+  },
+  {
     id: 'sheringham',
     name: 'Sheringham town centre',
     town: 'Sheringham',

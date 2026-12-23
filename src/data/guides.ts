@@ -74,5 +74,7 @@ export const GUIDES: readonly GuidePlace[] = [
     hub: 'norwich',
     lat: 52.6309,
     lng: 1.2974,
+    summary: 'Indoor museums, SEA LIFE, libraries, swimming and play barns, grouped by area for a wet day out.',
+    photo: 'norwich-castle-keep',
   },
 ];

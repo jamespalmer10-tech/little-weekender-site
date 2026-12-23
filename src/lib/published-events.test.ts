@@ -66,6 +66,13 @@ function loadWeekOccurrences(): Occurrence[] {
   return rows;
 }
 
+function nextIsoDate(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number);
+  const date = new Date(Date.UTC(year ?? 0, (month ?? 1) - 1, day ?? 1));
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+}
+
 function loadRemoved(): Set<string> {
   const rows = JSON.parse(readFileSync(path.join(root, 'src/data/removed-events.json'), 'utf8')) as { id?: string }[];
   return removedEventIds(rows);
@@ -230,11 +237,13 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 2);
+  assert.equal(daily.length, 4);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
     'time-and-tide-wheelie-sparkly-winter',
+    'hippodrome-christmas-spectacular',
+    'norwich-puppet-theatre-hansel-and-gretel',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -254,7 +263,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     assert.equal(eventHasEnded(dates, today), false, event.id);
     const last = dates[dates.length - 1] ?? '';
     assert.equal(eventHasEnded(dates, last), false, event.id);
-    const endedOn = last === '2027-01-03' ? '2027-01-04' : last === '2027-01-02' ? '2027-01-03' : '';
+    const endedOn = last ? nextIsoDate(last) : '';
     assert.ok(endedOn, `${event.id} last date ${last}`);
     assert.equal(eventHasEnded(dates, endedOn), true, event.id);
     assert.equal(isCurrentListing(dates, endedOn), false, event.id);
@@ -262,8 +271,9 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     assert.ok(event.image?.alt);
     assert.ok(event.image?.credit);
     assert.equal(existsSync(path.join(root, 'public', (event.image?.src ?? '').replace(/^\//, ''))), true);
-    assert.match(event.url ?? '', /^https:\/\/www\.museums\.norfolk\.gov\.uk\/article\//);
+    assert.match(event.url ?? '', /^https:\/\//);
     assert.equal(/facebook/i.test(JSON.stringify(event)), false);
+    assert.equal(/\b(?:0\d{2,4}\s?\d{3,4}\s?\d{3,4})\b/.test(JSON.stringify(event)), false);
   }
 });
 

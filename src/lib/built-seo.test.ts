@@ -165,10 +165,13 @@ test('guides index, restored Snow Queen page, archive descriptions and High Lodg
     '/guides/days-out-in-holkham-with-kids/',
     '/guides/days-out-in-holt-with-kids/',
     '/guides/things-to-do-in-wymondham-with-kids/',
+    '/guides/rainy-day-things-to-do-norfolk-with-kids/',
     '/areas/',
   ]) {
     assert.match(guidesHtml, new RegExp(`href="${href}"`));
   }
+  assert.match(guidesHtml, /norwich-castle-keep\.webp/);
+  assert.match(guidesHtml, /Richard Croft/);
   assert.match(guidesHtml, /every Thursday evening/);
 
   const snowHtml = read('events/snow-queen-norwich-playhouse/index.html');

@@ -1,0 +1,477 @@
+---
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ExternalLink from '../../components/ExternalLink.astro';
+import ListingPhoto from '../../components/ListingPhoto.astro';
+import Guide from '../../layouts/Guide.astro';
+import SignupSection from '../../components/SignupSection.astro';
+import { campaignFromPathname } from '../../lib/externalLinks';
+import { guideJsonLd } from '../../lib/guide-events';
+import { getUpcomingEvents } from '../../lib/weeks';
+
+const title = 'Rainy-day things to do in Norfolk with kids';
+const description =
+  'Indoor museums, swimming, libraries and play barns for rainy days in Norfolk with kids aged 0–10. Checked 23 December 2026.';
+
+const faq = [
+  {
+    q: 'What can we do in Norfolk with kids when it rains?',
+    a: 'Norwich Castle, the Museum of Norwich, Time and Tide in Great Yarmouth, SEA LIFE in Great Yarmouth and Hunstanton, Lynn Museum, Hootz House at Pensthorpe, indoor soft play, a library Bounce and Rhyme, or a swim. Check each venue’s own page for the day’s opening times before you set off.',
+  },
+  {
+    q: 'What free rainy-day things can we do with children in Norfolk?',
+    a: 'Lynn Museum is free from 1 October 2026 to 31 March 2027. The Sainsbury Centre offers free entry on its Universal Ticket. Norfolk libraries are free to visit, and most hold weekly Bounce and Rhyme sessions for under-5s. Norwich Castle and the Museum of Norwich are free for under-4s.',
+  },
+  {
+    q: 'Where can under-3s go on a wet day in Norfolk?',
+    a: 'Hootz House at Pensthorpe has an Owlet Zone just for under-3s. Norwich Castle has Snap’s Den, a bookable play space for under-5s, plus bucket toys from the Rotunda. Libraries run Bounce and Rhyme. Under-5s swim free at Wymondham Leisure Centre, and under-4s swim free at Alive St James Pool in King’s Lynn.',
+  },
+  {
+    q: 'Which Norfolk museums are closed in winter?',
+    a: 'Gressenhall Farm and Workhouse is closed until Saturday 6 March 2027. Elizabethan House in Great Yarmouth is closed until Friday 26 March 2027. The Museum of the Broads at Stalham is closed until Saturday 20 March 2027. Strangers’ Hall in Norwich is closed until later in 2027 for reroofing. The Norfolk Tank Museum’s season runs from February to 21 December.',
+  },
+  {
+    q: 'Do we need to book rainy-day attractions in Norfolk?',
+    a: 'SEA LIFE asks every guest to pre-book to guarantee entry. Pensthorpe recommends booking a Hootz House time slot. Riverside Leisure Centre in Norwich says all swim sessions are bookable online. Soft-play centres vary: Hyper in Horsford says no booking is needed, while Little Sharks in King’s Lynn uses 90-minute slots.',
+  },
+  {
+    q: 'Is Norwich Castle suitable for toddlers on a rainy day?',
+    a: 'Yes, with a plan. The castle lists Snap’s Den for under-5s, toy buckets from the Rotunda, and children’s books in the galleries. Baby changing is on the ground and first floors. Children under 14 must visit with an adult. The battlements may close at short notice in bad weather.',
+  },
+];
+
+const site = 'https://littleweekender.co.uk';
+const jsonLd = guideJsonLd(
+  'src/pages/guides/rainy-day-things-to-do-norfolk-with-kids.astro',
+  {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+          { '@type': 'ListItem', position: 2, name: 'Areas', item: `${site}/areas/` },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: 'Rainy-day Norfolk',
+            item: `${site}/guides/rainy-day-things-to-do-norfolk-with-kids/`,
+          },
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: faq.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  },
+  getUpcomingEvents(),
+  {
+    site: Astro.site ?? 'https://littleweekender.co.uk',
+    campaign: campaignFromPathname('/guides/rainy-day-things-to-do-norfolk-with-kids'),
+  },
+);
+---
+
+<Guide
+  title="Rainy-day things to do in Norfolk · Little Weekender"
+  description={description}
+  jsonLd={jsonLd}
+  ogType="article"
+  author="Little Weekender Norfolk"
+  published="2026-12-23"
+  modified="2026-12-23"
+  showSignup={false}
+>
+  <Breadcrumbs
+    items={[
+      { label: 'Home', href: '/' },
+      { label: 'Areas', href: '/areas/' },
+      { label: 'Rainy-day Norfolk' },
+    ]}
+  />
+  <h1>{title}</h1>
+  <p class="guide-byline">By Little Weekender Norfolk · Published 23 December 2026 · Last checked 23 December 2026</p>
+
+  <div class="prose">
+    <p>
+      A wet day in Norfolk does not have to mean staying in. The county has indoor museums, two SEA LIFE centres, library rhyme times, swimming pools and play barns that work with a buggy and a spare pair of socks. This guide is for ages 0 to 10, grouped by area so you can pick somewhere close to home.
+    </p>
+    <p>
+      We checked every venue below against its own website on 23 December 2026. Where a page did not give a price, an age or a pushchair note, we have left that detail out. Opening times and prices change, so use the official link before you travel. For dated events, see <a href="/events/">what’s on</a> and <a href="/this-weekend/">this weekend</a>.
+    </p>
+  </div>
+
+  <SignupSection
+    location="guide-rainy-day-top"
+    heading="Get the best of Norfolk's family events in your inbox every week"
+    text="Little Weekender is a free weekly email for parents of 0–10s, with prices, ages and the bits you need to know. It goes out every Thursday evening."
+  />
+
+  <div class="prose">
+    <h2>Quick picks</h2>
+    <p><strong>Best free or low-cost</strong></p>
+    <ul>
+      <li>Lynn Museum in King’s Lynn: free from 1 October 2026 to 31 March 2027</li>
+      <li>Sainsbury Centre at the UEA: free entry on the Universal Ticket</li>
+      <li>A library Bounce and Rhyme, then books to take home</li>
+      <li>The Forum and Millennium Library in Norwich, with an early years library on the ground floor</li>
+    </ul>
+    <p><strong>Best for under-3s</strong></p>
+    <ul>
+      <li>The Owlet Zone at Hootz House, Pensthorpe</li>
+      <li>Snap’s Den and toy buckets at Norwich Castle</li>
+      <li>Bounce and Rhyme at a Norfolk library</li>
+      <li>A swim where under-5s or under-4s go free</li>
+    </ul>
+    <p><strong>Best for burning energy</strong></p>
+    <ul>
+      <li>Hootz House indoor play at Pensthorpe</li>
+      <li>Dinomite indoor play at ROARR! in Lenwade</li>
+      <li>Soft play at Hyper in Horsford, Little Sharks in King’s Lynn or Neon in Great Yarmouth</li>
+      <li>Aqua Play at the Marina Centre in Great Yarmouth</li>
+    </ul>
+    <p><strong>Best half-day in town</strong></p>
+    <ul>
+      <li>Norwich Castle or the Museum of Norwich, then the Millennium Library</li>
+      <li>Time and Tide, then SEA LIFE Great Yarmouth if you still have energy</li>
+      <li>Lynn Museum and True’s Yard in King’s Lynn</li>
+    </ul>
+
+    <h2>How to use this guide</h2>
+    <p>
+      Start with the area you are in. Each listing gives the town, who it suits, and a link to the official page for today’s times and prices. Area pages for <a href="/areas/norwich/">Norwich</a>, <a href="/areas/north-norfolk/">North Norfolk</a>, <a href="/areas/broads/">the Broads</a>, <a href="/areas/great-yarmouth-east-coast/">Great Yarmouth and the east coast</a>, <a href="/areas/west-norfolk/">West Norfolk</a>, <a href="/areas/breckland/">Breckland</a> and <a href="/areas/south-norfolk/">South Norfolk</a> cover the wider day out.
+    </p>
+    <p>
+      A few places that look indoor still have outdoor bits, or close for the winter. Those notes are in the seasonal section near the end.
+    </p>
+  </div>
+
+  <SignupSection
+    location="guide-rainy-day-mid"
+    compact
+    heading="Planning a Norfolk weekend?"
+    text="Each week we send the best family events for the weekend ahead, including the ones that pop up in the school holidays. The free email goes out every Thursday evening."
+  />
+
+  <div class="prose">
+    <h2>Norwich</h2>
+    <p>
+      Norwich is the easiest rainy-day city in the county: the castle, a town museum, a puppet theatre, a free art museum and the Millennium Library are all indoors. See the <a href="/areas/norwich/">Norwich area page</a> for the rest of a city day.
+    </p>
+
+    <ListingPhoto id="norwich-castle-keep" />
+    <p>
+      <strong>Norwich Castle Museum and Art Gallery</strong> (Castle Hill, NR1 3JU)<br />
+      The Norman keep has reopened, with rooms set out as twelfth-century life and the Gallery of Medieval Life. Other galleries cover art, archaeology and natural history. For under-5s the castle lists Snap’s Den, a bookable play space in the keep, toy buckets from the Rotunda, and children’s books in the galleries. Baby changing is on the ground and first floors, and the Castle Café has highchairs.<br />
+      When: open daily, including Sundays, 10am to 5pm, last entry 4.30pm. Closed on Christmas Day, Boxing Day and New Year’s Day · Price: from £15.30 for adults and £13.05 for children aged 4 to 17 when you book online; under-4s free · Ages: children under 14 must visit with an adult · Practical: the Boudica gallery is closed until 2027; battlements may close in bad weather ·
+      {" "}<ExternalLink href="https://www.norwichcastle.norfolk.gov.uk/">norwichcastle.norfolk.gov.uk</ExternalLink> ·
+      {" "}<ExternalLink href="https://www.norwichcastle.norfolk.gov.uk/article/30334/Activities-for-under-5s-at-Norwich-Castle">Under-5s</ExternalLink>
+    </p>
+
+    <ListingPhoto id="bridewell-museum-norwich" />
+    <p>
+      <strong>Museum of Norwich at the Bridewell</strong> (Bridewell Alley, NR2 1AQ)<br />
+      Norwich’s industrial and social history, in a former prison. It is a smaller visit than the castle, which helps with younger children.<br />
+      When: Tuesday to Saturday, 10am to 4.30pm, last admission 4pm. Closed on Sundays and Mondays · Price: from £7.74 for adults and £6.57 for children aged 4 to 17 online; under-4s free · Ages: children under 14 must visit with an adult ·
+      {" "}<ExternalLink href="https://www.museumofnorwich.norfolk.gov.uk/">museumofnorwich.norfolk.gov.uk</ExternalLink>
+    </p>
+
+    <ListingPhoto id="the-forum-norwich" />
+    <p>
+      <strong>The Forum and Norfolk and Norwich Millennium Library</strong> (Millennium Plain, NR2 1AW)<br />
+      The Forum is a public building with exhibitions, food and the city library. The Early Years library is on the ground floor. The library lists baby weighing, a wheelchair-accessible lift, and toilets in The Forum, including a Changing Places facility. Joining the library is free, and children can join from birth.<br />
+      When: the Forum building is listed as open from 8am most days. The Early Years library is open Monday to Friday 10am to 7pm, Saturday 9am to 7pm, and Sunday 10.30am to 4.30pm. Libraries close on bank holidays · Price: free to walk in · Ages: all ages ·
+      {" "}<ExternalLink href="https://theforumnorwich.co.uk/">theforumnorwich.co.uk</ExternalLink> ·
+      {" "}<ExternalLink href="https://www.norfolk.gov.uk/article/40217/Norfolk-and-Norwich-Millennium-Library">Millennium Library</ExternalLink>
+    </p>
+
+    <ListingPhoto id="sainsbury-centre" />
+    <p>
+      <strong>Sainsbury Centre</strong> (UEA, Norfolk Road, NR4 7TJ)<br />
+      World art in Norman Foster’s glass building, with a sculpture park outside if the rain eases. Buggies are welcome throughout, with lifts to the lower galleries. Baby changing is near the Modern Life Cafe. Sensory backpacks are available from reception.<br />
+      When: Tuesday to Friday 9am to 6pm, Saturday and Sunday 10am to 5pm. Closed on Mondays, including bank holidays · Price: the Universal Ticket can be free, or you can choose to make a contribution · Ages: all ages; wheeled toys are not allowed in exhibition galleries · Practical: parking is free if you register the car at reception ·
+      {" "}<ExternalLink href="https://sainsburycentre.ac.uk/visit/">sainsburycentre.ac.uk</ExternalLink>
+    </p>
+
+    <ListingPhoto id="norwich-puppet-theatre" />
+    <p>
+      <strong>Norwich Puppet Theatre</strong> (St James, Whitefriars, NR3 1TN)<br />
+      Puppet shows in a former church. What’s on changes, so check the current production and its recommended age before you book. Seating is unreserved unless you need the accessible row.<br />
+      Ages: depends on the show · Booking: box office 01603 629921 ·
+      {" "}<ExternalLink href="https://www.puppettheatre.co.uk/">puppettheatre.co.uk</ExternalLink>
+    </p>
+
+    <ListingPhoto id="aviation-museum" />
+    <p>
+      <strong>City of Norwich Aviation Museum</strong> (Old Norwich Road, Horsham St Faith, NR10 3JF)<br />
+      Indoor displays of Norfolk’s aviation history, plus aircraft outside. The museum says all indoor areas are accessible, but the car park is gravel and the aircraft compound is grass. There is a tea room, free parking, and baby changing.<br />
+      When: winter hours from November 2026 are Wednesday, Friday, Saturday and Sunday, 10am to 4pm, last entry 3pm. The visit page also lists a Christmas closure from 19 December to 5 January, except 28 and 29 December · Ages: under-18s must be with an adult · Practical: no pets except assistance dogs ·
+      {" "}<ExternalLink href="https://www.cnam.org.uk/visit/">cnam.org.uk</ExternalLink>
+    </p>
+    <p>
+      <strong>Riverside Leisure Centre</strong> (Wherry Road, NR1 1WX) has a main pool and a teaching pool, plus family fun sessions. Places Leisure says all swim sessions are bookable online, and walk-in space is not guaranteed. Check the timetable before you go.
+      {" "}<ExternalLink href="https://www.placesleisure.org/centres/riverside-leisure-centre/centre-activities/swimming-lessons/">Riverside swimming</ExternalLink>
+    </p>
+
+    <h2>Great Yarmouth and the east coast</h2>
+    <p>
+      The seafront still works in the rain if you stay indoors. Time and Tide and SEA LIFE are the two reliable stops. More coast ideas are on the <a href="/areas/great-yarmouth-east-coast/">Great Yarmouth area page</a>.
+    </p>
+
+    <ListingPhoto id="time-and-tide-museum" />
+    <p>
+      <strong>Time and Tide Museum</strong> (Blackfriars Road, NR30 3BX)<br />
+      Great Yarmouth’s fishing and seaside history, in an old curing works. It is a compact indoor museum, useful when the beach is too wet.<br />
+      When: from 2 November 2026 to 21 March 2027, Monday to Friday 10am to 4pm, Saturday and Sunday 12 noon to 4pm, last admission 3.30pm. Closed on Christmas Day, Boxing Day and New Year’s Day · Price: from £7.74 for adults and £6.57 for children online ·
+      {" "}<ExternalLink href="https://www.timeandtide.norfolk.gov.uk/">timeandtide.norfolk.gov.uk</ExternalLink> ·
+      {" "}<ExternalLink href="https://www.timeandtide.norfolk.gov.uk/article/30572/Time-and-Tide-opening-times">Opening times</ExternalLink>
+    </p>
+
+    <ListingPhoto id="sealife-great-yarmouth-penguins" />
+    <p>
+      <strong>SEA LIFE Great Yarmouth</strong><br />
+      An ocean tunnel, Humboldt penguins, jellyfish and a rock-pool explorer area, all indoors. SEA LIFE says a visit takes about 1½ to 2 hours, and last entry is 70 minutes before closing.<br />
+      When: opening hours vary by day, so check the live times. Closed 24 to 26 December · Price: from £16 per adult; under-2s go free · Booking: every guest, including passholders, must pre-book to guarantee entry. The attraction is cashless ·
+      {" "}<ExternalLink href="https://www.visitsealife.com/great-yarmouth/">visitsealife.com</ExternalLink>
+    </p>
+    <p>
+      <strong>Marina Centre</strong> (Marine Parade, NR30 2ER) has a 25m pool, a learner pool and Aqua Play with a junior slide and flumes. General swimming does not need a booking. Aqua Play is bookable, and flume riders must be over 102cm. Freedom Leisure lists general swim as adult £6.75, child £5.20 and under-3s £1.30.
+      {" "}<ExternalLink href="https://www.freedom-leisure.co.uk/centres/marina-centre/swimming/">Marina Centre swimming</ExternalLink>
+    </p>
+    <p>
+      <strong>Neon Adventure Park Softplay</strong> (8 Bessemer Way, NR31 0LX) is indoor soft play for ages 0 to 10, with separate toddler and older-child areas. It is open daily 9.30am to 5.30pm, with free onsite parking. Sessions last 2 hours. Booking is recommended at weekends and in school holidays, and a £1.50 booking fee applies.
+      {" "}<ExternalLink href="https://neonadventureparksoftplay.co.uk/">neonadventureparksoftplay.co.uk</ExternalLink>
+    </p>
+
+    <h2>North Norfolk</h2>
+    <p>
+      The coast is for dry days. When it rains, the indoor options sit inland at Pensthorpe, Cromer and Wells. Our <a href="/guides/days-out-in-holkham-with-kids/">Holkham guide</a> and <a href="/guides/days-out-in-holt-with-kids/">Holt guide</a> cover those towns, and the <a href="/areas/north-norfolk/">North Norfolk area page</a> has the wider list.
+    </p>
+
+    <ListingPhoto id="pensthorpe-flamingos" />
+    <p>
+      <strong>Hootz House at Pensthorpe</strong> (Pensthorpe Road, Fakenham, NR21 0LN)<br />
+      A nature-themed indoor play barn with rope bridges, slides and an Owlet Zone just for under-3s. Entry is included in a Pensthorpe ticket. Socks must be worn, and Pensthorpe recommends booking a time slot. There is a small café inside. Everyone, including babies, needs a ticket.<br />
+      When: Pensthorpe is open 10am to 4pm in winter. Closed on 24, 25 and 26 December · Price: changes by date, so check the prices page · Ages: Owlet Zone for under-3s; all children must be supervised ·
+      {" "}<ExternalLink href="https://pensthorpe.com/things-to-do/family-fun/hootz-house/">Hootz House</ExternalLink> ·
+      {" "}<ExternalLink href="https://pensthorpe.com/plan-your-day/opening-times-prices/">Opening times and prices</ExternalLink>
+    </p>
+
+    <ListingPhoto id="sealife-hunstanton" />
+    <p>
+      <strong>SEA LIFE Hunstanton</strong><br />
+      Penguins, a seal hospital and a discovery pool. SEA LIFE lists Otter Creek among its outdoor zones, so most of the visit is indoors and a short stretch is not. Under-2s go free.<br />
+      When: hours vary by day. Closed on 24 December when we checked · Price: from £16 per adult · Booking: pre-book to guarantee entry. Cashless ·
+      {" "}<ExternalLink href="https://www.visitsealife.com/hunstanton/">visitsealife.com</ExternalLink>
+    </p>
+    <p>
+      <strong>Amazona Zoo</strong> (Hall Road, Cromer, NR27 9JG) is a small zoo, so dress for the weather. For a wet day it lists Jungle Tumbles, indoor soft play for under-12s, plus a tropical house. Winter hours on the zoo’s own page are 10am to 3.30pm, last admission 2.30pm. The café is closed on Mondays and Tuesdays in winter. Parking is free.
+      {" "}<ExternalLink href="https://amazonazoo.co.uk/">amazonazoo.co.uk</ExternalLink>
+    </p>
+
+    <ListingPhoto id="wells-maltings" />
+    <p>
+      <strong>Wells Maltings</strong> (Staithe Street, Wells-next-the-Sea, NR23 1AU)<br />
+      The town’s arts centre, with a café, visitor information, cinema and shows. It is a useful indoor stop if you are already on the coast, rather than a whole-day attraction for toddlers.
+      {" "}<ExternalLink href="https://www.wellsmaltings.org.uk/">wellsmaltings.org.uk</ExternalLink>
+    </p>
+
+    <h2>West Norfolk</h2>
+    <p>
+      King’s Lynn has a free winter museum, a fisherfolk museum and indoor swimming. The <a href="/areas/west-norfolk/">West Norfolk area page</a> covers the rest of the town.
+    </p>
+
+    <ListingPhoto id="lynn-museum" />
+    <p>
+      <strong>Lynn Museum</strong> (Market Street, PE30 1NL)<br />
+      Seahenge, and the social, maritime and industrial history of Lynn and West Norfolk. Children under 14 must visit with an adult.<br />
+      When: Tuesday to Saturday, 10am to 5pm, last admission 4.30pm. Sunday opening is 12 noon to 4pm from 5 April to 27 September only · Price: free from 1 October 2026 to 31 March 2027 ·
+      {" "}<ExternalLink href="https://www.lynnmuseum.norfolk.gov.uk/">lynnmuseum.norfolk.gov.uk</ExternalLink>
+    </p>
+
+    <ListingPhoto id="trues-yard-museum" />
+    <p>
+      <strong>True’s Yard Fisherfolk Museum</strong> (North Street, PE30 1QW)<br />
+      The last fisherfolk cottages of Lynn’s North End, plus a smokehouse, smithy and a tea room. The museum says it is fully wheelchair accessible, with a disabled toilet, lifts and baby changing. There is no visitor parking on site.<br />
+      When: Tuesday to Saturday, 10am to 4pm, last admission 3.30pm. Closed on Sundays and Mondays · Price: adults £6, children £3, under-5s free, family ticket (2 adults and 2 children) £12 ·
+      {" "}<ExternalLink href="https://truesyard.co.uk/visit-us/">truesyard.co.uk</ExternalLink>
+    </p>
+    <p>
+      <strong>Little Sharks Soft Play</strong> (Unit 7 and 8, Berol Park, Scania Way, PE30 4JJ) is underwater-themed soft play for ages 0 to 12, with a junior frame, a separate under-5s area and a sensory room. Sessions are 90 minutes and bookable online. The maximum per booking is 8. Hours on the centre’s page are Monday to Friday and Sunday 10am to 3.30pm, and Saturday 10am to 5.30pm.
+      {" "}<ExternalLink href="https://littlesharkssoftplay.co.uk/">littlesharkssoftplay.co.uk</ExternalLink>
+    </p>
+    <p>
+      <strong>Alive St James Pool</strong> (Blackfriars Street, PE30 1NN) is the town-centre pool. Alive says there is no need to book general swimming, and under-4s swim free. Junior non-member swim is £4.20 and adult £6.80 at St James and Downham. Check the timetable, because sessions can reach capacity.
+      {" "}<ExternalLink href="https://alivewestnorfolk.co.uk/venues/st-james-pool/">St James Pool</ExternalLink> ·
+      {" "}<ExternalLink href="https://alivewestnorfolk.co.uk/gym-swim-and-classes/swimming/">Alive swimming</ExternalLink>
+    </p>
+
+    <h2>The Broads</h2>
+    <p>
+      Boat trips wait for a dry day. Indoor options on the Broads are thinner in winter. The <a href="/areas/broads/">Broads area page</a> has the outdoor list.
+    </p>
+
+    <ListingPhoto id="wroxham-barns" />
+    <p>
+      <strong>Wroxham Barns Play Barn Café</strong> (Tunstead Road, Hoveton, NR12 8QU)<br />
+      Indoor soft play with a café, aimed at toddler meet-ups. Soft play is £3 per child for 2 hours. Usual hours are 10am to 3pm. The Adventure Farm is closed for winter until Saturday 16 January 2027. The Play Barn Café is closed from 4 to 15 January 2027 and reopens on Saturday 16 January.
+      {" "}<ExternalLink href="https://www.wroxhambarns.co.uk/play-explore/play-barn-cafe/">Play Barn Café</ExternalLink> ·
+      {" "}<ExternalLink href="https://www.wroxhambarns.co.uk/plan-your-visit/opening-times/">Opening times</ExternalLink>
+    </p>
+
+    <ListingPhoto id="museum-of-the-broads" />
+    <p>
+      <strong>Museum of the Broads</strong> (The Poor’s Staithe, Stalham, NR12 9DA)<br />
+      Hands-on Broads history, with a play boat, dressing up and knot tying. Under-12s are free when it is open. The museum is closed for the winter and reopens on Saturday 20 March 2027.
+      {" "}<ExternalLink href="https://www.museumofthebroads.org.uk/">museumofthebroads.org.uk</ExternalLink>
+    </p>
+
+    <h2>Breckland and mid Norfolk</h2>
+    <p>
+      Inland Norfolk has farm play, a Tudor house museum and a large indoor play barn. See the <a href="/areas/breckland/">Breckland area page</a>.
+    </p>
+
+    <ListingPhoto id="dinosaur-adventure-lenwade" />
+    <p>
+      <strong>Dinomite indoor play at ROARR!</strong> (Lenwade, NR9 5JE)<br />
+      Multi-level indoor play with slides, ball pits and climbing frames, included with park admission. ROARR! describes it as open all year and best for under-12s. Socks are required, and trousers or shorts past the knee are needed for some slides. Dippy-Ville is the indoor soft play for younger children. There is a Changing Places facility near the indoor play.<br />
+      Practical: check opening days before you travel, because the park’s hours change through the year ·
+      {" "}<ExternalLink href="https://roarr.co.uk/attractions/dinomite-indoor-play/">Dinomite indoor play</ExternalLink>
+    </p>
+
+    <ListingPhoto id="melsop-farm" />
+    <p>
+      <strong>Melsop Farm Park</strong> (Ellingham Road, Scoulton, near Watton, NR9 4NT)<br />
+      A rare-breeds farm with an indoor play area as well as outdoor paddocks. Tickets are bought on arrival. The farm says it is open daily, 10am to 5pm.<br />
+      Price: adults £11, children aged 3 and over £10, 2-year-olds £8, under-2s free ·
+      {" "}<ExternalLink href="https://melsopfarmpark.co.uk/">melsopfarmpark.co.uk</ExternalLink>
+    </p>
+
+    <ListingPhoto id="ancient-house-thetford" />
+    <p>
+      <strong>Ancient House Museum</strong> (White Hart Street, Thetford, IP24 1AA)<br />
+      A Tudor merchant’s house with local history, a Victorian kitchen and films on Tom Paine and Duleep Singh. Accessible toilets are listed. The first floor is not wheelchair accessible, so a baby carrier is easier than a bulky buggy upstairs.<br />
+      When: Tuesday to Saturday. From 1 October to 31 March, 10am to 4pm, last admission 3.30pm · Price: from £5.94 for adults and £5.04 for children online ·
+      {" "}<ExternalLink href="https://www.ancienthouse.norfolk.gov.uk/">ancienthouse.norfolk.gov.uk</ExternalLink>
+    </p>
+
+    <ListingPhoto id="gressenhall-workhouse" />
+    <p>
+      <strong>Gressenhall Farm and Workhouse</strong> (Gressenhall, Dereham, NR20 4DR)<br />
+      A workhouse museum, 1930s village, farm and playground across 50 acres. Much of it is outdoors. It is closed for the season and reopens on Saturday 6 March 2027.
+      {" "}<ExternalLink href="https://www.gressenhall.norfolk.gov.uk/">gressenhall.norfolk.gov.uk</ExternalLink>
+    </p>
+    <p>
+      <strong>Hyper</strong> (Unit 26, Horsbeck Way, Horsford) is indoor soft play with a toddler zone, a larger frame for older children and a café. The centre says no booking is needed. A mega sand pit and mini town are listed for preschool children in term time, with no extra charge.
+      {" "}<ExternalLink href="https://hyper-centre.com/">hyper-centre.com</ExternalLink>
+    </p>
+
+    <h2>South Norfolk</h2>
+    <p>
+      South Norfolk’s wet-weather staples are swimming, libraries and, from February, the tank museum. Our <a href="/guides/things-to-do-in-wymondham-with-kids/">Wymondham guide</a> has the town detail, and the <a href="/areas/south-norfolk/">South Norfolk area page</a> covers the rest.
+    </p>
+    <p>
+      <strong>Wymondham Leisure Centre</strong> (Norwich Road, NR18 0NT) has a 25m pool and a learner pool, with Fun and Float sessions. Pay-as-you-go swim is adults £7.60, juniors £3.80 and under-5s free. There is also roller skating in the sports hall from £4.35, and the Coffee with Flo café.
+      {" "}<ExternalLink href="https://southnorfolkleisure.co.uk/our-centres/wymondham-leisure-centre/">South Norfolk Leisure</ExternalLink>
+    </p>
+    <ListingPhoto id="wymondham-library" />
+    <p>
+      <strong>Wymondham Library</strong> (Back Lane, NR18 0QB) is a free indoor stop, with baby weighing listed among its facilities. Check the library page for this week’s hours and children’s sessions.
+      {" "}<ExternalLink href="https://www.norfolk.gov.uk/article/40251/Wymondham-Library">Wymondham Library</ExternalLink>
+    </p>
+    <ListingPhoto id="norfolk-tank-museum" />
+    <p>
+      <strong>Norfolk Tank Museum</strong> (Station Road, Forncett St Peter, NR16 1HZ)<br />
+      Hands-on military vehicles, a tearoom and a playground. Dogs are allowed on the grounds, not in the museum buildings, except assistance dogs. The season is February to 21 December, open Tuesday, Wednesday, Thursday and Sunday, 10am to 5pm. Adults £9.50, with one child under 12 free with each paying adult.
+      {" "}<ExternalLink href="https://norfolktankmuseum.co.uk/opening-times-admission-costs/">Opening times and prices</ExternalLink>
+    </p>
+  </div>
+
+  <SignupSection
+    location="guide-rainy-day-free"
+    compact
+    heading="Love a free day out?"
+    text="Our weekly email always flags the free events, with parking tips. It goes out every Thursday evening."
+  />
+
+  <div class="prose">
+    <h2>Libraries on a wet morning</h2>
+    <p>
+      Norfolk County Council says children and families of all ages are welcome in libraries, and that most libraries hold Bounce and Rhyme sessions weekly. Sessions are free, last about 20 to 30 minutes, and are for babies and toddlers up to school age. Other library activities include Mini Movers, storytimes and Lego clubs. Children aged 0 to 4 can borrow up to 20 items.
+      {" "}<ExternalLink href="https://www.norfolk.gov.uk/40282">Libraries for 0–4s</ExternalLink> ·
+      {" "}<ExternalLink href="https://www.norfolk.gov.uk/libraries">Find a library</ExternalLink>
+    </p>
+    <p>
+      All Norfolk libraries close on bank holidays. Check the branch page for today’s hours, because smaller libraries do not open every day.
+    </p>
+
+    <h2>Closed or seasonal in winter</h2>
+    <p>These are useful later in the year. Do not travel for them in January unless the venue’s own page has changed.</p>
+    <ul>
+      <li>
+        <strong>Gressenhall Farm and Workhouse:</strong> closed until Saturday 6 March 2027.
+        {" "}<ExternalLink href="https://www.gressenhall.norfolk.gov.uk/article/30608/Plan-your-visit-to-Gressenhall-Farm-and-Workhouse">Plan your visit</ExternalLink>
+      </li>
+      <li>
+        <strong>Elizabethan House, Great Yarmouth:</strong> closed until Friday 26 March 2027.
+        {" "}<ExternalLink href="https://www.elizabethanhouse.norfolk.gov.uk/">elizabethanhouse.norfolk.gov.uk</ExternalLink>
+      </li>
+      <li>
+        <strong>Museum of the Broads, Stalham:</strong> closed until Saturday 20 March 2027.
+      </li>
+      <li>
+        <strong>Strangers’ Hall, Norwich:</strong> closed until later in 2027 for reroofing.
+        {" "}<ExternalLink href="https://www.strangershall.norfolk.gov.uk/">strangershall.norfolk.gov.uk</ExternalLink>
+      </li>
+      <li>
+        <strong>Norfolk Tank Museum:</strong> season runs February to 21 December.
+      </li>
+      <li>
+        <strong>Wroxham Barns Play Barn Café:</strong> closed 4 to 15 January 2027.
+      </li>
+    </ul>
+
+    <h2>Putting a wet day together</h2>
+    <p>
+      <strong>Babies and toddlers (0 to 3):</strong> Bounce and Rhyme, then the early years library or a short museum visit. In Norwich, Snap’s Den at the castle if you can book it. Near Fakenham, the Owlet Zone at Hootz House.
+    </p>
+    <p>
+      <strong>Preschoolers (3 to 5):</strong> SEA LIFE or Time and Tide on the coast, Lynn Museum in King’s Lynn, or soft play with a café. True’s Yard works as a shorter second stop after Lynn Museum.
+    </p>
+    <p>
+      <strong>Primary (5 to 10):</strong> Norwich Castle’s keep, Time and Tide, Dinomite at ROARR!, or a swim with Aqua Play in Great Yarmouth. Ancient House in Thetford suits children who like a house museum more than a play frame.
+    </p>
+    <p>
+      If the rain stops, the outdoor guides for <a href="/guides/days-out-in-holkham-with-kids/">Holkham</a>, <a href="/guides/days-out-in-holt-with-kids/">Holt</a> and <a href="/guides/things-to-do-in-wymondham-with-kids/">Wymondham</a> are the next step. For dated family events, start with <a href="/this-weekend/">this weekend</a> or the full <a href="/events/">events list</a>.
+    </p>
+  </div>
+
+  <section class="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">FAQs</h2>
+    {
+      faq.map((item) => (
+        <>
+          <h3>{item.q}</h3>
+          <p>{item.a}</p>
+        </>
+      ))
+    }
+  </section>
+
+  <SignupSection
+    location="guide-rainy-day-bottom"
+    heading="Never miss a Norfolk family event"
+    text="Join the Norfolk parents getting Little Weekender, our free weekly pick of things to do with 0–10s. The email goes out every Thursday evening, and you can unsubscribe any time."
+  />
+
+  <p class="fine">
+    Last checked 23 December 2026. Spotted something that's changed, or running an event we've missed? Reply to any of our emails and let us know.
+  </p>
+</Guide>

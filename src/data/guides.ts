@@ -53,4 +53,14 @@ export const GUIDES: readonly GuidePlace[] = [
     lat: 52.5708,
     lng: 1.1155,
   },
+  {
+    id: 'rainy-day-things-to-do-norfolk-with-kids',
+    name: 'Rainy-day things to do in Norfolk with kids',
+    href: '/guides/rainy-day-things-to-do-norfolk-with-kids/',
+    place: 'Norwich',
+    town: 'Norwich',
+    hub: 'norwich',
+    lat: 52.6309,
+    lng: 1.2974,
+  },
 ];

@@ -1,7 +1,8 @@
 /**
  * Event JSON-LD for Google. Prices, performers, and on-sale dates are
  * included only when the event record already has them. Nothing here is guessed.
- * An upcoming EventScheduled offer defaults to InStock. An ended event does not.
+ * An upcoming EventScheduled offer defaults to InStock. An ended event omits
+ * eventStatus and does not claim offers.availability.
  */
 import { withUtm } from './externalLinks.ts';
 import { resolveVenue } from '../data/venues.ts';
@@ -84,7 +85,8 @@ export interface EventJsonLd {
   startDate: string;
   endDate: string;
   eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode';
-  eventStatus: 'https://schema.org/EventScheduled';
+  /** Present on events that have not ended. Omitted once the last date has passed. */
+  eventStatus?: 'https://schema.org/EventScheduled';
   url: string;
   image?: string[];
   location: {
@@ -224,7 +226,9 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
   const official = event.url ? withUtm(event.url, options.campaign) : pageUrl;
   const priced = offerPrice(event);
   const validFrom = offerValidFrom(event);
-  const availability = offerAvailability(event, calendarDay(options.today));
+  const today = calendarDay(options.today);
+  const availability = offerAvailability(event, today);
+  const ended = !eventIsCurrent(event, today);
   const image = absoluteImage(event.image?.src, site);
   const description = [event.blurb, event.caveat]
     .map((part) => (part ?? '').trim())
@@ -261,10 +265,6 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
     startDate: schedule.startDate,
     endDate: schedule.endDate,
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-    // schema.org EventStatusType has no completed/ended value. EventCancelled
-    // would mean the event did not take place. A past endDate on EventScheduled
-    // is the valid way to say it happened.
-    eventStatus: 'https://schema.org/EventScheduled',
     url: pageUrl,
     location: {
       '@type': 'Place',
@@ -279,6 +279,11 @@ export function buildEventJsonLd(event: EventJsonLdSource, options: EventJsonLdO
       url: official,
     },
   };
+  // schema.org EventStatusType has no ended value (only Scheduled, Cancelled,
+  // MovedOnline, Postponed, Rescheduled). EventCancelled would mean the event
+  // did not take place. For an event that ran as scheduled, omit eventStatus
+  // and let the past endDate carry that it has finished.
+  if (!ended) node.eventStatus = 'https://schema.org/EventScheduled';
   if (description) node.description = description;
   if (image) node.image = [image];
   if (performers.length === 1) node.performer = performers[0];
@@ -436,7 +441,15 @@ export function eventJsonLdProblems(value: unknown, label: string, expectedCampa
       }
     }
   }
-  if (event.eventStatus !== 'https://schema.org/EventScheduled') problems.push(`${label} eventStatus is missing`);
+  const statusDay = calendarDay(today);
+  const statusEnded = typeof event.endDate === 'string' && event.endDate.slice(0, 10) < statusDay;
+  if (statusEnded) {
+    if (event.eventStatus != null) {
+      problems.push(`${label} ended events should omit eventStatus`);
+    }
+  } else if (event.eventStatus !== 'https://schema.org/EventScheduled') {
+    problems.push(`${label} eventStatus is missing`);
+  }
   if (event.eventAttendanceMode !== 'https://schema.org/OfflineEventAttendanceMode') {
     problems.push(`${label} eventAttendanceMode is missing`);
   }

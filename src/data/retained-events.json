@@ -1,1 +1,57 @@
-[]
+[
+  {
+    "id": "snow-queen-norwich-playhouse",
+    "area": "Norwich",
+    "colour": "#FFE7A3",
+    "accent": "#E2557A",
+    "name": "The Snow Queen, Norwich Playhouse",
+    "when_label": "Thu 10–Sun 20 Dec 2026. Running time 1 hour with no interval. Recommended ages 5+; families welcome.",
+    "dates": [
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-12",
+      "2026-12-13",
+      "2026-12-14",
+      "2026-12-15",
+      "2026-12-16",
+      "2026-12-17",
+      "2026-12-18",
+      "2026-12-19",
+      "2026-12-20"
+    ],
+    "times": "1 hour, no interval",
+    "place": "Norwich Theatre Playhouse, 42–58 St George's St, Norwich NR3 1AB",
+    "lat": 52.6321,
+    "lng": 1.2942,
+    "price": "See Norwich Theatre for tickets",
+    "price_band": "",
+    "price_tier": "paid",
+    "ages": "Recommended ages 5+; families welcome",
+    "age_min": 5,
+    "age_max": null,
+    "booking": "Book with Norwich Theatre",
+    "availability": "This event has passed.",
+    "organiser": "Norwich Theatre",
+    "blurb": "A family Christmas adventure with real snow, recommended for ages 5 and up.",
+    "caveat": "The Snow Queen ran 10–20 Dec 2026 at Norwich Theatre Playhouse, 42–58 St George's St, Norwich NR3 1AB. Running time 1 hour with no interval. Recommended ages 5+; families welcome. Younger children welcome at parents' or carers' discretion.",
+    "url": "https://norwichtheatre.org/whats-on/the-snow-queen/",
+    "tags": [
+      "festive",
+      "rainy-day",
+      "indoor"
+    ],
+    "indoor": true,
+    "verified_on": "2026-12-23",
+    "image": {
+      "src": "/event-images/snow-queen-norwich-playhouse.webp",
+      "width": 800,
+      "height": 600,
+      "alt": "The brick front of Norwich Playhouse, with the Cinema City and Norwich Playhouse sign above the entrance",
+      "credit": "Photo: Cameron Self / CC BY 2.5",
+      "author": "Cameron Self",
+      "licence": "CC BY 2.5",
+      "licence_url": "https://creativecommons.org/licenses/by/2.5",
+      "source_page": "https://commons.wikimedia.org/wiki/File:NorwichPlayhouse.JPG"
+    }
+  }
+]

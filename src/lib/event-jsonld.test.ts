@@ -125,7 +125,8 @@ test('every dated event JSON-LD has an end date, a place, and a GBP offer', () =
     assert.equal(node.location.address['@type'], 'PostalAddress');
     assert.equal(node.location.address.addressCountry, 'GB');
     assert.equal(node.location.address.addressRegion, 'Norfolk');
-    assert.equal(node.eventStatus, 'https://schema.org/EventScheduled');
+    if (eventIsCurrent(event, today)) assert.equal(node.eventStatus, 'https://schema.org/EventScheduled');
+    else assert.equal(node.eventStatus, undefined);
     assert.equal(node.eventAttendanceMode, 'https://schema.org/OfflineEventAttendanceMode');
     if (node.image) {
       assert.match(node.image[0] ?? '', /^https:\/\/littleweekender\.co\.uk\/event-images\/.+\.webp$/);
@@ -168,13 +169,13 @@ test('prices come only from a free tier or a real amount in the price field', ()
   assert.equal(built(eventById('blickling-woolly')).isAccessibleForFree, false);
 });
 
-test('ended events keep EventScheduled and the published dates', () => {
+test('ended events omit eventStatus and keep the published dates', () => {
   for (const id of ['wells-christmas-tide', 'sealife-santa'] as const) {
     const event = eventById(id);
     const node = built(event, 'events', '2026-12-17');
     const last = [...event.dates].sort().at(-1) ?? '';
     assert.ok(last < '2026-12-15', id);
-    assert.equal(node.eventStatus, 'https://schema.org/EventScheduled');
+    assert.equal(node.eventStatus, undefined);
     assert.equal(node.endDate.slice(0, 10), last);
     assert.equal(node.startDate.slice(0, 10), [...event.dates].sort()[0]);
     assert.equal(node.offers.availability, undefined);
@@ -395,6 +396,7 @@ test('performer, organiser and validFrom are emitted only from stored fields', (
     '2026-12-17',
   );
   assert.equal(endedPlain.offers.availability, undefined);
+  assert.equal(endedPlain.eventStatus, undefined);
   assert.equal(endedPlain.performer, undefined);
   assert.equal(endedPlain.offers.validFrom, undefined);
 

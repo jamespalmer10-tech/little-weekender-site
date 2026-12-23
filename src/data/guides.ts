@@ -9,6 +9,10 @@ export interface GuidePlace {
   hub: HubSlug;
   lat: number;
   lng: number;
+  /** Short index-page summary. */
+  summary: string;
+  /** Key in src/data/listing-photos.json. */
+  photo: string;
 }
 
 /** Map pins for guide pages. Live hub pages are listed in src/data/hub-pages.ts. */
@@ -22,6 +26,8 @@ export const GUIDES: readonly GuidePlace[] = [
     hub: 'norwich',
     lat: 52.6309,
     lng: 1.2974,
+    summary: 'Santa grottoes, panto, markets and festive days out, with dates checked against the organisers’ pages.',
+    photo: 'norwich-christmas-lights',
   },
   {
     id: 'days-out-in-holkham-with-kids',
@@ -32,6 +38,8 @@ export const GUIDES: readonly GuidePlace[] = [
     hub: 'north-norfolk',
     lat: 52.9503,
     lng: 0.8142,
+    summary: 'The beach, the park, where to park and eat, and a rainy-day plan for a family day at Holkham.',
+    photo: 'holkham-beach',
   },
   {
     id: 'days-out-in-holt-with-kids',
@@ -42,6 +50,8 @@ export const GUIDES: readonly GuidePlace[] = [
     hub: 'north-norfolk',
     lat: 52.9063,
     lng: 1.0883,
+    summary: 'Holt Country Park, the Owl Trail, the steam railway, play areas, parking and rainy-day backups.',
+    photo: 'holt-market-place',
   },
   {
     id: 'things-to-do-in-wymondham-with-kids',
@@ -52,5 +62,7 @@ export const GUIDES: readonly GuidePlace[] = [
     hub: 'south-norfolk',
     lat: 52.5708,
     lng: 1.1155,
+    summary: 'Play parks, the Abbey, heritage trains, nature walks, swimming, parking costs and rainy-day ideas.',
+    photo: 'wymondham-abbey',
   },
 ];

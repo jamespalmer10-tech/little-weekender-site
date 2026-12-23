@@ -110,7 +110,7 @@ test('built JSON-LD parses, and event, guide and archive pages carry the new nod
   assert.ok(eventTypes.has('Organization'));
   assert.ok(eventTypes.has('WebSite'));
   const event = findType(eventNodes, 'Event');
-  assert.equal(event?.eventStatus, 'https://schema.org/EventScheduled');
+  assert.equal(event?.eventStatus, undefined);
   const address = (event?.location as { address?: { '@type'?: string; addressLocality?: string } } | undefined)?.address;
   assert.equal(address?.['@type'], 'PostalAddress');
   assert.equal(address?.addressLocality, 'Norwich');
@@ -146,7 +146,54 @@ test('built JSON-LD parses, and event, guide and archive pages carry the new nod
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1] ?? '');
   assert.ok(locs.length > 0);
   assert.ok(locs.every((loc) => loc.endsWith('/')));
+  assert.ok(locs.includes('https://littleweekender.co.uk/guides/'));
+  assert.ok(locs.includes('https://littleweekender.co.uk/events/snow-queen-norwich-playhouse/'));
   assert.ok(existsSync(path.join(dist, 'favicon.ico')));
+});
+
+test('guides index, restored Snow Queen page, archive descriptions and High Lodge listing', () => {
+  assert.ok(existsSync(dist), 'dist/ is missing. Run npm run build before this test.');
+
+  const guidesHtml = read('guides/index.html');
+  assert.equal(guidesHtml.match(/<h1\b/gi)?.length ?? 0, 1);
+  const guidesTitle = decode(guidesHtml.match(/<title>([^<]*)<\/title>/)?.[1] ?? '');
+  assert.ok(guidesTitle.length <= 60, guidesTitle);
+  const guidesDescription = decode(guidesHtml.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '');
+  assert.ok(guidesDescription.length <= 160, guidesDescription);
+  for (const href of [
+    '/guides/christmas-with-kids-norfolk-2026/',
+    '/guides/days-out-in-holkham-with-kids/',
+    '/guides/days-out-in-holt-with-kids/',
+    '/guides/things-to-do-in-wymondham-with-kids/',
+    '/areas/',
+  ]) {
+    assert.match(guidesHtml, new RegExp(`href="${href}"`));
+  }
+  assert.match(guidesHtml, /every Thursday evening/);
+
+  const snowHtml = read('events/snow-queen-norwich-playhouse/index.html');
+  assert.match(snowHtml, /This event has ended/);
+  assert.match(snowHtml, /Norwich Theatre Playhouse/);
+  assert.match(snowHtml, /42–58 St George's St, Norwich NR3 1AB/);
+  assert.match(snowHtml, /snow-queen-norwich-playhouse\.webp/);
+  assert.match(snowHtml, /Cameron Self/);
+  const snowEvent = findType(jsonLd(snowHtml), 'Event');
+  assert.equal(snowEvent?.eventStatus, undefined);
+  assert.equal((snowEvent?.offers as { availability?: string } | undefined)?.availability, undefined);
+
+  for (const slug of ['2026-12-11', '2026-12-18', '2026-12-23']) {
+    const html = read(`archive/${slug}/index.html`);
+    const description = decode(html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '');
+    assert.ok(description.length <= 160, `${slug} ${description.length} ${description}`);
+    assert.ok(description.length >= 130, `${slug} ${description.length} ${description}`);
+  }
+
+  const elfHtml = read('events/high-lodge-elf-trail/index.html');
+  assert.doesNotMatch(elfHtml, /This event has ended/);
+  assert.doesNotMatch(elfHtml, /mon 21–tue 22 dec/i);
+  assert.match(elfHtml, /Christmas Day/);
+  assert.match(elfHtml, /9am–4pm/);
+  assert.match(elfHtml, /3 Jan/);
 });
 
 function findType(nodes: unknown[], type: string): Record<string, unknown> | undefined {

@@ -7,9 +7,9 @@
  * src/data/removed-events.json wins over both: a deliberately removed id
  * is not published again if a later week lists it.
  *
- * schema.org has no EventCompleted status. Ended pages keep EventScheduled
- * and the real past dates, and do not claim offers.availability InStock.
- * See buildEventJsonLd.
+ * schema.org EventStatusType has no ended or completed value. Ended pages
+ * omit eventStatus, keep the real past dates, and do not claim
+ * offers.availability. See buildEventJsonLd.
  */
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;

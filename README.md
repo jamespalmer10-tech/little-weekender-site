@@ -363,6 +363,7 @@ In an Astro template, use `src/components/ExternalLink.astro`. It calls `externa
 | `/` | `homepage` |
 | `/events` and `/events/…` | `events` |
 | `/archive` and `/archive/…` | `archive` |
+| `/guides` | `guides` |
 | `/guides/<slug>` | that slug, for example `christmas-with-kids-norfolk-2026`, `days-out-in-holkham-with-kids`, or `things-to-do-in-wymondham-with-kids` |
 | `/about`, `/subscribe`, `/thank-you` | `about`, `subscribe`, `thank-you` |
 

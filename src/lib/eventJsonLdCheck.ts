@@ -7,8 +7,9 @@ import { eventJsonLdProblems, eventNodesFromHtml, londonCalendarDate } from './e
 
 /**
  * Every Event JSON-LD in the built HTML must have a name, dates, place,
- * and a GBP offer. A current event has InStock or SoldOut. An ended event
- * does not claim InStock. A price, when present, has to be a number.
+ * and a GBP offer. A current event has EventScheduled and InStock or SoldOut.
+ * An ended event omits eventStatus and does not claim InStock. A price, when
+ * present, has to be a number.
  */
 export function eventJsonLdIntegration(): AstroIntegration {
   return {

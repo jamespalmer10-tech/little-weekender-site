@@ -793,9 +793,23 @@ export function getWeek(slug: string): NewsletterWeek | undefined {
   return getWeeks().find((week) => week.slug === slug);
 }
 
+/** Archive issue meta descriptions stay within this length. */
+export const MAX_WEEK_DESCRIPTION = 155;
+
 export function weekDescription(week: NewsletterWeek): string {
-  if (week.meta.preview) return week.meta.preview;
-  return `${week.meta.subject} Family events in Norfolk for children aged 0–10, ${formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label)}.`;
+  const raw = week.meta.preview
+    || `${week.meta.subject} Family events in Norfolk for children aged 0–10, ${formatWeekRange(week.meta.week_start, week.meta.week_end, week.meta.label)}.`;
+  return clipWeekDescription(raw);
+}
+
+function clipWeekDescription(value: string, max = MAX_WEEK_DESCRIPTION): string {
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  const cut = text.lastIndexOf(' ', max);
+  const sliced = (cut >= 12 ? text.slice(0, cut) : text.slice(0, max)).trim().replace(/[\s,;:–—-]+$/g, '');
+  const clipped = sliced.length > 0 ? sliced : text.slice(0, max).trim();
+  if (/[.!?]$/.test(clipped) || clipped.length >= max) return clipped.slice(0, max);
+  return `${clipped}.`;
 }
 
 function datesInWeek(event: NewsletterEvent, week: NewsletterWeek): string[] {

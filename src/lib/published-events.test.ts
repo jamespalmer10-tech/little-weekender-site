@@ -212,12 +212,13 @@ test('15 Dec 2026 keeps ended events off current lists and on the published set'
     assert.equal(homepage.has(id), false, id);
   }
 
-  assert.equal(dates.has('snow-queen-norwich-playhouse'), false);
+  assert.equal(dates.has('snow-queen-norwich-playhouse'), true);
+  assert.equal(ended.has('snow-queen-norwich-playhouse'), false);
   assert.equal(listed.has('snow-queen-norwich-playhouse'), false);
   assert.equal(homepage.has('snow-queen-norwich-playhouse'), false);
 
   assert.equal(ended.size, mustEnd.length);
-  assert.equal(dates.size, mustEnd.length + 24);
+  assert.equal(dates.size, mustEnd.length + 25);
   for (const row of occurrences) assert.equal(dates.has(row.id), true, row.id);
 });
 
@@ -266,13 +267,18 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
   }
 });
 
+test('archive issue previews stay within 155 characters', () => {
+  const weeksDir = path.join(root, 'src/data/weeks');
+  for (const file of readdirSync(weeksDir).filter((name) => name.endsWith('.json'))) {
+    const week = JSON.parse(readFileSync(path.join(weeksDir, file), 'utf8')) as { meta?: { preview?: string } };
+    const preview = (week.meta?.preview ?? '').trim();
+    if (!preview) continue;
+    assert.ok(preview.length <= 155, `${file} preview is ${preview.length}: ${preview}`);
+  }
+});
+
 test('a removed event stays out when a later week lists it again', () => {
-  const removedFile = JSON.parse(readFileSync(path.join(root, 'src/data/removed-events.json'), 'utf8')) as {
-    id: string;
-    to: string;
-  }[];
-  assert.deepEqual(removedFile, [{ id: 'snow-queen-norwich-playhouse', to: '/areas/norwich/' }]);
-  const removed = removedEventIds(removedFile);
+  const removed = removedEventIds([{ id: 'snow-queen-norwich-playhouse' }]);
   const week = omitRemovedEvents(
     [
       { id: 'snow-queen-norwich-playhouse', name: 'The Snow Queen, Norwich Playhouse' },
@@ -284,12 +290,71 @@ test('a removed event stays out when a later week lists it again', () => {
     week.map((event) => event.id),
     ['eaton-park-tunnel-of-lights'],
   );
+});
 
-  const retained = JSON.parse(readFileSync(path.join(root, 'src/data/retained-events.json'), 'utf8')) as { id?: string }[];
-  assert.equal(retained.some((event) => event.id === 'snow-queen-norwich-playhouse'), false);
-  assert.equal(existsSync(path.join(root, 'public/event-images/snow-queen-norwich-playhouse.webp')), false);
+test('the ended Snow Queen page is retained, and High Lodge dates stay current', () => {
+  const removedFile = JSON.parse(readFileSync(path.join(root, 'src/data/removed-events.json'), 'utf8')) as unknown[];
+  assert.deepEqual(removedFile, []);
+
+  const retained = JSON.parse(readFileSync(path.join(root, 'src/data/retained-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+    place?: string;
+    url?: string;
+    ages?: string;
+    image?: { src?: string; alt?: string; credit?: string };
+  }[];
+  const snowQueen = retained.find((event) => event.id === 'snow-queen-norwich-playhouse');
+  assert.ok(snowQueen);
+  assert.deepEqual(snowQueen?.dates, [
+    '2026-12-10',
+    '2026-12-11',
+    '2026-12-12',
+    '2026-12-13',
+    '2026-12-14',
+    '2026-12-15',
+    '2026-12-16',
+    '2026-12-17',
+    '2026-12-18',
+    '2026-12-19',
+    '2026-12-20',
+  ]);
+  assert.match(snowQueen?.place ?? '', /42–58 St George's St, Norwich NR3 1AB/);
+  assert.equal(snowQueen?.url, 'https://norwichtheatre.org/whats-on/the-snow-queen/');
+  assert.match(snowQueen?.ages ?? '', /5\+/);
+  assert.equal(snowQueen?.image?.src, '/event-images/snow-queen-norwich-playhouse.webp');
+  assert.ok(snowQueen?.image?.alt);
+  assert.ok(snowQueen?.image?.credit);
+  assert.equal(existsSync(path.join(root, 'public/event-images/snow-queen-norwich-playhouse.webp')), true);
+  assert.equal(eventHasEnded(snowQueen?.dates ?? [], '2026-12-23'), true);
+  assert.equal(isCurrentListing(snowQueen?.dates ?? [], '2026-12-23'), false);
 
   const toml = readFileSync(path.join(root, 'netlify.toml'), 'utf8');
-  assert.match(toml, /from = "\/events\/snow-queen-norwich-playhouse"\s+to = "\/areas\/norwich\/"\s+status = 301\s+force = true/);
-  assert.match(toml, /from = "\/events\/snow-queen-norwich-playhouse\/"\s+to = "\/areas\/norwich\/"\s+status = 301\s+force = true/);
+  assert.equal(toml.includes('snow-queen-norwich-playhouse'), false);
+
+  const week = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-18.json'), 'utf8')) as {
+    also_this_week?: {
+      id?: string;
+      dates?: string[];
+      times?: string;
+      when_label?: string;
+      tags?: string[];
+    }[];
+  };
+  const elf = (week.also_this_week ?? []).find((event) => event.id === 'high-lodge-elf-trail');
+  assert.ok(elf);
+  const dates = elf?.dates ?? [];
+  assert.equal(dates[0], '2026-11-28');
+  assert.equal(dates.at(-1), '2027-01-03');
+  assert.equal(dates.includes('2026-12-25'), false);
+  assert.equal(dates.includes('2026-12-23'), true);
+  assert.equal(dates.includes('2026-12-26'), true);
+  assert.equal(eventHasEnded(dates, '2026-12-23'), false);
+  assert.equal(isCurrentListing(dates, '2026-12-23'), true);
+  assert.equal(eventHasEnded(dates, '2027-01-03'), false);
+  assert.equal(eventHasEnded(dates, '2027-01-04'), true);
+  assert.match(elf?.when_label ?? '', /Christmas Day/);
+  assert.match(elf?.times ?? '', /9am–4pm/);
+  assert.equal((elf?.tags ?? []).some((tag) => /mon 21/i.test(tag)), false);
+  assert.equal((elf?.tags ?? []).includes('outdoor'), true);
 });

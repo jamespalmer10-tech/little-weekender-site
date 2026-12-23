@@ -197,7 +197,7 @@ export const VENUES: readonly Venue[] = [
     town: 'Norwich',
     lat: 52.6321,
     lng: 1.2942,
-    aliases: ['norwich playhouse'],
+    aliases: ['norwich playhouse', 'norwich theatre playhouse'],
   },
   {
     id: 'eaton-park',

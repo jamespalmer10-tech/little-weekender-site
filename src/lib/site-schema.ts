@@ -9,7 +9,7 @@ const SECTIONS: Record<string, { name: string; href: string } | null> = {
   areas: { name: 'Areas', href: '/areas/' },
   events: { name: 'Events', href: '/events/' },
   archive: { name: 'Past issues', href: '/archive/' },
-  guides: null,
+  guides: { name: 'Guides', href: '/guides/' },
 };
 
 export function containsJsonLdType(value: unknown, type: string): boolean {
@@ -77,7 +77,7 @@ function crumb(position: number, name: string, item: string): Record<string, unk
 }
 
 function sectionName(key: string): string {
-  if (key === 'guides') return 'Guide';
+  if (key === 'guides') return 'Guides';
   return SECTIONS[key]?.name ?? 'Little Weekender';
 }
 

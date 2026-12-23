@@ -65,4 +65,14 @@ export const GUIDES: readonly GuidePlace[] = [
     summary: 'Play parks, the Abbey, heritage trains, nature walks, swimming, parking costs and rainy-day ideas.',
     photo: 'wymondham-abbey',
   },
+  {
+    id: 'rainy-day-things-to-do-norfolk-with-kids',
+    name: 'Rainy-day things to do in Norfolk with kids',
+    href: '/guides/rainy-day-things-to-do-norfolk-with-kids/',
+    place: 'Norwich',
+    town: 'Norwich',
+    hub: 'norwich',
+    lat: 52.6309,
+    lng: 1.2974,
+  },
 ];

@@ -1208,5 +1208,49 @@
     "licence": "CC BY-SA 2.0",
     "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
     "source_page": "https://commons.wikimedia.org/wiki/File:Thetford_town_sign_-_geograph.org.uk_-_6684795.jpg"
+  },
+  "sainsbury-centre": {
+    "src": "/event-images/sainsbury-centre.webp",
+    "width": 640,
+    "height": 430,
+    "alt": "The long glass and steel Sainsbury Centre on a grassy slope at the University of East Anglia",
+    "credit": "Photo: N Chadwick / CC BY-SA 2.0",
+    "author": "N Chadwick",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:The_Sainsbury_Centre_for_the_Visual_Arts,_UEA_-_geograph.org.uk_-_1962960.jpg"
+  },
+  "the-forum-norwich": {
+    "src": "/event-images/the-forum-norwich.webp",
+    "width": 800,
+    "height": 596,
+    "alt": "The curved glass front of the Forum on Millennium Plain in Norwich, with steps up to the entrance",
+    "credit": "Photo: Evelyn Simak / CC BY-SA 2.0",
+    "author": "Evelyn Simak",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:The_Norwich_Forum_at_Millennium_Plain_-_geograph.org.uk_-_5876515.jpg"
+  },
+  "ancient-house-thetford": {
+    "src": "/event-images/ancient-house-thetford.webp",
+    "width": 640,
+    "height": 480,
+    "alt": "The black-and-white timber front of Ancient House Museum on White Hart Street in Thetford",
+    "credit": "Photo: Adrian S Pye / CC BY-SA 2.0",
+    "author": "Adrian S Pye",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:The_Ancient_House,_Thetford_-_geograph.org.uk_-_4290497.jpg"
+  },
+  "trues-yard-museum": {
+    "src": "/event-images/trues-yard-museum.webp",
+    "width": 640,
+    "height": 480,
+    "alt": "True's Yard Fisherfolk Museum on a street corner in King's Lynn, with a church spire behind",
+    "credit": "Photo: David Dixon / CC BY-SA 2.0",
+    "author": "David Dixon",
+    "licence": "CC BY-SA 2.0",
+    "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source_page": "https://commons.wikimedia.org/wiki/File:True%27s_Yard_Fisherfolk_Museum,_North_Street_-_geograph.org.uk_-_4627120.jpg"
   }
 }

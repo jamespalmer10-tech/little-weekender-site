@@ -237,13 +237,15 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 4);
+  assert.equal(daily.length, 6);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
     'time-and-tide-wheelie-sparkly-winter',
     'hippodrome-christmas-spectacular',
     'norwich-puppet-theatre-hansel-and-gretel',
+    'gorleston-pavilion-sleeping-beauty',
+    'sheringham-little-theatre-sleeping-beauty',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -367,4 +369,19 @@ test('the ended Snow Queen page is retained, and High Lodge dates stay current',
   assert.match(elf?.times ?? '', /9am–4pm/);
   assert.equal((elf?.tags ?? []).some((tag) => /mon 21/i.test(tag)), false);
   assert.equal((elf?.tags ?? []).includes('outdoor'), true);
+});
+
+test('Fairhaven lights and Holkham candlelight end after 23 Dec and stay published', () => {
+  const week = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
+    events?: { id?: string; dates?: string[] }[];
+  };
+  for (const id of ['fairhaven-lights', 'holkham-candlelight']) {
+    const event = (week.events ?? []).find((row) => row.id === id);
+    assert.ok(event, id);
+    assert.deepEqual(event?.dates, ['2026-12-23']);
+    assert.equal(eventHasEnded(event?.dates ?? [], '2026-12-23'), false, id);
+    assert.equal(isCurrentListing(event?.dates ?? [], '2026-12-23'), true, id);
+    assert.equal(eventHasEnded(event?.dates ?? [], '2026-12-24'), true, id);
+    assert.equal(isCurrentListing(event?.dates ?? [], '2026-12-24'), false, id);
+  }
 });

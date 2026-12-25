@@ -237,7 +237,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 6);
+  assert.equal(daily.length, 8);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
@@ -246,6 +246,8 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     'norwich-puppet-theatre-hansel-and-gretel',
     'gorleston-pavilion-sleeping-beauty',
     'sheringham-little-theatre-sleeping-beauty',
+    'diss-corn-hall-aladdin',
+    'nnr-mince-pie-specials',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -383,5 +385,24 @@ test('Fairhaven lights and Holkham candlelight end after 23 Dec and stay publish
     assert.equal(isCurrentListing(event?.dates ?? [], '2026-12-23'), true, id);
     assert.equal(eventHasEnded(event?.dates ?? [], '2026-12-24'), true, id);
     assert.equal(isCurrentListing(event?.dates ?? [], '2026-12-24'), false, id);
+  }
+});
+
+test('Bressingham Christmas and Wymondham crib service end after 24 Dec and stay published', () => {
+  const week = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
+    events?: { id?: string; dates?: string[] }[];
+  };
+  const bressingham = (week.events ?? []).find((row) => row.id === 'bressingham-christmas');
+  const crib = (week.events ?? []).find((row) => row.id === 'wymondham-abbey-crib-service');
+  assert.ok(bressingham);
+  assert.ok(crib);
+  assert.deepEqual(bressingham?.dates, ['2026-12-23', '2026-12-24']);
+  assert.deepEqual(crib?.dates, ['2026-12-24']);
+  for (const event of [bressingham, crib]) {
+    const dates = event?.dates ?? [];
+    assert.equal(eventHasEnded(dates, '2026-12-24'), false, event?.id);
+    assert.equal(isCurrentListing(dates, '2026-12-24'), true, event?.id);
+    assert.equal(eventHasEnded(dates, '2026-12-25'), true, event?.id);
+    assert.equal(isCurrentListing(dates, '2026-12-25'), false, event?.id);
   }
 });

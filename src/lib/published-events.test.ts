@@ -237,7 +237,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 8);
+  assert.equal(daily.length, 10);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
@@ -248,6 +248,8 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     'sheringham-little-theatre-sleeping-beauty',
     'diss-corn-hall-aladdin',
     'nnr-mince-pie-specials',
+    'oxburgh-back-home-for-christmas',
+    'maddermarket-box-of-delights',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -404,5 +406,45 @@ test('Bressingham Christmas and Wymondham crib service end after 24 Dec and stay
     assert.equal(isCurrentListing(dates, '2026-12-24'), true, event?.id);
     assert.equal(eventHasEnded(dates, '2026-12-25'), true, event?.id);
     assert.equal(isCurrentListing(dates, '2026-12-25'), false, event?.id);
+  }
+});
+
+test('Oxburgh Back Home for Christmas and Maddermarket Box of Delights stay current through 3 Jan', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+  }[];
+  const oxburgh = daily.find((event) => event.id === 'oxburgh-back-home-for-christmas');
+  const maddermarket = daily.find((event) => event.id === 'maddermarket-box-of-delights');
+  assert.ok(oxburgh);
+  assert.ok(maddermarket);
+  assert.deepEqual(oxburgh?.dates, [
+    '2026-12-27',
+    '2026-12-28',
+    '2026-12-29',
+    '2026-12-30',
+    '2026-12-31',
+    '2027-01-01',
+    '2027-01-02',
+    '2027-01-03',
+  ]);
+  assert.deepEqual(maddermarket?.dates, [
+    '2026-12-27',
+    '2026-12-28',
+    '2026-12-29',
+    '2026-12-30',
+    '2026-12-31',
+    '2027-01-02',
+    '2027-01-03',
+  ]);
+  assert.equal(maddermarket?.dates?.includes('2027-01-01'), false);
+  for (const event of [oxburgh, maddermarket]) {
+    const dates = event?.dates ?? [];
+    assert.equal(isCurrentListing(dates, '2026-12-27'), true, event?.id);
+    assert.equal(eventHasEnded(dates, '2026-12-27'), false, event?.id);
+    assert.equal(isCurrentListing(dates, '2027-01-03'), true, event?.id);
+    assert.equal(eventHasEnded(dates, '2027-01-03'), false, event?.id);
+    assert.equal(eventHasEnded(dates, '2027-01-04'), true, event?.id);
+    assert.equal(isCurrentListing(dates, '2027-01-04'), false, event?.id);
   }
 });

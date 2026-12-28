@@ -457,5 +457,81 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
       "source_page": "https://commons.wikimedia.org/wiki/File:Maddermarket_Theatre_(forecourt)_-_geograph.org.uk_-_5861426.jpg"
     }
+  },
+  {
+    "id": "cromer-new-years-day-fireworks",
+    "area": "Cromer",
+    "name": "New Year's Day Fireworks, Cromer Pier",
+    "when_label": "Fri 1 Jan, display starts at 5pm.",
+    "dates": [
+      "2027-01-01"
+    ],
+    "times": "Display starts at 5pm",
+    "place": "Cromer Pier, The Promenade, Cromer, Norfolk NR27 9HE",
+    "lat": 52.9317,
+    "lng": 1.3014,
+    "price": "Check when you book",
+    "price_band": "£",
+    "price_tier": "paid",
+    "ages": "All ages",
+    "age_min": 0,
+    "age_max": null,
+    "booking": "Check the organiser page",
+    "availability": "Display at 5pm on Fri 1 Jan 2027.",
+    "organiser": "Cromer Town Council",
+    "blurb": "Cromer's New Year's Day fireworks light up the sky above Cromer Pier at 5pm on Fri 1 Jan 2027. It is a long-running town tradition, so arrive early because the seafront gets very crowded.",
+    "caveat": "Family display for ages 0–10. Cromer Town Council's car-park map lists all-day free parking at Jonas Seafood and the Tennis Club, free parking at Amazona Zoo, and other town car parks. Arrive early: the seafront gets very crowded.",
+    "url": "https://www.cromer-tc.gov.uk/council_events/new-years-day-fireworks-2027/",
+    "tags": ["outdoor"],
+    "indoor": false,
+    "image": {
+      "src": "/event-images/cromer-new-years-day-fireworks-2026-12-28.webp",
+      "width": 800,
+      "height": 533,
+      "alt": "Cromer Pier lit up at dusk, seen from the cliffs above the beach, with the moon over the sea (venue photo, not of the New Year's Day fireworks)",
+      "credit": "Photo: diego_torres / CC0",
+      "author": "diego_torres",
+      "licence": "CC0",
+      "licence_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Cromer_pier_at_night.jpg"
+    }
+  },
+  {
+    "id": "sainsbury-centre-big-sunday",
+    "area": "Norwich",
+    "name": "Big Sunday, Sainsbury Centre",
+    "when_label": "Sun 3 Jan, drop-in family sessions 10.30am–3pm. Building open 10am–5pm. Arrive at any time; no booking needed.",
+    "dates": [
+      "2027-01-03"
+    ],
+    "times": "Drop-in family sessions 10.30am–3pm; building open 10am–5pm",
+    "place": "Sainsbury Centre, University of East Anglia, Norwich, Norfolk NR4 7TJ",
+    "lat": 52.6200,
+    "lng": 1.2353,
+    "price": "Free with the Universal Ticket. Parking is free",
+    "price_band": "Free",
+    "price_tier": "free",
+    "ages": "Tailored to families with children aged 4–11; open to everyone",
+    "age_min": 0,
+    "age_max": null,
+    "booking": "No booking needed; arrive at any time",
+    "availability": "Drop-in sessions; no booking needed.",
+    "organiser": "Sainsbury Centre",
+    "blurb": "Drop in to the Sainsbury Centre on Sun 3 Jan for Big Sunday, a relaxed family art session led by associate artists. This month's theme, 'Takes all Sorts', invites families to add to a collaborative crowd drawing using tracing and mark-making. Sessions run from 10:30am to 3pm, you can arrive at any time, and there is no need to book.",
+    "caveat": "Sessions are tailored to families with children aged 4–11 and open to everyone. Big Sunday is free with the Universal Ticket, which includes free entry. Parking is free. The building is open 10am–5pm.",
+    "url": "https://sainsburymuseum.com/whats-on/big-sunday/",
+    "tags": ["indoor", "rainy-day"],
+    "indoor": true,
+    "image": {
+      "src": "/event-images/sainsbury-centre-big-sunday-2026-12-28.webp",
+      "width": 800,
+      "height": 533,
+      "alt": "The glass and steel front of the Sainsbury Centre at the University of East Anglia, with modern sculptures on the lawn in front (venue photo, not of Big Sunday)",
+      "credit": "Photo: Ibn Musa / CC BY-SA 2.0",
+      "author": "Ibn Musa",
+      "licence": "CC BY-SA 2.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Sainsbury_Centre_-_geograph.org.uk_-_6136326.jpg"
+    }
   }
 ]

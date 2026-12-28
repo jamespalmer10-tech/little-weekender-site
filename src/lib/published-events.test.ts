@@ -237,7 +237,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 10);
+  assert.equal(daily.length, 12);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
@@ -250,6 +250,8 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     'nnr-mince-pie-specials',
     'oxburgh-back-home-for-christmas',
     'maddermarket-box-of-delights',
+    'cromer-new-years-day-fireworks',
+    'sainsbury-centre-big-sunday',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -447,4 +449,37 @@ test('Oxburgh Back Home for Christmas and Maddermarket Box of Delights stay curr
     assert.equal(eventHasEnded(dates, '2027-01-04'), true, event?.id);
     assert.equal(isCurrentListing(dates, '2027-01-04'), false, event?.id);
   }
+});
+
+test('Cromer New Year\'s Day Fireworks and Sainsbury Centre Big Sunday stay current on their dates', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+    price?: string;
+    url?: string;
+    blurb?: string;
+    caveat?: string;
+  }[];
+  const cromer = daily.find((event) => event.id === 'cromer-new-years-day-fireworks');
+  const sainsbury = daily.find((event) => event.id === 'sainsbury-centre-big-sunday');
+  assert.ok(cromer);
+  assert.ok(sainsbury);
+  assert.deepEqual(cromer?.dates, ['2027-01-01']);
+  assert.deepEqual(sainsbury?.dates, ['2027-01-03']);
+  assert.equal(cromer?.price, 'Check when you book');
+  assert.equal(/^free\b/i.test(cromer?.price ?? ''), false);
+  assert.match(sainsbury?.price ?? '', /^Free\b/);
+  assert.equal(cromer?.url, 'https://www.cromer-tc.gov.uk/council_events/new-years-day-fireworks-2027/');
+  assert.equal(sainsbury?.url, 'https://sainsburymuseum.com/whats-on/big-sunday/');
+  assert.equal(/\bjames\b/i.test(`${sainsbury?.blurb ?? ''} ${sainsbury?.caveat ?? ''}`), false);
+  for (const event of [cromer, sainsbury]) {
+    const dates = event?.dates ?? [];
+    const last = dates[dates.length - 1] ?? '';
+    assert.equal(isCurrentListing(dates, '2026-12-28'), true, event?.id);
+    assert.equal(eventHasEnded(dates, last), false, event?.id);
+    assert.equal(eventHasEnded(dates, '2027-01-04'), true, event?.id);
+    assert.equal(isCurrentListing(dates, '2027-01-04'), false, event?.id);
+  }
+  assert.equal(eventHasEnded(cromer?.dates ?? [], '2027-01-01'), false);
+  assert.equal(eventHasEnded(cromer?.dates ?? [], '2027-01-02'), true);
 });

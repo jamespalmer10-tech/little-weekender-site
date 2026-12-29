@@ -237,7 +237,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 12);
+  assert.equal(daily.length, 14);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
@@ -252,6 +252,8 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     'maddermarket-box-of-delights',
     'cromer-new-years-day-fireworks',
     'sainsbury-centre-big-sunday',
+    'fakenham-library-family-fun-saturdays',
+    'sainsbury-centre-mini-studio',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -482,4 +484,47 @@ test('Cromer New Year\'s Day Fireworks and Sainsbury Centre Big Sunday stay curr
   }
   assert.equal(eventHasEnded(cromer?.dates ?? [], '2027-01-01'), false);
   assert.equal(eventHasEnded(cromer?.dates ?? [], '2027-01-02'), true);
+});
+
+test('Fakenham Library Family Fun Saturdays and Sainsbury Centre Mini Studio stay current on their dates', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+    price?: string;
+    url?: string;
+    blurb?: string;
+    caveat?: string;
+    ages?: string;
+  }[];
+  const fakenham = daily.find((event) => event.id === 'fakenham-library-family-fun-saturdays');
+  const miniStudio = daily.find((event) => event.id === 'sainsbury-centre-mini-studio');
+  assert.ok(fakenham);
+  assert.ok(miniStudio);
+  assert.deepEqual(fakenham?.dates, ['2027-01-02', '2027-01-09', '2027-01-16', '2027-01-23']);
+  assert.equal(fakenham?.dates?.includes('2027-01-03'), false);
+  assert.equal(fakenham?.dates?.includes('2027-01-08'), false);
+  assert.deepEqual(miniStudio?.dates, ['2027-01-19']);
+  assert.match(fakenham?.price ?? '', /^Free\b/);
+  assert.match(miniStudio?.price ?? '', /£10/);
+  assert.equal(
+    fakenham?.url,
+    'https://norfolk.spydus.co.uk/cgi-bin/spydus.exe/ENQ/WPAC/EVSESENQ?SETLVL=&RNI=6882718',
+  );
+  assert.equal(miniStudio?.url, 'https://sainsburymuseum.com/whats-on/mini-studio-workshop/');
+  assert.equal(/\bjames\b/i.test(`${fakenham?.blurb ?? ''} ${fakenham?.caveat ?? ''} ${miniStudio?.blurb ?? ''} ${miniStudio?.caveat ?? ''}`), false);
+  assert.equal(/verity|newman|rose feather/i.test(`${miniStudio?.blurb ?? ''} ${miniStudio?.caveat ?? ''}`), false);
+  assert.match(miniStudio?.ages ?? '', /0–5/);
+  for (const event of [fakenham, miniStudio]) {
+    const dates = event?.dates ?? [];
+    const last = dates[dates.length - 1] ?? '';
+    assert.equal(isCurrentListing(dates, '2026-12-29'), true, event?.id);
+    assert.equal(eventHasEnded(dates, last), false, event?.id);
+    const endedOn = last ? nextIsoDate(last) : '';
+    assert.ok(endedOn, `${event?.id} last date ${last}`);
+    assert.equal(eventHasEnded(dates, endedOn), true, event?.id);
+    assert.equal(isCurrentListing(dates, endedOn), false, event?.id);
+  }
+  assert.equal(isCurrentListing(fakenham?.dates ?? [], '2027-01-03'), true);
+  assert.equal(eventHasEnded(miniStudio?.dates ?? [], '2027-01-19'), false);
+  assert.equal(eventHasEnded(miniStudio?.dates ?? [], '2027-01-20'), true);
 });

@@ -533,5 +533,85 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
       "source_page": "https://commons.wikimedia.org/wiki/File:Sainsbury_Centre_-_geograph.org.uk_-_6136326.jpg"
     }
+  },
+  {
+    "id": "fakenham-library-family-fun-saturdays",
+    "area": "Fakenham",
+    "name": "Family Fun Saturdays, Fakenham Library",
+    "when_label": "Sat 2, 9, 16 and 23 Jan, 10am to 12pm. Drop-in; no booking needed.",
+    "dates": [
+      "2027-01-02",
+      "2027-01-09",
+      "2027-01-16",
+      "2027-01-23"
+    ],
+    "times": "10am to 12pm",
+    "place": "Fakenham Library, Oak Street, Fakenham, Norfolk NR21 9DY",
+    "lat": 52.8315,
+    "lng": 0.8463,
+    "price": "Free, drop-in, no booking needed",
+    "price_band": "Free",
+    "price_tier": "free",
+    "ages": "All the family; children under 8 must be accompanied by an adult",
+    "age_min": 0,
+    "age_max": null,
+    "booking": "No booking needed; just drop in",
+    "availability": "Free drop-in sessions; no booking needed.",
+    "organiser": "Norfolk Library and Information Service",
+    "blurb": "Drop in to Fakenham Library on Saturday mornings for Family Fun Saturdays, with Lego, games and other activities for all the family. Sessions run from 10am to 12pm on 2, 9, 16 and 23 Jan, they're free, and there's no need to book. Children under 8 must come with an adult.",
+    "caveat": "Sessions run on Saturdays only: 2, 9, 16 and 23 Jan, from 10am to 12pm. Free, drop-in, no booking needed. Children under 8 must be accompanied by an adult.",
+    "url": "https://norfolk.spydus.co.uk/cgi-bin/spydus.exe/ENQ/WPAC/EVSESENQ?SETLVL=&RNI=6882718",
+    "tags": ["indoor", "rainy-day"],
+    "indoor": true,
+    "image": {
+      "src": "/event-images/fakenham-library-family-fun-saturdays-2026-12-29.webp",
+      "width": 800,
+      "height": 532,
+      "alt": "Fakenham Library on Oak Street, a single-storey brick and grey building with a teal canopy over the entrance and trees behind",
+      "credit": "Photo: P L Chadwick / CC BY-SA 2.0",
+      "author": "P L Chadwick",
+      "licence": "CC BY-SA 2.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:-2019-06-13_The_Library,_Oak_Street,_Fakenham,_Norfolk.jpg"
+    }
+  },
+  {
+    "id": "sainsbury-centre-mini-studio",
+    "area": "Norwich",
+    "name": "Mini Studio, Sainsbury Centre",
+    "when_label": "Tue 19 Jan, 10.30am to 12pm. Booking recommended.",
+    "dates": [
+      "2027-01-19"
+    ],
+    "times": "10.30am to 12pm",
+    "place": "Sainsbury Centre, University of East Anglia, Norfolk Road, Norwich, Norfolk NR4 7TJ",
+    "lat": 52.62,
+    "lng": 1.2353,
+    "price": "£10 per child, includes gallery entry and a snack; babies accompanying an older sibling don't need a ticket. Booking recommended. Free parking",
+    "price_band": "££",
+    "price_tier": "paid",
+    "price_from": 10,
+    "ages": "0–5 with an adult",
+    "age_min": 0,
+    "age_max": 5,
+    "booking": "Booking recommended",
+    "availability": "Tickets on sale; booking recommended.",
+    "organiser": "Sainsbury Centre",
+    "blurb": "Bring your preschooler to Mini Studio at the Sainsbury Centre for a relaxed, artist-led gallery exploration followed by multisensory play. The session on Tue 19 Jan runs from 10.30am to 12pm and is for children aged 0–5 with an adult. Tickets are £10 per child and include gallery entry and a snack, and there is free parking.",
+    "caveat": "For children aged 0–5 with an adult. Tickets are £10 per child and include gallery entry and a snack. Babies accompanying an older sibling don't need a ticket. Booking recommended. Free parking.",
+    "url": "https://sainsburymuseum.com/whats-on/mini-studio-workshop/",
+    "tags": ["indoor", "rainy-day"],
+    "indoor": true,
+    "image": {
+      "src": "/event-images/sainsbury-centre-mini-studio-2026-12-29.webp",
+      "width": 800,
+      "height": 533,
+      "alt": "A rainbow arching over the glass-fronted Sainsbury Centre at sunset, with sculptures on the lawn in front",
+      "credit": "Photo: SainsburyCentre1 / CC BY-SA 4.0",
+      "author": "SainsburyCentre1",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Sainsbury_Centre_building_with_rainbow.jpg"
+    }
   }
 ]

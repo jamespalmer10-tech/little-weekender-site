@@ -237,7 +237,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 14);
+  assert.equal(daily.length, 16);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
@@ -254,6 +254,8 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     'sainsbury-centre-big-sunday',
     'fakenham-library-family-fun-saturdays',
     'sainsbury-centre-mini-studio',
+    'swaffham-wizard-of-oz-pantomime',
+    'wwt-welney-swan-feed',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -527,4 +529,57 @@ test('Fakenham Library Family Fun Saturdays and Sainsbury Centre Mini Studio sta
   assert.equal(isCurrentListing(fakenham?.dates ?? [], '2027-01-03'), true);
   assert.equal(eventHasEnded(miniStudio?.dates ?? [], '2027-01-19'), false);
   assert.equal(eventHasEnded(miniStudio?.dates ?? [], '2027-01-20'), true);
+});
+
+test('Swaffham Wizard of Oz panto and WWT Welney swan feed stay current on their dates', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+    price?: string;
+    price_from?: number;
+    url?: string;
+    blurb?: string;
+    caveat?: string;
+    ages?: string;
+    performer?: string;
+    place?: string;
+  }[];
+  const panto = daily.find((event) => event.id === 'swaffham-wizard-of-oz-pantomime');
+  const swan = daily.find((event) => event.id === 'wwt-welney-swan-feed');
+  assert.ok(panto);
+  assert.ok(swan);
+  assert.deepEqual(panto?.dates, ['2027-01-10']);
+  assert.equal(swan?.dates?.[0], '2026-12-31');
+  assert.equal(swan?.dates?.at(-1), '2027-02-28');
+  assert.equal(swan?.dates?.length, 60);
+  assert.equal(swan?.dates?.includes('2026-12-30'), false);
+  assert.equal(swan?.dates?.includes('2027-03-01'), false);
+  assert.equal(panto?.price_from, 10.84);
+  assert.equal(swan?.price_from, 3.85);
+  assert.match(panto?.price ?? '', /£10\.84/);
+  assert.match(swan?.price ?? '', /£3\.85/);
+  assert.equal(panto?.url, 'https://www.swaffhamtowncouncil.gov.uk/council_events/the-wonderful-wizard-of-oz/');
+  assert.equal(swan?.url, 'https://www.wwt.org.uk/wetland-centres/welney/whats-on/events/swan-feed-3-30pm');
+  assert.equal(panto?.performer, 'Magical Story Elves');
+  assert.match(panto?.place ?? '', /Swaffham/);
+  assert.match(swan?.place ?? '', /Welney/);
+  assert.equal(
+    /\bjames\b/i.test(`${panto?.blurb ?? ''} ${panto?.caveat ?? ''} ${swan?.blurb ?? ''} ${swan?.caveat ?? ''}`),
+    false,
+  );
+  assert.match(panto?.ages ?? '', /adult/i);
+  assert.match(swan?.ages ?? '', /All ages/);
+  for (const event of [panto, swan]) {
+    const dates = event?.dates ?? [];
+    const last = dates[dates.length - 1] ?? '';
+    assert.equal(isCurrentListing(dates, '2026-12-30'), true, event?.id);
+    assert.equal(eventHasEnded(dates, last), false, event?.id);
+    const endedOn = last ? nextIsoDate(last) : '';
+    assert.ok(endedOn, `${event?.id} last date ${last}`);
+    assert.equal(eventHasEnded(dates, endedOn), true, event?.id);
+    assert.equal(isCurrentListing(dates, endedOn), false, event?.id);
+  }
+  assert.equal(eventHasEnded(panto?.dates ?? [], '2027-01-10'), false);
+  assert.equal(eventHasEnded(panto?.dates ?? [], '2027-01-11'), true);
+  assert.equal(isCurrentListing(swan?.dates ?? [], '2027-01-03'), true);
 });

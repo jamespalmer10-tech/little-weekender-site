@@ -84,6 +84,10 @@ test('aliases and postcodes resolve to a canonical town and hub', () => {
   assert.equal(matchTown('dereham')?.hub, 'breckland');
   assert.equal(matchTown('thetford')?.hub, 'breckland');
   assert.equal(matchTown('swaffham')?.hub, 'breckland');
+  assert.equal(matchTown('welney')?.hub, 'west-norfolk');
+  assert.equal(matchTown('welney')?.town, 'Welney');
+  assert.equal(matchTown('wwt welney')?.hub, 'west-norfolk');
+  assert.equal(matchTown('CB6 1UG')?.hub, 'west-norfolk');
   assert.equal(matchTown('hunstanton')?.hub, 'west-norfolk');
   assert.equal(matchTown('oxburgh')?.hub, 'west-norfolk');
   assert.equal(matchTown('oxburgh hall')?.town, 'Oxburgh');

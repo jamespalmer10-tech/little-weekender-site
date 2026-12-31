@@ -237,7 +237,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 16);
+  assert.equal(daily.length, 18);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
@@ -256,6 +256,8 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     'sainsbury-centre-mini-studio',
     'swaffham-wizard-of-oz-pantomime',
     'wwt-welney-swan-feed',
+    'aylsham-library-childrens-craft-club',
+    'wymondham-yfc-robin-hood-pantomime',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -582,4 +584,96 @@ test('Swaffham Wizard of Oz panto and WWT Welney swan feed stay current on their
   assert.equal(eventHasEnded(panto?.dates ?? [], '2027-01-10'), false);
   assert.equal(eventHasEnded(panto?.dates ?? [], '2027-01-11'), true);
   assert.equal(isCurrentListing(swan?.dates ?? [], '2027-01-03'), true);
+});
+
+test('Holkham Twixmas and Millennium Library panto storytime end after 30 Dec and stay published', () => {
+  const week = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
+    events?: { id?: string; dates?: string[] }[];
+  };
+  const twixmas = (week.events ?? []).find((row) => row.id === 'holkham-twixmas');
+  const storytime = (week.events ?? []).find((row) => row.id === 'millennium-library-panto-storytime');
+  assert.ok(twixmas);
+  assert.ok(storytime);
+  assert.deepEqual(twixmas?.dates, ['2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30']);
+  assert.deepEqual(storytime?.dates, ['2026-12-30']);
+  for (const event of [twixmas, storytime]) {
+    const dates = event?.dates ?? [];
+    assert.equal(eventHasEnded(dates, '2026-12-30'), false, event?.id);
+    assert.equal(isCurrentListing(dates, '2026-12-30'), true, event?.id);
+    assert.equal(eventHasEnded(dates, '2026-12-31'), true, event?.id);
+    assert.equal(isCurrentListing(dates, '2026-12-31'), false, event?.id);
+  }
+
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+  }[];
+  const hansel = daily.find((event) => event.id === 'norwich-puppet-theatre-hansel-and-gretel');
+  assert.ok(hansel);
+  assert.equal(hansel?.dates?.at(-1), '2026-12-31');
+  assert.equal(eventHasEnded(hansel?.dates ?? [], '2026-12-31'), false);
+  assert.equal(isCurrentListing(hansel?.dates ?? [], '2026-12-31'), true);
+  assert.equal(eventHasEnded(hansel?.dates ?? [], '2027-01-01'), true);
+  assert.equal(isCurrentListing(hansel?.dates ?? [], '2027-01-01'), false);
+});
+
+test('Aylsham Library Children\'s Craft Club and Wymondham Robin Hood panto stay current on their dates', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+    price?: string;
+    price_from?: number;
+    url?: string;
+    blurb?: string;
+    caveat?: string;
+    ages?: string;
+    place?: string;
+  }[];
+  const craft = daily.find((event) => event.id === 'aylsham-library-childrens-craft-club');
+  const panto = daily.find((event) => event.id === 'wymondham-yfc-robin-hood-pantomime');
+  assert.ok(craft);
+  assert.ok(panto);
+  assert.deepEqual(craft?.dates, ['2027-01-02', '2027-01-09', '2027-01-16', '2027-01-23']);
+  assert.equal(craft?.dates?.includes('2027-01-03'), false);
+  assert.equal(craft?.dates?.includes('2027-01-08'), false);
+  assert.equal(craft?.dates?.includes('2027-01-30'), false);
+  assert.deepEqual(panto?.dates, ['2027-01-13', '2027-01-14', '2027-01-15', '2027-01-16']);
+  assert.equal(panto?.dates?.includes('2027-01-17'), false);
+  assert.match(craft?.price ?? '', /^Free\b/);
+  assert.equal(panto?.price_from, 7.55);
+  assert.match(panto?.price ?? '', /£7\.55/);
+  assert.match(panto?.price ?? '', /£13\.48/);
+  assert.equal(
+    craft?.url,
+    'https://norfolk.spydus.co.uk/cgi-bin/spydus.exe/ENQ/WPAC/EVSESENQ?SETLVL=&RNI=6441547',
+  );
+  assert.equal(
+    panto?.url,
+    'https://www.ticketsource.com/wymondham-young-farmers-club/robin-hood-2027-wymondham-yfc/e-kkjdlq',
+  );
+  assert.match(craft?.place ?? '', /Aylsham Library/);
+  assert.match(panto?.place ?? '', /Wymondham Central Hall/);
+  assert.equal(
+    /\bjames\b/i.test(`${craft?.blurb ?? ''} ${craft?.caveat ?? ''} ${panto?.blurb ?? ''} ${panto?.caveat ?? ''}`),
+    false,
+  );
+  assert.equal(/under-?5s? go free/i.test(`${panto?.blurb ?? ''} ${panto?.caveat ?? ''} ${panto?.price ?? ''}`), false);
+  assert.match(craft?.ages ?? '', /under 8/i);
+  assert.match(panto?.ages ?? '', /Family community panto/);
+  for (const event of [craft, panto]) {
+    const dates = event?.dates ?? [];
+    const last = dates[dates.length - 1] ?? '';
+    assert.equal(isCurrentListing(dates, '2026-12-31'), true, event?.id);
+    assert.equal(eventHasEnded(dates, last), false, event?.id);
+    const endedOn = last ? nextIsoDate(last) : '';
+    assert.ok(endedOn, `${event?.id} last date ${last}`);
+    assert.equal(eventHasEnded(dates, endedOn), true, event?.id);
+    assert.equal(isCurrentListing(dates, endedOn), false, event?.id);
+  }
+  assert.equal(isCurrentListing(craft?.dates ?? [], '2027-01-03'), true);
+  assert.equal(eventHasEnded(craft?.dates ?? [], '2027-01-23'), false);
+  assert.equal(eventHasEnded(craft?.dates ?? [], '2027-01-24'), true);
+  assert.equal(isCurrentListing(panto?.dates ?? [], '2027-01-15'), true);
+  assert.equal(eventHasEnded(panto?.dates ?? [], '2027-01-16'), false);
+  assert.equal(eventHasEnded(panto?.dates ?? [], '2027-01-17'), true);
 });

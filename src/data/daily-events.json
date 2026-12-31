@@ -751,5 +751,88 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
       "source_page": "https://commons.wikimedia.org/wiki/File:Cygnus_cygnus_-WWT_Welney,_Ouse_Washes,_The_Fens,_England-8.jpg"
     }
+  },
+  {
+    "id": "aylsham-library-childrens-craft-club",
+    "area": "Aylsham",
+    "name": "Children's Craft Club, Aylsham Library",
+    "when_label": "Sat 2, 9, 16 and 23 Jan, 10.30am to 12pm. Drop-in; no booking needed.",
+    "dates": [
+      "2027-01-02",
+      "2027-01-09",
+      "2027-01-16",
+      "2027-01-23"
+    ],
+    "times": "10.30am to 12pm",
+    "place": "Aylsham Library, 7 Hungate Street, Aylsham NR11 6AA",
+    "lat": 52.79471,
+    "lng": 1.25089,
+    "price": "Free, drop-in, no booking needed",
+    "price_band": "Free",
+    "price_tier": "free",
+    "ages": "Children; under 8s must be with an adult",
+    "age_min": 0,
+    "age_max": null,
+    "booking": "No booking needed; just drop in",
+    "availability": "Free drop-in sessions; no booking needed.",
+    "organiser": "Norfolk Library and Information Service",
+    "blurb": "Drop in to Aylsham Library on Saturday mornings for Children's Craft Club, with themed sessions led by a library volunteer. All materials are provided, and children can take home the craft they make. The free sessions run from 10.30am to 12pm, and children under 8 must come with an adult.",
+    "caveat": "Sessions run on Saturdays only: 2, 9, 16 and 23 Jan, from 10.30am to 12pm. Free, drop-in, no booking needed. All materials are provided. Children under 8 must come with an adult.",
+    "url": "https://norfolk.spydus.co.uk/cgi-bin/spydus.exe/ENQ/WPAC/EVSESENQ?SETLVL=&RNI=6441547",
+    "tags": ["indoor", "rainy-day"],
+    "indoor": true,
+    "image": {
+      "src": "/event-images/aylsham-library-childrens-craft-club-2026-12-31.webp",
+      "width": 800,
+      "height": 600,
+      "alt": "Children's section of Aylsham Library with low bookshelves, colourful wall displays and a round table with small chairs",
+      "credit": "Photo: JuliaC2006 / CC BY 2.0",
+      "author": "JuliaC2006",
+      "licence": "CC BY 2.0",
+      "licence_url": "https://creativecommons.org/licenses/by/2.0",
+      "source_page": "https://www.flickr.com/photos/juliac2006/53813453769/"
+    }
+  },
+  {
+    "id": "wymondham-yfc-robin-hood-pantomime",
+    "area": "Wymondham",
+    "name": "Robin Hood charity panto, Wymondham",
+    "when_label": "Wed 13–Sat 16 Jan, 7.30pm, plus a Sat 16 Jan matinee at 2.30pm.",
+    "dates": [
+      "2027-01-13",
+      "2027-01-14",
+      "2027-01-15",
+      "2027-01-16"
+    ],
+    "times": "7.30pm; Sat 16 Jan also 2.30pm",
+    "place": "Wymondham Central Hall, Back Lane, Wymondham NR18 0QB",
+    "lat": 52.57115,
+    "lng": 1.11281,
+    "price": "Online incl. fees: adult £13.48, child (5–15) £7.55",
+    "price_band": "££",
+    "price_tier": "paid",
+    "price_from": 7.55,
+    "ages": "Family community panto",
+    "age_min": 0,
+    "age_max": null,
+    "booking": "Book online",
+    "availability": "Tickets on sale.",
+    "organiser": "Wymondham Young Farmers Club",
+    "blurb": "See Wymondham Young Farmers Club perform their annual charity pantomime, Robin Hood, at Wymondham Central Hall. There are evening performances from Wednesday 13 to Saturday 16 January and a Saturday matinee at 2.30pm on 16 January. Online tickets cost £13.48 for adults and £7.55 for children aged 5–15, including booking fees.",
+    "caveat": "Family community panto. Evening performances Wednesday 13 to Saturday 16 January at 7.30pm, plus a Saturday matinee at 2.30pm on 16 January. Online tickets cost £13.48 for adults and £7.55 for children aged 5–15, including booking fees.",
+    "url": "https://www.ticketsource.com/wymondham-young-farmers-club/robin-hood-2027-wymondham-yfc/e-kkjdlq",
+    "tags": ["indoor", "rainy-day"],
+    "indoor": true,
+    "image": {
+      "src": "/event-images/wymondham-yfc-robin-hood-pantomime-2026-12-31.webp",
+      "width": 800,
+      "height": 439,
+      "alt": "Wymondham Market Place with timber-framed buildings, brick shops and a pedestrian square",
+      "credit": "Photo: habiloid / CC BY-SA 2.0",
+      "author": "habiloid",
+      "licence": "CC BY-SA 2.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Market_Place,_Wymondham_-_geograph.org.uk_-_7703385.jpg"
+    }
   }
 ]

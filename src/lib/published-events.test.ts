@@ -718,8 +718,8 @@ test('Winter Wonderland Norwich and Hickling Raptor Roost Walk stay current on t
   const hickling = daily.find((event) => event.id === 'hickling-wildlife-watch-raptor-roost');
   assert.ok(wonderland);
   assert.ok(hickling);
-  assert.deepEqual(wonderland?.dates, ['2027-01-02', '2027-01-03']);
-  assert.equal(wonderland?.dates?.includes('2027-01-01'), false);
+  assert.deepEqual(wonderland?.dates, ['2027-01-01', '2027-01-02', '2027-01-03']);
+  assert.equal(wonderland?.dates?.includes('2027-01-01'), true);
   assert.equal(wonderland?.dates?.includes('2027-01-04'), false);
   assert.deepEqual(hickling?.dates, ['2027-01-09']);
   assert.equal(hickling?.dates?.includes('2027-01-02'), false);

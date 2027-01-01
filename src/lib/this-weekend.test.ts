@@ -71,7 +71,7 @@ test('on New Year’s Day the festive weekend is Friday to Sunday 1–3 Jan', ()
     '2027-01-01',
     [
       { id: 'cromer-new-years-day-fireworks', dates: ['2027-01-01'] },
-      { id: 'winter-wonderland-norwich', dates: ['2027-01-02', '2027-01-03'] },
+      { id: 'winter-wonderland-norwich', dates: ['2027-01-01', '2027-01-02', '2027-01-03'] },
       { id: 'hickling-wildlife-watch-raptor-roost', dates: ['2027-01-09'] },
       { id: 'norwich-puppet-theatre-hansel-and-gretel', dates: ['2026-12-31'] },
     ],
@@ -80,7 +80,7 @@ test('on New Year’s Day the festive weekend is Friday to Sunday 1–3 Jan', ()
   assert.deepEqual(
     grouped.map((day) => ({ date: day.date, ids: day.events.map((event) => event.id) })),
     [
-      { date: '2027-01-01', ids: ['cromer-new-years-day-fireworks'] },
+      { date: '2027-01-01', ids: ['cromer-new-years-day-fireworks', 'winter-wonderland-norwich'] },
       { date: '2027-01-02', ids: ['winter-wonderland-norwich'] },
       { date: '2027-01-03', ids: ['winter-wonderland-norwich'] },
     ],

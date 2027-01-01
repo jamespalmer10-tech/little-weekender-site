@@ -459,7 +459,7 @@ export function eventJsonLdProblems(value: unknown, label: string, expectedCampa
       problems.push(`${label} image is not a self-hosted absolute URL`);
     }
   }
-  if (/\bjames(?:\s+palmer)?\b/i.test(JSON.stringify(event))) problems.push(`${label} includes the founder name`);
+  if (mentionsFounderName(event)) problems.push(`${label} includes the founder name`);
   return problems;
 }
 
@@ -837,6 +837,12 @@ function isExternalHttp(value: string): boolean {
 function asRecord(value: unknown): Record<string, unknown> {
   if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>;
   return {};
+}
+
+/** St James is a Norwich street and church name, not the founder. */
+function mentionsFounderName(value: unknown): boolean {
+  const text = JSON.stringify(value).replace(/\b(?:st\.?|saint)\s+james(?:'s|’s)?\b/gi, ' ');
+  return /\bjames(?:\s+palmer)?\b/i.test(text);
 }
 
 function nonEmpty(value: unknown): boolean {

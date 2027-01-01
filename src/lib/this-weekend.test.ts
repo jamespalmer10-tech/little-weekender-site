@@ -63,3 +63,26 @@ test('a Tuesday festive publish lists the issue’s coming Friday to Sunday', ()
     ],
   );
 });
+
+test('on New Year’s Day the festive weekend is Friday to Sunday 1–3 Jan', () => {
+  const festive = { week_start: '2026-12-23', week_end: '2027-01-07' };
+  assert.deepEqual(weekendDates('2027-01-01', festive), ['2027-01-01', '2027-01-02', '2027-01-03']);
+  const grouped = groupWeekendEvents(
+    '2027-01-01',
+    [
+      { id: 'cromer-new-years-day-fireworks', dates: ['2027-01-01'] },
+      { id: 'winter-wonderland-norwich', dates: ['2027-01-02', '2027-01-03'] },
+      { id: 'hickling-wildlife-watch-raptor-roost', dates: ['2027-01-09'] },
+      { id: 'norwich-puppet-theatre-hansel-and-gretel', dates: ['2026-12-31'] },
+    ],
+    festive,
+  );
+  assert.deepEqual(
+    grouped.map((day) => ({ date: day.date, ids: day.events.map((event) => event.id) })),
+    [
+      { date: '2027-01-01', ids: ['cromer-new-years-day-fireworks'] },
+      { date: '2027-01-02', ids: ['winter-wonderland-norwich'] },
+      { date: '2027-01-03', ids: ['winter-wonderland-norwich'] },
+    ],
+  );
+});

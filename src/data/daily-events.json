@@ -839,8 +839,9 @@
     "id": "winter-wonderland-norwich",
     "area": "Costessey",
     "name": "Winter Wonderland Norwich",
-    "when_label": "Sat 2 and Sun 3 Jan, 12pm–9pm both days. Final weekend.",
+    "when_label": "Fri 1 to Sun 3 Jan, 12pm–9pm each day. Final weekend.",
     "dates": [
+      "2027-01-01",
       "2027-01-02",
       "2027-01-03"
     ],
@@ -858,7 +859,7 @@
     "availability": "Final weekend; free entry tickets must be booked online.",
     "organiser": "Winter Wonderland Norwich",
     "blurb": "Catch the last weekend of Winter Wonderland at Norfolk Showground, with fairground rides, real ice skating and an illuminated trail that opens at dusk. Entry and parking are free, but you'll need to book free entry tickets online in advance. Rides, skating and the light trail cost extra.",
-    "caveat": "Open Sat 2 and Sun 3 Jan, 12pm–9pm. This is the final weekend. Entry and parking are free, but free entry tickets must be booked online. Rides, skating and the illuminated trail cost extra. The light trail opens at dusk.",
+    "caveat": "Open Fri 1 to Sun 3 Jan, 12pm–9pm. This is the final weekend. Entry and parking are free, but free entry tickets must be booked online. Rides, skating and the illuminated trail cost extra. The light trail opens at dusk.",
     "url": "https://winterwonderlandnorwich.com/",
     "tags": ["festive", "outdoor"],
     "indoor": false,

@@ -69,6 +69,22 @@ test('every listed event description is 155 characters or fewer and keeps date, 
   }
 });
 
+test('the Hickling raptor roost description stays a complete sentence', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as (EventDescriptionSource & {
+    id?: string;
+  })[];
+  const event = daily.find((item) => item.id === 'hickling-wildlife-watch-raptor-roost');
+  assert.ok(event);
+  const description = eventMetaDescription(event);
+  assert.equal(
+    description,
+    "Sat 9 Jan. Norfolk Wildlife Trust Hickling Broad and Marshes, Stubb Road, Hickling NR12 0BW. Children's tickets from £5.73 online.",
+  );
+  assert.ok(description.length <= 160, description);
+  assert.match(description, /\.$/);
+  assert.equal(/one adult per paying\.?$/i.test(description), false);
+});
+
 test('the Eaton Park description names the date, the park and the price', () => {
   const event = events.find((item) => item.id === 'eaton-park-tunnel-of-lights');
   assert.ok(event);

@@ -479,3 +479,30 @@ test('the Christmas guide links to the events it can describe', () => {
     'sealife-santa',
   ]);
 });
+
+test('JSON-LD founder-name check ignores St James place names', () => {
+  const place = built(
+    {
+      id: 'norwich-puppet-theatre-hansel-and-gretel',
+      name: 'Hansel and Gretel, Norwich Puppet Theatre',
+      dates: ['2026-12-31'],
+      place: 'Norwich Puppet Theatre, St James, Whitefriars, Norwich NR3 1TN',
+      price: 'Adult £14, child £10',
+      price_from: 10,
+      blurb: 'This event has ended. Norwich Puppet Theatre, St James, Whitefriars, Norwich NR3 1TN.',
+      url: 'https://puppettheatre.co.uk/family-shows/',
+    },
+    'events',
+    '2027-01-01',
+  );
+  assert.deepEqual(eventJsonLdProblems(place, 'hansel', 'events', '2027-01-01'), []);
+
+  const named = {
+    ...place,
+    description: 'A note from James Palmer',
+  };
+  assert.equal(
+    eventJsonLdProblems(named, 'named', 'events', '2027-01-01').includes('named includes the founder name'),
+    true,
+  );
+});

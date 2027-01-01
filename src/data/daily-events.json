@@ -834,5 +834,83 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
       "source_page": "https://commons.wikimedia.org/wiki/File:Market_Place,_Wymondham_-_geograph.org.uk_-_7703385.jpg"
     }
+  },
+  {
+    "id": "winter-wonderland-norwich",
+    "area": "Costessey",
+    "name": "Winter Wonderland Norwich",
+    "when_label": "Sat 2 and Sun 3 Jan, 12pm–9pm both days. Final weekend.",
+    "dates": [
+      "2027-01-02",
+      "2027-01-03"
+    ],
+    "times": "12pm–9pm",
+    "place": "Norfolk Showground, Dereham Road, Costessey, Norwich NR5 0TT",
+    "lat": 52.64967,
+    "lng": 1.17679,
+    "price": "Free entry and parking; free entry tickets must be booked online. Rides and attractions cost extra",
+    "price_band": "Free",
+    "price_tier": "free",
+    "ages": "All ages",
+    "age_min": 0,
+    "age_max": null,
+    "booking": "Book free entry tickets online",
+    "availability": "Final weekend; free entry tickets must be booked online.",
+    "organiser": "Winter Wonderland Norwich",
+    "blurb": "Catch the last weekend of Winter Wonderland at Norfolk Showground, with fairground rides, real ice skating and an illuminated trail that opens at dusk. Entry and parking are free, but you'll need to book free entry tickets online in advance. Rides, skating and the light trail cost extra.",
+    "caveat": "Open Sat 2 and Sun 3 Jan, 12pm–9pm. This is the final weekend. Entry and parking are free, but free entry tickets must be booked online. Rides, skating and the illuminated trail cost extra. The light trail opens at dusk.",
+    "url": "https://winterwonderlandnorwich.com/",
+    "tags": ["festive", "outdoor"],
+    "indoor": false,
+    "image": {
+      "src": "/event-images/winter-wonderland-norwich-2027-01-01.webp",
+      "width": 800,
+      "height": 600,
+      "alt": "The glass-fronted Exhibition Hall and Reception building at Norfolk Showground",
+      "credit": "Photo: Michael Trolove / CC BY-SA 2.0",
+      "author": "Michael Trolove",
+      "licence": "CC BY-SA 2.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Exhibition_Hall_and_Reception_area,_Royal_Norfolk_Showground_-_geograph.org.uk_-_3016122.jpg"
+    }
+  },
+  {
+    "id": "hickling-wildlife-watch-raptor-roost",
+    "area": "Hickling",
+    "name": "Hickling Raptor Roost Walk",
+    "when_label": "Sat 9 Jan, 3pm–5pm. Meet at the visitor centre.",
+    "dates": [
+      "2027-01-09"
+    ],
+    "times": "3pm–5pm",
+    "place": "Norfolk Wildlife Trust Hickling Broad and Marshes, Stubb Road, Hickling NR12 0BW",
+    "lat": 52.74198,
+    "lng": 1.59528,
+    "price": "Children's tickets from £5.73 online.",
+    "price_band": "£",
+    "price_tier": "paid",
+    "price_from": 5.73,
+    "ages": "Children's family event; accompanied by an adult",
+    "age_min": 0,
+    "age_max": null,
+    "booking": "Book online",
+    "availability": "Children's tickets on sale.",
+    "organiser": "Norfolk Wildlife Trust",
+    "blurb": "Make a nature journal at Hickling Broad, then walk to the raptor roost viewing platform to watch birds of prey and other animals settling down for the night. This children's Norfolk Wildlife Trust event meets at the visitor centre, and every family needs an adult along. Bring a torch and wear warm, waterproof clothing and sturdy footwear.",
+    "caveat": "Children's family event; every family needs an adult along. Children's tickets from £5.73 online. One adult per paying child goes free, and extra non-member adults pay £5. Meet at the visitor centre. Bring a torch and wear warm, waterproof clothing and sturdy footwear.",
+    "url": "https://www.norfolkwildlifetrust.org.uk/events/2027-01-09-wildlife-watch-nature-journals-and-raptor-roost-family-event",
+    "tags": ["outdoor"],
+    "indoor": false,
+    "image": {
+      "src": "/event-images/hickling-wildlife-watch-raptor-roost-2027-01-01.webp",
+      "width": 800,
+      "height": 533,
+      "alt": "A female marsh harrier in flight with wings outstretched, the bird of prey families may see at Hickling",
+      "credit": "Photo: Charles J. Sharp / CC BY-SA 3.0",
+      "author": "Charles J. Sharp",
+      "licence": "CC BY-SA 3.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Marsh_harrier_(Circus_aeruginosus)_female.jpg"
+    }
   }
 ]

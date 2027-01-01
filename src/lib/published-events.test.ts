@@ -237,7 +237,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 18);
+  assert.equal(daily.length, 20);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
@@ -258,6 +258,8 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     'wwt-welney-swan-feed',
     'aylsham-library-childrens-craft-club',
     'wymondham-yfc-robin-hood-pantomime',
+    'winter-wonderland-norwich',
+    'hickling-wildlife-watch-raptor-roost',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -676,4 +678,103 @@ test('Aylsham Library Children\'s Craft Club and Wymondham Robin Hood panto stay
   assert.equal(isCurrentListing(panto?.dates ?? [], '2027-01-15'), true);
   assert.equal(eventHasEnded(panto?.dates ?? [], '2027-01-16'), false);
   assert.equal(eventHasEnded(panto?.dates ?? [], '2027-01-17'), true);
+});
+
+test('Hansel and Gretel ends after 31 Dec, and Cromer fireworks stay current on 1 Jan', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+  }[];
+  const hansel = daily.find((event) => event.id === 'norwich-puppet-theatre-hansel-and-gretel');
+  const cromer = daily.find((event) => event.id === 'cromer-new-years-day-fireworks');
+  assert.ok(hansel);
+  assert.ok(cromer);
+  assert.equal(hansel?.dates?.at(-1), '2026-12-31');
+  assert.equal(eventHasEnded(hansel?.dates ?? [], '2026-12-31'), false);
+  assert.equal(isCurrentListing(hansel?.dates ?? [], '2026-12-31'), true);
+  assert.equal(eventHasEnded(hansel?.dates ?? [], '2027-01-01'), true);
+  assert.equal(isCurrentListing(hansel?.dates ?? [], '2027-01-01'), false);
+  assert.deepEqual(cromer?.dates, ['2027-01-01']);
+  assert.equal(eventHasEnded(cromer?.dates ?? [], '2027-01-01'), false);
+  assert.equal(isCurrentListing(cromer?.dates ?? [], '2027-01-01'), true);
+  assert.equal(eventHasEnded(cromer?.dates ?? [], '2027-01-02'), true);
+});
+
+test('Winter Wonderland Norwich and Hickling Raptor Roost Walk stay current on their dates', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+    price?: string;
+    price_from?: number;
+    price_tier?: string;
+    url?: string;
+    blurb?: string;
+    caveat?: string;
+    ages?: string;
+    place?: string;
+    image?: { src?: string; alt?: string; credit?: string };
+  }[];
+  const wonderland = daily.find((event) => event.id === 'winter-wonderland-norwich');
+  const hickling = daily.find((event) => event.id === 'hickling-wildlife-watch-raptor-roost');
+  assert.ok(wonderland);
+  assert.ok(hickling);
+  assert.deepEqual(wonderland?.dates, ['2027-01-02', '2027-01-03']);
+  assert.equal(wonderland?.dates?.includes('2027-01-01'), false);
+  assert.equal(wonderland?.dates?.includes('2027-01-04'), false);
+  assert.deepEqual(hickling?.dates, ['2027-01-09']);
+  assert.equal(hickling?.dates?.includes('2027-01-02'), false);
+  assert.equal(hickling?.dates?.includes('2027-01-03'), false);
+  assert.match(wonderland?.price ?? '', /^Free\b/);
+  assert.equal(wonderland?.price_tier, 'free');
+  assert.equal(hickling?.price_from, 5.73);
+  assert.equal(hickling?.price, "Children's tickets from £5.73 online.");
+  assert.match(hickling?.caveat ?? '', /One adult per paying child goes free/);
+  assert.match(hickling?.caveat ?? '', /£5/);
+  assert.equal(wonderland?.url, 'https://winterwonderlandnorwich.com/');
+  assert.equal(
+    hickling?.url,
+    'https://www.norfolkwildlifetrust.org.uk/events/2027-01-09-wildlife-watch-nature-journals-and-raptor-roost-family-event',
+  );
+  assert.match(wonderland?.place ?? '', /Norfolk Showground/);
+  assert.match(hickling?.place ?? '', /Hickling Broad/);
+  assert.equal(
+    /\bjames\b/i.test(
+      `${wonderland?.blurb ?? ''} ${wonderland?.caveat ?? ''} ${hickling?.blurb ?? ''} ${hickling?.caveat ?? ''}`,
+    ),
+    false,
+  );
+  assert.match(wonderland?.ages ?? '', /All ages/);
+  assert.match(hickling?.ages ?? '', /adult/i);
+  assert.equal(
+    wonderland?.image?.src,
+    '/event-images/winter-wonderland-norwich-2027-01-01.webp',
+  );
+  assert.equal(
+    hickling?.image?.src,
+    '/event-images/hickling-wildlife-watch-raptor-roost-2027-01-01.webp',
+  );
+  assert.equal(
+    wonderland?.image?.alt,
+    'The glass-fronted Exhibition Hall and Reception building at Norfolk Showground',
+  );
+  assert.equal(
+    hickling?.image?.alt,
+    'A female marsh harrier in flight with wings outstretched, the bird of prey families may see at Hickling',
+  );
+  for (const event of [wonderland, hickling]) {
+    const dates = event?.dates ?? [];
+    const last = dates[dates.length - 1] ?? '';
+    assert.equal(isCurrentListing(dates, '2027-01-01'), true, event?.id);
+    assert.equal(eventHasEnded(dates, last), false, event?.id);
+    const endedOn = last ? nextIsoDate(last) : '';
+    assert.ok(endedOn, `${event?.id} last date ${last}`);
+    assert.equal(eventHasEnded(dates, endedOn), true, event?.id);
+    assert.equal(isCurrentListing(dates, endedOn), false, event?.id);
+  }
+  assert.equal(isCurrentListing(wonderland?.dates ?? [], '2027-01-03'), true);
+  assert.equal(eventHasEnded(wonderland?.dates ?? [], '2027-01-03'), false);
+  assert.equal(eventHasEnded(wonderland?.dates ?? [], '2027-01-04'), true);
+  assert.equal(isCurrentListing(hickling?.dates ?? [], '2027-01-09'), true);
+  assert.equal(eventHasEnded(hickling?.dates ?? [], '2027-01-09'), false);
+  assert.equal(eventHasEnded(hickling?.dates ?? [], '2027-01-10'), true);
 });

@@ -727,8 +727,9 @@ test('Winter Wonderland Norwich and Hickling Raptor Roost Walk stay current on t
   assert.match(wonderland?.price ?? '', /^Free\b/);
   assert.equal(wonderland?.price_tier, 'free');
   assert.equal(hickling?.price_from, 5.73);
-  assert.match(hickling?.price ?? '', /£5\.73/);
-  assert.match(hickling?.price ?? '', /£5/);
+  assert.equal(hickling?.price, "Children's tickets from £5.73 online.");
+  assert.match(hickling?.caveat ?? '', /One adult per paying child goes free/);
+  assert.match(hickling?.caveat ?? '', /£5/);
   assert.equal(wonderland?.url, 'https://winterwonderlandnorwich.com/');
   assert.equal(
     hickling?.url,

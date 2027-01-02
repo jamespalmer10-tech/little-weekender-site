@@ -237,7 +237,7 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     image?: { src?: string; alt?: string; credit?: string };
     url?: string;
   }[];
-  assert.equal(daily.length, 20);
+  assert.equal(daily.length, 22);
   const ids = daily.map((event) => event.id);
   assert.deepEqual(ids, [
     'museum-of-norwich-make-room-for-christmas',
@@ -260,6 +260,8 @@ test('daily additions stay off the festive issue and keep upcoming listings', ()
     'wymondham-yfc-robin-hood-pantomime',
     'winter-wonderland-norwich',
     'hickling-wildlife-watch-raptor-roost',
+    'hunstanton-library-storytime-colouring',
+    'earlham-library-art-and-games',
   ]);
 
   const festive = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
@@ -777,4 +779,113 @@ test('Winter Wonderland Norwich and Hickling Raptor Roost Walk stay current on t
   assert.equal(isCurrentListing(hickling?.dates ?? [], '2027-01-09'), true);
   assert.equal(eventHasEnded(hickling?.dates ?? [], '2027-01-09'), false);
   assert.equal(eventHasEnded(hickling?.dates ?? [], '2027-01-10'), true);
+});
+
+test('Cromer fireworks and Garage My First Panto end after 1 Jan, and Make Room stays current on 2 Jan', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+  }[];
+  const week = JSON.parse(readFileSync(path.join(root, 'src/data/weeks/2026-12-23.json'), 'utf8')) as {
+    events?: { id?: string; dates?: string[] }[];
+  };
+  const cromer = daily.find((event) => event.id === 'cromer-new-years-day-fireworks');
+  const makeRoom = daily.find((event) => event.id === 'museum-of-norwich-make-room-for-christmas');
+  const garage = (week.events ?? []).find((row) => row.id === 'garage-my-first-panto');
+  assert.ok(cromer);
+  assert.ok(makeRoom);
+  assert.ok(garage);
+  assert.deepEqual(cromer?.dates, ['2027-01-01']);
+  assert.equal(garage?.dates?.at(-1), '2027-01-01');
+  assert.equal(makeRoom?.dates?.at(-1), '2027-01-02');
+  assert.equal(eventHasEnded(cromer?.dates ?? [], '2027-01-01'), false);
+  assert.equal(isCurrentListing(cromer?.dates ?? [], '2027-01-01'), true);
+  assert.equal(eventHasEnded(cromer?.dates ?? [], '2027-01-02'), true);
+  assert.equal(isCurrentListing(cromer?.dates ?? [], '2027-01-02'), false);
+  assert.equal(eventHasEnded(garage?.dates ?? [], '2027-01-01'), false);
+  assert.equal(isCurrentListing(garage?.dates ?? [], '2027-01-01'), true);
+  assert.equal(eventHasEnded(garage?.dates ?? [], '2027-01-02'), true);
+  assert.equal(isCurrentListing(garage?.dates ?? [], '2027-01-02'), false);
+  assert.equal(eventHasEnded(makeRoom?.dates ?? [], '2027-01-02'), false);
+  assert.equal(isCurrentListing(makeRoom?.dates ?? [], '2027-01-02'), true);
+  assert.equal(eventHasEnded(makeRoom?.dates ?? [], '2027-01-03'), true);
+});
+
+test('Hunstanton Storytime and Earlham Art & Games stay current on their Saturday dates', () => {
+  const daily = JSON.parse(readFileSync(path.join(root, 'src/data/daily-events.json'), 'utf8')) as {
+    id?: string;
+    dates?: string[];
+    price?: string;
+    price_tier?: string;
+    url?: string;
+    blurb?: string;
+    caveat?: string;
+    ages?: string;
+    place?: string;
+    image?: { src?: string; alt?: string; credit?: string };
+  }[];
+  const hunstanton = daily.find((event) => event.id === 'hunstanton-library-storytime-colouring');
+  const earlham = daily.find((event) => event.id === 'earlham-library-art-and-games');
+  assert.ok(hunstanton);
+  assert.ok(earlham);
+  assert.deepEqual(hunstanton?.dates, ['2027-01-02', '2027-01-09', '2027-01-16', '2027-01-23']);
+  assert.deepEqual(earlham?.dates, ['2027-01-02', '2027-01-09', '2027-01-16', '2027-01-23']);
+  assert.equal(hunstanton?.dates?.includes('2027-01-03'), false);
+  assert.equal(earlham?.dates?.includes('2027-01-03'), false);
+  assert.match(hunstanton?.price ?? '', /^Free\b/);
+  assert.match(earlham?.price ?? '', /^Free\b/);
+  assert.equal(hunstanton?.price_tier, 'free');
+  assert.equal(earlham?.price_tier, 'free');
+  assert.equal(
+    hunstanton?.url,
+    'https://norfolk.spydus.co.uk/cgi-bin/spydus.exe/ENQ/WPAC/EVSESENQ?SETLVL=&RNI=6791077',
+  );
+  assert.equal(
+    earlham?.url,
+    'https://norfolk.spydus.co.uk/cgi-bin/spydus.exe/ENQ/WPAC/EVSESENQ?SETLVL=&RNI=6520162',
+  );
+  assert.match(hunstanton?.place ?? '', /Hunstanton Library/);
+  assert.match(earlham?.place ?? '', /Earlham Library/);
+  assert.match(hunstanton?.ages ?? '', /under-8s/i);
+  assert.match(earlham?.ages ?? '', /All ages/);
+  assert.equal(
+    hunstanton?.blurb,
+    'Settle in for stories read aloud by library staff, then let the children do some colouring at Hunstanton Library. The free Saturday afternoon sessions are for children up to 10, and no registration is needed. Children under 8 need to come with an adult.',
+  );
+  assert.equal(
+    earlham?.blurb,
+    "Spend a Saturday morning colouring, crafting or playing games together at Earlham Library in Norwich. These free sessions are open to all ages, so just drop in any time between 11am and 1pm without booking. The library is wheelchair accessible, and there's free parking behind it.",
+  );
+  assert.equal(
+    /\bjames\b/i.test(
+      `${hunstanton?.blurb ?? ''} ${hunstanton?.caveat ?? ''} ${earlham?.blurb ?? ''} ${earlham?.caveat ?? ''}`,
+    ),
+    false,
+  );
+  assert.equal(
+    hunstanton?.image?.src,
+    '/event-images/hunstanton-library-storytime-colouring-2027-01-02.webp',
+  );
+  assert.equal(earlham?.image?.src, '/event-images/earlham-library-art-and-games-2027-01-02.webp');
+  assert.equal(
+    hunstanton?.image?.alt,
+    'Families on the sunny green in Hunstanton in front of the stone Golden Lion Hotel',
+  );
+  assert.equal(
+    earlham?.image?.alt,
+    'Earlham Library, a brick building with a white gable and blue double doors, seen at dusk behind a bare tree',
+  );
+  for (const event of [hunstanton, earlham]) {
+    const dates = event?.dates ?? [];
+    const last = dates[dates.length - 1] ?? '';
+    assert.equal(isCurrentListing(dates, '2027-01-02'), true, event?.id);
+    assert.equal(eventHasEnded(dates, last), false, event?.id);
+    const endedOn = last ? nextIsoDate(last) : '';
+    assert.ok(endedOn, `${event?.id} last date ${last}`);
+    assert.equal(eventHasEnded(dates, endedOn), true, event?.id);
+    assert.equal(isCurrentListing(dates, endedOn), false, event?.id);
+  }
+  assert.equal(isCurrentListing(hunstanton?.dates ?? [], '2027-01-03'), true);
+  assert.equal(eventHasEnded(hunstanton?.dates ?? [], '2027-01-23'), false);
+  assert.equal(eventHasEnded(hunstanton?.dates ?? [], '2027-01-24'), true);
 });

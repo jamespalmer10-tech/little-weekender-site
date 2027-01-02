@@ -1,7 +1,8 @@
 /**
  * Event meta descriptions are generated from the listing: a date, a place
  * and a price, at most 155 characters. Nothing here is invented. A blurb is
- * kept only when the facts still fit.
+ * kept only when the facts still fit. When the full facts are too long, the
+ * description keeps complete phrases rather than cutting mid-sentence.
  */
 export const MAX_META_DESCRIPTION = 155;
 
@@ -21,6 +22,28 @@ const SHORT_DATE = new Intl.DateTimeFormat('en-GB', {
   month: 'short',
   timeZone: 'UTC',
 });
+const DANGLING = new Set([
+  'a',
+  'an',
+  'and',
+  'or',
+  'the',
+  'of',
+  'for',
+  'to',
+  'with',
+  'from',
+  'in',
+  'on',
+  'at',
+  'by',
+  'plus',
+  'incl',
+  'including',
+  'under',
+  'over',
+  'new',
+]);
 
 export function eventDateLabel(event: Pick<EventDescriptionSource, 'dates' | 'when_label'>): string {
   const dates = [...(event.dates ?? [])].filter(isRealIsoDate).sort();
@@ -52,31 +75,53 @@ export function eventMetaDescription(
 }
 
 function fit(prefix: string, date: string, place: string, price: string, max: number): string {
-  let dateText = date;
-  let placeText = place;
-  let priceText = price;
-  const built = () => compose([prefix, [dateText, placeText, priceText].filter(Boolean).join('. ')]);
-  priceText = shrink(price, roomFor(prefix, dateText, placeText, '', max));
-  if (built().length <= max) return built();
-  placeText = shrink(place, roomFor(prefix, dateText, '', priceText, max));
-  if (built().length <= max) return built();
-  dateText = shrink(date, roomFor(prefix, '', placeText, priceText, max));
-  const text = built();
-  return text.length <= max ? text : clip(text, max);
+  const dates = completeForms(date);
+  const places = completeForms(place);
+  const prices = completeForms(price);
+  for (const dateText of dates) {
+    for (const placeText of places) {
+      for (const priceText of prices) {
+        const text = compose([prefix, [dateText, placeText, priceText].filter(Boolean).join('. ')]);
+        if (text.length <= max) return text;
+      }
+    }
+  }
+  for (const dateText of dates) {
+    for (const placeText of places) {
+      const text = compose([prefix, [dateText, placeText].filter(Boolean).join('. ')]);
+      if (text.length <= max) return text;
+    }
+  }
+  const fallback = compose([prefix, dates[0] || date]);
+  return fallback.length <= max ? fallback : compose([prefix, clipWords(dates[0] || date, Math.max(12, max - prefix.length - 2))]);
 }
 
-function roomFor(prefix: string, date: string, place: string, price: string, max: number): number {
-  const others = [prefix, date, place, price].map(squash).filter(Boolean);
-  const used = others.reduce((sum, part) => sum + part.length, 0) + others.length * 2 + 1;
-  return Math.max(12, max - used);
-}
-
-function shrink(text: string, room: number): string {
+function completeForms(text: string): string[] {
   const value = squash(text);
-  if (!value || value.length <= room) return value;
-  const cut = value.lastIndexOf(' ', room);
-  const sliced = (cut >= 8 ? value.slice(0, cut) : value.slice(0, room)).trim();
-  return sliced.replace(/[\s,;:–—-]+$/g, '').trim() || value.slice(0, room).trim();
+  if (!value) return [''];
+  const found = new Set<string>();
+  if (isCompletePhrase(value)) found.add(value);
+  for (let index = 0; index < value.length; index += 1) {
+    const char = value[index];
+    const sentenceBreak = char === '.' && (index === value.length - 1 || value[index + 1] === ' ');
+    if (sentenceBreak || char === ';' || char === ',') {
+      const prefix = value.slice(0, index).trim();
+      if (isCompletePhrase(prefix)) found.add(prefix);
+    }
+  }
+  const forms = [...found].sort((left, right) => right.length - left.length);
+  return forms.length > 0 ? forms : [clipWords(value, value.length)];
+}
+
+function isCompletePhrase(text: string): boolean {
+  const value = squash(text);
+  if (!value) return false;
+  const opens = value.match(/\(/g)?.length ?? 0;
+  const closes = value.match(/\)/g)?.length ?? 0;
+  if (opens !== closes) return false;
+  if (/[/,;:–—-]$/.test(value)) return false;
+  const last = value.split(/\s+/).pop()?.toLowerCase().replace(/[^a-z0-9+]/g, '') ?? '';
+  return !DANGLING.has(last);
 }
 
 function compose(parts: string[]): string {
@@ -99,11 +144,12 @@ function contains(text: string, facts: string[]): boolean {
   return facts.every((fact) => !fact || text.includes(fact));
 }
 
-function clip(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const cut = text.lastIndexOf(' ', max);
-  const sliced = (cut >= 12 ? text.slice(0, cut) : text.slice(0, max)).trim().replace(/[\s,;:–—-]+$/g, '');
-  return sliced.length > 0 ? sliced : text.slice(0, max).trim();
+function clipWords(text: string, max: number): string {
+  const value = squash(text);
+  if (value.length <= max) return value;
+  const cut = value.lastIndexOf(' ', max);
+  const sliced = (cut >= 8 ? value.slice(0, cut) : value.slice(0, max)).trim().replace(/[\s,;:–—-]+$/g, '');
+  return sliced.length > 0 ? sliced : value.slice(0, max).trim();
 }
 
 function squash(value: string): string {

@@ -913,5 +913,87 @@
       "licence_url": "https://creativecommons.org/licenses/by-sa/3.0",
       "source_page": "https://commons.wikimedia.org/wiki/File:Marsh_harrier_(Circus_aeruginosus)_female.jpg"
     }
+  },
+  {
+    "id": "hunstanton-library-storytime-colouring",
+    "area": "Hunstanton",
+    "name": "Storytime and Colouring, Hunstanton",
+    "when_label": "Sat 2, 9, 16 and 23 Jan, 2pm–3pm. Free; no registration needed.",
+    "dates": [
+      "2027-01-02",
+      "2027-01-09",
+      "2027-01-16",
+      "2027-01-23"
+    ],
+    "times": "2pm–3pm",
+    "place": "Hunstanton Library, 12–14 Valentine Road, Hunstanton PE36 5EF",
+    "lat": 52.93934,
+    "lng": 0.49294,
+    "price": "Free, no registration needed",
+    "price_band": "Free",
+    "price_tier": "free",
+    "ages": "Children up to 10; under-8s must come with an adult",
+    "age_min": 0,
+    "age_max": 10,
+    "booking": "No registration needed",
+    "availability": "Free sessions; no registration needed.",
+    "organiser": "Norfolk Library and Information Service",
+    "blurb": "Settle in for stories read aloud by library staff, then let the children do some colouring at Hunstanton Library. The free Saturday afternoon sessions are for children up to 10, and no registration is needed. Children under 8 need to come with an adult.",
+    "caveat": "Sessions run on Saturdays only: 2, 9, 16 and 23 Jan, from 2pm to 3pm. Free, no registration needed. For children up to 10. Children under 8 must come with an adult.",
+    "url": "https://norfolk.spydus.co.uk/cgi-bin/spydus.exe/ENQ/WPAC/EVSESENQ?SETLVL=&RNI=6791077",
+    "tags": ["indoor", "rainy-day"],
+    "indoor": true,
+    "image": {
+      "src": "/event-images/hunstanton-library-storytime-colouring-2027-01-02.webp",
+      "width": 800,
+      "height": 534,
+      "alt": "Families on the sunny green in Hunstanton in front of the stone Golden Lion Hotel",
+      "credit": "Photo: David Martin / CC BY-SA 2.0",
+      "author": "David Martin",
+      "licence": "CC BY-SA 2.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Golden_Lion_Hotel_seen_across_The_Green_-_geograph.org.uk_-_7841594.jpg"
+    }
+  },
+  {
+    "id": "earlham-library-art-and-games",
+    "area": "Norwich",
+    "name": "Art & Games Saturdays at Earlham",
+    "when_label": "Sat 2, 9, 16 and 23 Jan, 11am–1pm. Free drop-in; no booking needed.",
+    "dates": [
+      "2027-01-02",
+      "2027-01-09",
+      "2027-01-16",
+      "2027-01-23"
+    ],
+    "times": "11am–1pm",
+    "place": "Earlham Library, Colman Road, Norwich NR4 7HG",
+    "lat": 52.62585,
+    "lng": 1.26052,
+    "price": "Free drop-in, no booking needed",
+    "price_band": "Free",
+    "price_tier": "free",
+    "ages": "All ages",
+    "age_min": 0,
+    "age_max": null,
+    "booking": "No booking needed; just drop in",
+    "availability": "Free drop-in sessions; no booking needed.",
+    "organiser": "Norfolk Library and Information Service",
+    "blurb": "Spend a Saturday morning colouring, crafting or playing games together at Earlham Library in Norwich. These free sessions are open to all ages, so just drop in any time between 11am and 1pm without booking. The library is wheelchair accessible, and there's free parking behind it.",
+    "caveat": "Sessions run on Saturdays only: 2, 9, 16 and 23 Jan, from 11am to 1pm. Free drop-in, no booking needed. Open to all ages. The library is wheelchair accessible, and there's free parking behind it.",
+    "url": "https://norfolk.spydus.co.uk/cgi-bin/spydus.exe/ENQ/WPAC/EVSESENQ?SETLVL=&RNI=6520162",
+    "tags": ["indoor", "rainy-day"],
+    "indoor": true,
+    "image": {
+      "src": "/event-images/earlham-library-art-and-games-2027-01-02.webp",
+      "width": 800,
+      "height": 450,
+      "alt": "Earlham Library, a brick building with a white gable and blue double doors, seen at dusk behind a bare tree",
+      "credit": "Photo: Lajmmoore / CC BY-SA 4.0",
+      "author": "Lajmmoore",
+      "licence": "CC BY-SA 4.0",
+      "licence_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Earlham_Library.jpg"
+    }
   }
 ]

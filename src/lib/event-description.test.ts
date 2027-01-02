@@ -39,6 +39,25 @@ function loadEvents(): ListedEvent[] {
       }
     }
   }
+  for (const file of ['src/data/daily-events.json', 'src/data/retained-events.json']) {
+    const rows = JSON.parse(readFileSync(path.join(root, file), 'utf8')) as unknown[];
+    for (const item of rows) {
+      if (!item || typeof item !== 'object') continue;
+      const row = item as Record<string, unknown>;
+      const name = text(row.name);
+      if (!name) continue;
+      events.push({
+        id: text(row.id) || name,
+        name,
+        dates: Array.isArray(row.dates) ? row.dates.filter((date): date is string => typeof date === 'string') : [],
+        when_label: text(row.when_label),
+        place: text(row.place),
+        area: text(row.area),
+        price: text(row.price),
+        blurb: text(row.blurb),
+      });
+    }
+  }
   return events;
 }
 
@@ -83,6 +102,42 @@ test('the Hickling raptor roost description stays a complete sentence', () => {
   assert.ok(description.length <= 160, description);
   assert.match(description, /\.$/);
   assert.equal(/one adult per paying\.?$/i.test(description), false);
+});
+
+test('every event description is a complete sentence of 160 characters or fewer', () => {
+  const dangling = /\b(?:and|or|the|a|an|of|for|to|with|from|in|on|at|by|plus|incl|including|under|over|new)\.?$/i;
+  for (const event of events) {
+    for (const ended of [false, true]) {
+      const description = eventMetaDescription(event, { ended });
+      assert.ok(description.length <= 160, `${event.id} ${description.length}: ${description}`);
+      assert.match(description, /[.!?]$/, `${event.id}: ${description}`);
+      assert.equal(dangling.test(description), false, `${event.id}: ${description}`);
+      assert.equal(/\/\.$/.test(description), false, `${event.id}: ${description}`);
+    }
+  }
+});
+
+test('named older listings keep complete meta descriptions', () => {
+  const expected: Record<string, RegExp> = {
+    'hippodrome-christmas-spectacular': /Hippodrome Circus/,
+    'maddermarket-box-of-delights': /Maddermarket Theatre/,
+    'oxburgh-back-home-for-christmas': /Oxburgh Hall/,
+    'sainsbury-centre-mini-studio': /Sainsbury Centre/,
+    'sheringham-little-theatre-sleeping-beauty': /Sheringham Little Theatre/,
+    'time-and-tide-wheelie-sparkly-winter': /Time and Tide Museum/,
+  };
+  for (const [id, place] of Object.entries(expected)) {
+    const event = events.find((item) => item.id === id);
+    assert.ok(event, id);
+    const description = eventMetaDescription(event);
+    assert.match(description, place);
+    assert.match(description, /\.$/);
+    assert.ok(description.length <= 160, description);
+    assert.equal(/New\.$/.test(description), false, description);
+    assert.equal(/NHS \/\.$/.test(description), false, description);
+    assert.equal(/adult\.$/.test(description), false, description);
+    assert.equal(/babies\.$/.test(description), false, description);
+  }
 });
 
 test('the Eaton Park description names the date, the park and the price', () => {
